@@ -1,21 +1,19 @@
-/* Instagram-Inspired Minimal Studio Palette */
 :root {
-  --bg: #FAFAFA;
+  --bg: #F4F3F0;
   --surface: #FFFFFF;
-  --surface-muted: #F3F4F6;
-  --ink: #111111;
-  --ink-secondary: #262626;
-  --muted: #737373;
-  --line: #DBDBDB;
-  --line-soft: #EFEFEF;
-  --ig-ring: linear-gradient(45deg, #F58529, #DD2A7B, #8134AF, #515BD4);
-  --ig-blue: #0095F6;
-  --ig-blue-hover: #1877F2;
-  --success: #16A34A;
+  --surface-muted: #F7F7F5;
+  --ink: #141416;
+  --ink-secondary: #3A3A40;
+  --muted: #71717A;
+  --line: #E4E4E7;
+  --line-strong: #D4D4D8;
+  --accent: #141416;
+  --accent-hover: #27272A;
+  --success: #15803D;
   --success-bg: #F0FDF4;
-  --danger: #ED4956;
-  --danger-bg: #FFF1F2;
-  --radius-shell: 18px;
+  --danger: #B91C1C;
+  --danger-bg: #FEF2F2;
+  --radius-shell: 16px;
   --radius-card: 12px;
   --radius-input: 8px;
   --font-sans: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
@@ -61,7 +59,7 @@ button, input, select {
   border: 1px solid var(--line);
   border-radius: var(--radius-shell);
   overflow: hidden;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.14);
 }
 
 .hidden {
@@ -90,7 +88,7 @@ button, input, select {
   color: var(--ink-secondary);
   background: var(--surface-muted);
   border: 1px solid var(--line);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .login-hero h1 {
@@ -130,7 +128,7 @@ button, input, select {
   margin-bottom: 16px;
 }
 
-/* 상단 바 (인스타그램 헤더 스타일) */
+/* 상단 바 */
 .top-bar {
   background: var(--surface);
   color: var(--ink);
@@ -146,7 +144,7 @@ button, input, select {
 .eyebrow {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   color: var(--muted);
   margin-bottom: 2px;
 }
@@ -165,7 +163,7 @@ button, input, select {
 .tab-btn,
 .logout-btn {
   padding: 7px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-input);
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
@@ -192,13 +190,13 @@ button, input, select {
 
 .logout-btn:hover {
   background: var(--danger-bg);
-  border-color: #FECDD3;
+  border-color: #FECACA;
 }
 
 /* 메인 뷰 */
 .view {
-  padding: 22px 24px 28px;
-  background: var(--bg);
+  padding: 20px 24px 28px;
+  background: var(--surface-muted);
 }
 
 /* 툴바 & 셀렉터 */
@@ -235,7 +233,7 @@ button, input, select {
 
 .count-pill,
 .coin-badge {
-  background: var(--surface);
+  background: var(--surface-muted);
   color: var(--ink);
   border: 1px solid var(--line);
   padding: 5px 12px;
@@ -270,7 +268,7 @@ button, input, select {
   height: 100%;
 }
 
-/* 스토리 칩 스타일 명찰 바 */
+/* 명찰 칩 */
 .nametag-overlay {
   margin-top: 12px;
   display: flex;
@@ -289,10 +287,9 @@ button, input, select {
 }
 
 .roster-chip.active {
-  background: var(--surface);
-  color: var(--ink);
-  border: 2px solid #DD2A7B;
-  font-weight: 700;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
 }
 
 /* 폼 컨트롤 */
@@ -301,16 +298,15 @@ select,
   width: 100%;
   padding: 10px 12px;
   border-radius: var(--radius-input);
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
   color: var(--ink);
   font-size: 14px;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
+  transition: border-color 0.14s ease;
 }
 
 .stack-form input:focus,
 select:focus {
-  background: var(--surface);
   border-color: var(--ink);
   outline: none;
 }
@@ -325,7 +321,7 @@ select:focus {
   flex: 1;
 }
 
-/* 성별 라디오 선택기 */
+/* 성별 선택기 */
 .gender-picker {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -338,14 +334,14 @@ select:focus {
   justify-content: center;
   gap: 7px;
   padding: 9px 12px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius-input);
-  background: var(--bg);
+  background: var(--surface);
   font-size: 13px;
   font-weight: 600;
   color: var(--ink-secondary);
   cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .gender-option:has(input:checked) {
@@ -356,10 +352,10 @@ select:focus {
 
 .gender-option input {
   width: auto;
-  accent-color: var(--ig-blue);
+  accent-color: var(--ink);
 }
 
-/* 스튜디오 & 선생님 그리드 */
+/* 그리드 & 카드 */
 .studio-grid,
 .teacher-grid {
   display: grid;
@@ -410,7 +406,7 @@ select:focus {
 
 .chip-btn {
   padding: 7px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-input);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink-secondary);
@@ -425,6 +421,7 @@ select:focus {
 
 .chip-btn:hover {
   background: var(--surface-muted);
+  border-color: var(--line-strong);
 }
 
 .chip-btn.selected {
@@ -447,7 +444,7 @@ select:focus {
   padding: 10px 14px;
   border: none;
   border-radius: var(--radius-input);
-  background: var(--ig-blue);
+  background: var(--accent);
   color: var(--surface);
   font-size: 13.5px;
   font-weight: 700;
@@ -456,7 +453,7 @@ select:focus {
 }
 
 .primary-btn:hover {
-  background: var(--ig-blue-hover);
+  background: var(--accent-hover);
 }
 
 .status-msg {
@@ -480,7 +477,7 @@ select:focus {
   gap: 8px;
   margin-bottom: 14px;
   padding-bottom: 10px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .shop-header h3 {
@@ -490,4 +487,217 @@ select:focus {
 .sub-desc {
   font-size: 12px;
   color: var(--muted);
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+  gap: 12px;
+}
+
+.shop-item-card {
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.shop-item-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cloth-color-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  border: 1px solid var(--line-strong);
+}
+
+.shop-item-title {
+  font-size: 13.5px;
+}
+
+.shop-item-meta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.buy-btn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-input);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.buy-btn:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.buy-btn.owned {
+  background: var(--success-bg);
+  border-color: #BBF7D0;
+  color: var(--success);
+  cursor: default;
+}
+
+.buy-btn:disabled:not(.owned) {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 선생님 관리 */
+.stack-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stack-form label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.student-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.student-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.student-meta {
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+
+.coin-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.small-btn {
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+.small-btn:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.small-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.danger-btn {
+  background: var(--danger-bg);
+  border-color: #FECACA;
+  color: var(--danger);
+}
+
+.danger-btn:hover:not(:disabled) {
+  background: #FEE2E2;
+}
+
+/* 이동 버튼 */
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(2, 46px);
+  gap: 6px;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.dpad-btn {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-input);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.dpad-btn:hover {
+  background: var(--surface-muted);
+}
+
+.dpad-btn:active {
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+
+@media (max-width: 600px) {
+  body {
+    padding: 10px 8px;
+  }
+
+  .app-shell {
+    border-radius: 14px;
+  }
+
+  .login-screen {
+    padding: 36px 16px 44px;
+  }
+
+  .view,
+  .top-bar {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+
+  .classroom-3d-wrap {
+    height: 340px;
+  }
+
+  .studio-3d-wrap {
+    height: 230px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }

@@ -28,11 +28,6 @@ const CLOTHES_CATALOG = [
   { id: 'bottom-berry', slot: 'bottom', name: '버건디 반바지', color: '#7A2E4D', price: 4 }
 ];
 
-let className = localStorage.getItem(CLASS_NAME_KEY) || '햇살영어반';
-let teacherPin = localStorage.getItem(TEACHER_PIN_KEY) || '1234';
-let students = loadStudents();
-let currentSession = null;
-
 function createDefaultStudent(id, name, coins, x, z, gender = 'male', skin = null, hair = null) {
   const isFemale = gender === 'female';
   const defaultHair = hair || (isFemale ? 'long-female' : 'short-male');
@@ -90,7 +85,7 @@ function loadStudents() {
       }
     }
   } catch {
-    // 무시하고 기본 학생 반환
+    // 기본 학생 목록으로 폴백
   }
 
   return [
@@ -99,13 +94,13 @@ function loadStudents() {
   ];
 }
 
+let className = localStorage.getItem(CLASS_NAME_KEY) || '햇살영어반';
+let teacherPin = localStorage.getItem(TEACHER_PIN_KEY) || '1234';
+let students = loadStudents();
+let currentSession = null;
+
 function persistStudents() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
-}
-
-function getLoggedInStudent() {
-  if (!currentSession || currentSession.role !== 'student') return null;
-  return students.find((s) => s.id === currentSession.studentId) || null;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -171,6 +166,11 @@ document.addEventListener('DOMContentLoaded', () => {
     avatarGroup: null,
     initialized: false
   };
+
+  function getLoggedInStudent() {
+    if (!currentSession || currentSession.role !== 'student') return null;
+    return students.find((s) => s.id === currentSession.studentId) || null;
+  }
 
   function disposeGroup(group) {
     group.traverse((obj) => {
@@ -498,7 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (isMine) {
         const ring = new THREE.Mesh(
           new THREE.RingGeometry(0.62, 0.8, 40),
-          new THREE.MeshBasicMaterial({ color: '#DD2A7B', side: THREE.DoubleSide })
+          new THREE.MeshBasicMaterial({ color: '#141416', side: THREE.DoubleSide })
         );
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.03;
@@ -575,7 +575,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const height = studio3dCanvasWrap.clientHeight || 290;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#F5F5F5');
+      scene.background = new THREE.Color('#F5F5F4');
 
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
       camera.position.set(0, 1.6, 4.4);
@@ -594,7 +594,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const pad = new THREE.Mesh(
         new THREE.CylinderGeometry(1.1, 1.2, 0.14, 48),
-        new THREE.MeshStandardMaterial({ color: '#18181B', roughness: 0.5 })
+        new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.5 })
       );
       pad.position.y = -0.07;
       scene.add(pad);

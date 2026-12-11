@@ -12,7 +12,7 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- 첫 화면: 로그인 화면 -->
+    <!-- 로그인 화면 -->
     <section id="loginScreen" class="login-screen">
       <div class="login-hero">
         <p class="eyebrow">3D CLASSROOM STUDIO</p>
@@ -25,7 +25,7 @@
           <h2>선생님 로그인</h2>
           <p class="card-note">학생 계정 생성(남/여 선택), 코인 지급, 반 이름 관리</p>
           <form id="teacherLoginForm" class="stack-form">
-            <label for="teacherPinInput">선생님 비밀번호</label>
+            <label for="teacherPinInput">선생님 비밀번호 (기본: 1234)</label>
             <input type="password" id="teacherPinInput" placeholder="비밀번호 입력" required>
             <button type="submit" id="teacherLoginBtn" class="primary-btn">선생님으로 로그인</button>
           </form>
@@ -37,7 +37,7 @@
           <form id="studentLoginForm" class="stack-form">
             <label for="loginStudentSelect">내 이름 선택</label>
             <select id="loginStudentSelect"></select>
-            <label for="studentPinInput">내 비밀번호 (숫자 4자리)</label>
+            <label for="studentPinInput">내 비밀번호 (숫자 4자리 · 기본: 0000)</label>
             <input type="password" id="studentPinInput" inputmode="numeric" maxlength="4" placeholder="선생님께 받은 번호" required>
             <button type="submit" id="studentLoginBtn" class="primary-btn">학생으로 로그인</button>
           </form>
@@ -64,20 +64,22 @@
       <main id="classroomView" class="view">
         <div class="classroom-toolbar">
           <div class="control-pill">
-            <span id="controlLabel">조종 대상</span>
+            <span>조종 대상</span>
             <strong id="controlTargetName">-</strong>
           </div>
-          <p class="move-hint">방향키(↑ ↓ ← →)나 아래 버튼으로 3D 교실을 이동해 보세요</p>
+          <p class="move-hint">방향키(↑ ↓ ← →)나 아래 버튼으로 이동해 보세요</p>
           <span id="classroomCountBadge" class="count-pill">0명 출석</span>
         </div>
 
         <div id="classroom3dCanvasWrap" class="classroom-3d-wrap"></div>
+
         <div id="classroomDpad" class="dpad hidden" aria-label="아바타 이동 버튼">
           <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="앞으로">↑</button>
           <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="왼쪽">←</button>
           <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="뒤로">↓</button>
           <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="오른쪽">→</button>
         </div>
+
         <div id="nametagOverlay" class="nametag-overlay"></div>
       </main>
 
@@ -87,7 +89,7 @@
           <div>
             <strong id="studioStudentLabel">학생 계정</strong>
           </div>
-          <div class="coin-badge">보유 코인 <span id="studentCoinDisplay">0</span></div>
+          <div class="coin-badge">보유 코인 <span id="studentCoinDisplay">0 코인</span></div>
         </div>
 
         <div class="studio-grid">
