@@ -164,6 +164,7 @@ body {
   height: 42px;
   padding: 0 16px;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .primary-btn:hover {
@@ -177,6 +178,7 @@ body {
   height: 42px;
   padding: 0 16px;
   font-size: 14px;
+  white-space: nowrap;
 }
 
 .secondary-btn:hover {
@@ -355,7 +357,7 @@ body {
 }
 
 .studio-canvas {
-  height: 300px;
+  height: 320px;
 }
 
 /* 방향 패드 */
@@ -393,6 +395,60 @@ body {
   color: #ffffff;
 }
 
+/* 실시간 채팅 */
+.chat-panel {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-subtle);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.chat-messages {
+  max-height: 200px;
+  min-height: 84px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.chat-item {
+  font-size: 13px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.chat-sender {
+  font-weight: 700;
+  margin-right: 6px;
+}
+
+.chat-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-left: 6px;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+}
+
 /* 학생 스튜디오 & 상점 */
 .studio-layout {
   display: grid;
@@ -425,6 +481,7 @@ body {
   margin: 12px 0 0;
   font-size: 13px;
   color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .studio-controls {
@@ -448,7 +505,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 7px 12px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -473,9 +530,34 @@ body {
   display: inline-block;
 }
 
+.shop-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.shop-tab-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-tab-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+}
+
 .shop-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 12px;
 }
 
@@ -490,6 +572,11 @@ body {
   gap: 12px;
 }
 
+.shop-item-card.legendary {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #fafafa 100%);
+}
+
 .shop-item-top {
   display: flex;
   align-items: center;
@@ -502,6 +589,10 @@ body {
   border-radius: 8px;
   border: 1px solid rgba(0, 0, 0, 0.14);
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
 }
 
 .shop-item-title {
@@ -658,55 +749,4 @@ body {
   .classroom-canvas {
     height: 360px;
   }
-}
-.chat-panel {
-  margin-top: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 14px;
-}
-
-.chat-messages {
-  max-height: 210px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.chat-item {
-  font-size: 13px;
-  line-height: 1.45;
-  word-break: break-word;
-}
-
-.chat-sender {
-  font-weight: 700;
-  margin-right: 6px;
-}
-
-.chat-time {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-left: 6px;
-}
-
-.chat-form {
-  display: flex;
-  gap: 8px;
 }

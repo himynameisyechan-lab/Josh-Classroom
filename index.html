@@ -108,25 +108,27 @@
             </div>
           </div>
         </div>
+
+        <!-- 실시간 교실 채팅 -->
+        <div id="chatPanel" class="chat-panel">
+          <div class="chat-header">
+            <strong>실시간 교실 채팅</strong>
+            <button id="clearChatBtn" type="button" class="small-btn danger-btn hidden">채팅 비우기</button>
+          </div>
+          <div id="chatMessageList" class="chat-messages" aria-live="polite"></div>
+          <form id="chatForm" class="chat-form" action="javascript:void(0);">
+            <input
+              id="chatInput"
+              type="text"
+              class="text-input"
+              maxlength="120"
+              placeholder="메시지를 입력하세요 (최대 120자)"
+              autocomplete="off"
+            />
+            <button id="chatSendBtn" type="button" class="primary-btn">전송</button>
+          </form>
+        </div>
       </section>
-      <div id="chatPanel" class="chat-panel">
-    <div class="chat-header">
-      <strong>실시간 교실 채팅</strong>
-      <button id="clearChatBtn" type="button" class="small-btn danger-btn hidden">채팅 비우기</button>
-    </div>
-    <div id="chatMessageList" class="chat-messages" aria-live="polite"></div>
-    <form id="chatForm" class="chat-form">
-      <input
-        id="chatInput"
-        type="text"
-        class="text-input"
-        maxlength="120"
-        placeholder="메시지를 입력하세요 (최대 120자)"
-        autocomplete="off"
-      />
-      <button type="submit" class="primary-btn">전송</button>
-    </form>
-  </div>
 
       <!-- 2. 학생 아바타 & 상점 뷰 -->
       <section id="studioView" class="view-panel hidden">
@@ -160,12 +162,13 @@
             </div>
 
             <div class="custom-block">
-              <h3>내 옷장 (보유 옷 착용)</h3>
+              <h3>내 옷장 & 장비 (보유 아이템 착용)</h3>
               <div id="wardrobeOptions" class="chip-group"></div>
             </div>
 
             <div class="custom-block">
               <h3>코인 상점</h3>
+              <div id="shopCategoryTabs" class="shop-tabs"></div>
               <div id="shopItemGrid" class="shop-grid"></div>
             </div>
           </div>

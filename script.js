@@ -37,14 +37,55 @@ const HAIR_OPTIONS = [
 ];
 
 const CLOTHES_CATALOG = [
-  { id: 'top-basic', slot: 'top', name: '기본 윗도리', color: '#4A77B5', price: 0 },
-  { id: 'top-rose', slot: 'top', name: '로즈 윗도리', color: '#E06D84', price: 0 },
-  { id: 'top-red', slot: 'top', name: '빨간 후드티', color: '#D9534F', price: 3 },
-  { id: 'top-gold', slot: 'top', name: '골드 스타티', color: '#E09F3E', price: 5 },
-  { id: 'top-mint', slot: 'top', name: '민트 맨투맨', color: '#3A9D8F', price: 4 },
-  { id: 'bottom-basic', slot: 'bottom', name: '기본 반바지', color: '#2C3E50', price: 0 },
-  { id: 'bottom-denim', slot: 'bottom', name: '청반바지', color: '#3B6998', price: 3 },
-  { id: 'bottom-berry', slot: 'bottom', name: '버건디 반바지', color: '#7A2E4D', price: 4 }
+  // 윗도리
+  { id: 'top-basic', slot: 'top', name: '기본 윗도리', color: '#4A77B5', price: 0, icon: '👕' },
+  { id: 'top-rose', slot: 'top', name: '로즈 윗도리', color: '#E06D84', price: 0, icon: '👚' },
+  { id: 'top-red', slot: 'top', name: '빨간 후드티', color: '#D9534F', price: 3, icon: '🧥' },
+  { id: 'top-gold', slot: 'top', name: '골드 스타티', color: '#E09F3E', price: 5, icon: '⭐' },
+  { id: 'top-mint', slot: 'top', name: '민트 맨투맨', color: '#3A9D8F', price: 4, icon: '👕' },
+  { id: 'top-lavender', slot: 'top', name: '라벤더 니트', color: '#8B7EC8', price: 6, icon: '🧶' },
+  { id: 'top-royal', slot: 'top', name: '로열 블랙자켓', color: '#27272A', price: 8, icon: '🕴️' },
+
+  // 반바지
+  { id: 'bottom-basic', slot: 'bottom', name: '기본 반바지', color: '#2C3E50', price: 0, icon: '🩳' },
+  { id: 'bottom-denim', slot: 'bottom', name: '청반바지', color: '#3B6998', price: 3, icon: '👖' },
+  { id: 'bottom-berry', slot: 'bottom', name: '버건디 반바지', color: '#7A2E4D', price: 4, icon: '🩳' },
+  { id: 'bottom-khaki', slot: 'bottom', name: '카키 카고바지', color: '#6B705C', price: 5, icon: '🩳' },
+
+  // 귀여운 무기 (손 아이템)
+  { id: 'hand-bat', slot: 'hand', name: '나무 야구방망이', color: '#C68B59', price: 6, icon: '⚾' },
+  { id: 'hand-wand', slot: 'hand', name: '별빛 요정완드', color: '#F472B6', price: 10, icon: '🪄' },
+  { id: 'hand-carrot', slot: 'hand', name: '당근 해머', color: '#F97316', price: 8, icon: '🥕' },
+  { id: 'hand-sword', slot: 'hand', name: '용사의 목검', color: '#94A3B8', price: 9, icon: '🗡️' },
+
+  // 장신구 (머리)
+  { id: 'hat-cap', slot: 'hat', name: '네이비 캡모자', color: '#1E3A8A', price: 5, icon: '🧢' },
+  { id: 'hat-beanie', slot: 'hat', name: '포근 니트 비니', color: '#DC2626', price: 6, icon: '🧶' },
+  { id: 'hat-bunny', slot: 'hat', name: '토끼 귀 머리띠', color: '#F9A8D4', price: 8, icon: '🐰' },
+  { id: 'hat-bear', slot: 'hat', name: '곰돌이 머리띠', color: '#92400E', price: 8, icon: '🐻' },
+  { id: 'hat-crown', slot: 'hat', name: '황금 미니 왕관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
+
+  // 망토 & 날개 (등)
+  { id: 'back-cape-red', slot: 'back', name: '히어로 빨간 망토', color: '#DC2626', price: 12, icon: '🦸' },
+  { id: 'back-cape-glow', slot: 'back', name: '빛나는 황금 망토', color: '#FDE047', price: 50, icon: '✨', legendary: true },
+  { id: 'back-wing-angel', slot: 'back', name: '순백의 천사 날개', color: '#F8FAFC', price: 35, icon: '🪽', legendary: true },
+  { id: 'back-wing-phoenix', slot: 'back', name: '전설의 불사조 날개', color: '#FB7185', price: 80, icon: '🔥', legendary: true }
+];
+
+const SLOT_LABELS = {
+  top: '윗도리',
+  bottom: '하의',
+  hand: '손 아이템',
+  hat: '머리 장신구',
+  back: '망토/날개'
+};
+
+const SHOP_CATEGORIES = [
+  { id: 'all', label: '전체' },
+  { id: 'clothes', label: '의상' },
+  { id: 'hand', label: '귀여운 무기' },
+  { id: 'hat', label: '머리 장신구' },
+  { id: 'back', label: '망토 & 날개' }
 ];
 
 function createDefaultStudent(id, name, coins, x, z, gender = 'male', skin = null, hair = null) {
@@ -67,7 +108,10 @@ function createDefaultStudent(id, name, coins, x, z, gender = 'male', skin = nul
       skin: defaultSkin,
       hair: defaultHair,
       top: defaultTop,
-      bottom: 'bottom-basic'
+      bottom: 'bottom-basic',
+      hand: '',
+      hat: '',
+      back: ''
     }
   };
 }
@@ -99,7 +143,10 @@ function normalizeStudents(rawList) {
         skin: s.avatar?.skin || 'cream',
         hair: hairId,
         top: s.avatar?.top || (inferredGender === 'female' ? 'top-rose' : 'top-basic'),
-        bottom: s.avatar?.bottom || 'bottom-basic'
+        bottom: s.avatar?.bottom || 'bottom-basic',
+        hand: s.avatar?.hand || '',
+        hat: s.avatar?.hat || '',
+        back: s.avatar?.back || ''
       }
     };
   });
@@ -111,6 +158,7 @@ let students = normalizeStudents(null);
 let messages = [];
 let currentSession = null;
 let isApplyingRemote = false;
+let currentShopCategory = 'all';
 
 async function saveToFirestore() {
   if (isApplyingRemote) return;
@@ -158,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chatMessageList = document.getElementById('chatMessageList');
   const chatForm = document.getElementById('chatForm');
   const chatInput = document.getElementById('chatInput');
+  const chatSendBtn = document.getElementById('chatSendBtn');
   const clearChatBtn = document.getElementById('clearChatBtn');
 
   const studioStudentLabel = document.getElementById('studioStudentLabel');
@@ -168,6 +217,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const skinOptionsEl = document.getElementById('skinOptions');
   const hairOptionsEl = document.getElementById('hairOptions');
   const wardrobeOptionsEl = document.getElementById('wardrobeOptions');
+  const shopCategoryTabs = document.getElementById('shopCategoryTabs');
   const shopItemGrid = document.getElementById('shopItemGrid');
   const saveStatusText = document.getElementById('saveStatusText');
 
@@ -244,30 +294,52 @@ document.addEventListener('DOMContentLoaded', () => {
     chatMessageList.scrollTop = chatMessageList.scrollHeight;
   }
 
+  async function sendChatMessage() {
+    if (!currentSession) return;
+    const text = (chatInput?.value || '').trim();
+    if (!text) return;
+
+    const senderName = currentSession.role === 'teacher'
+      ? '선생님'
+      : (getLoggedInStudent()?.name || '학생');
+
+    messages = [
+      ...messages.slice(-79),
+      {
+        id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sender: senderName,
+        text: text.slice(0, 120),
+        createdAt: Date.now()
+      }
+    ];
+
+    if (chatInput) chatInput.value = '';
+    renderChat();
+    await saveToFirestore();
+  }
+
   if (chatForm) {
-    chatForm.addEventListener('submit', async (e) => {
+    chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!currentSession) return;
-      const text = (chatInput?.value || '').trim();
-      if (!text) return;
+      e.stopPropagation();
+      sendChatMessage();
+      return false;
+    });
+  }
 
-      const senderName = currentSession.role === 'teacher'
-        ? '선생님'
-        : (getLoggedInStudent()?.name || '학생');
+  if (chatSendBtn) {
+    chatSendBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      sendChatMessage();
+    });
+  }
 
-      messages = [
-        ...messages.slice(-79),
-        {
-          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          sender: senderName,
-          text: text.slice(0, 120),
-          createdAt: Date.now()
-        }
-      ];
-
-      if (chatInput) chatInput.value = '';
-      renderChat();
-      await saveToFirestore();
+  if (chatInput) {
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        sendChatMessage();
+      }
     });
   }
 
@@ -377,6 +449,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const topObj = CLOTHES_CATALOG.find((c) => c.id === avatarData?.top) || CLOTHES_CATALOG[0];
     const bottomObj = CLOTHES_CATALOG.find((c) => c.id === avatarData?.bottom) || CLOTHES_CATALOG.find((c) => c.id === 'bottom-basic');
     const hairId = avatarData?.hair || 'short-male';
+    const handId = avatarData?.hand || '';
+    const hatId = avatarData?.hat || '';
+    const backId = avatarData?.back || '';
 
     const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...extra });
     const skinMat = mat(skinObj.color);
@@ -443,6 +518,160 @@ document.addEventListener('DOMContentLoaded', () => {
       tuft.scale.set(1.4, 0.7, 1);
     } else {
       add(new THREE.ConeGeometry(0.09, 0.22, 12), hairMat, 0, headY + 0.72, 0);
+    }
+
+    // 1. 머리 장신구 (hat)
+    if (hatId === 'hat-cap') {
+      const capMat = mat('#1E3A8A', { roughness: 0.5 });
+      const dome = add(new THREE.SphereGeometry(0.66, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), capMat, 0, headY + 0.03, 0);
+      dome.rotation.x = -0.15;
+      const brim = add(new THREE.CylinderGeometry(0.55, 0.58, 0.06, 24), capMat, 0, headY + 0.26, 0.44);
+      brim.scale.set(0.95, 1, 0.75);
+      brim.rotation.x = 0.15;
+    } else if (hatId === 'hat-beanie') {
+      const beanieMat = mat('#DC2626', { roughness: 0.85 });
+      const dome = add(new THREE.SphereGeometry(0.67, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), beanieMat, 0, headY + 0.02, 0);
+      dome.rotation.x = -0.1;
+      add(new THREE.SphereGeometry(0.15, 16, 12), mat('#FEF2F2'), 0, headY + 0.72, -0.05);
+    } else if (hatId === 'hat-bunny') {
+      const bandMat = mat('#F9A8D4');
+      const innerMat = mat('#FCE7F3');
+      const band = add(new THREE.TorusGeometry(0.62, 0.045, 10, 28, Math.PI), bandMat, 0, headY + 0.08, 0.02);
+      band.rotation.z = 0;
+      [-0.24, 0.24].forEach((ex, i) => {
+        const ear = add(new THREE.CapsuleGeometry(0.09, 0.45, 8, 12), bandMat, ex, headY + 0.85, 0.02);
+        ear.rotation.z = i === 0 ? 0.14 : -0.14;
+        const inner = add(new THREE.CapsuleGeometry(0.045, 0.34, 6, 10), innerMat, ex, headY + 0.84, 0.07);
+        inner.rotation.z = i === 0 ? 0.14 : -0.14;
+      });
+    } else if (hatId === 'hat-bear') {
+      const bearMat = mat('#92400E');
+      const innerMat = mat('#FDE68A');
+      add(new THREE.TorusGeometry(0.62, 0.045, 10, 28, Math.PI), bearMat, 0, headY + 0.08, 0.02);
+      [-0.36, 0.36].forEach((ex) => {
+        add(new THREE.SphereGeometry(0.17, 16, 14), bearMat, ex, headY + 0.62, 0.02);
+        add(new THREE.SphereGeometry(0.1, 14, 12), innerMat, ex, headY + 0.62, 0.11);
+      });
+    } else if (hatId === 'hat-crown') {
+      const goldMat = mat('#FBBF24', { roughness: 0.25, metalness: 0.6, emissive: '#78350F', emissiveIntensity: 0.25 });
+      add(new THREE.CylinderGeometry(0.28, 0.24, 0.2, 16), goldMat, 0, headY + 0.72, 0);
+      for (let i = 0; i < 5; i++) {
+        const angle = (i / 5) * Math.PI * 2;
+        add(new THREE.ConeGeometry(0.06, 0.14, 8), goldMat, Math.cos(angle) * 0.24, headY + 0.86, Math.sin(angle) * 0.24);
+      }
+    }
+
+    // 2. 손 아이템 / 귀여운 무기 (hand - 오른손 기준 x = -0.58)
+    if (handId) {
+      const handGroup = new THREE.Group();
+      handGroup.position.set(-0.6, 0.78, 0.15);
+      handGroup.rotation.x = 0.55;
+      handGroup.rotation.z = -0.18;
+
+      if (handId === 'hand-bat') {
+        const bat = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.09, 0.04, 0.95, 16),
+          mat('#C68B59', { roughness: 0.5 })
+        );
+        bat.position.y = 0.38;
+        bat.castShadow = true;
+        handGroup.add(bat);
+      } else if (handId === 'hand-wand') {
+        const stick = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.03, 0.03, 0.82, 12),
+          mat('#FDF2F8')
+        );
+        stick.position.y = 0.34;
+        const star = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.16, 0),
+          new THREE.MeshStandardMaterial({
+            color: '#F472B6',
+            emissive: '#EC4899',
+            emissiveIntensity: 0.65,
+            roughness: 0.2
+          })
+        );
+        star.position.y = 0.8;
+        handGroup.add(stick, star);
+      } else if (handId === 'hand-carrot') {
+        const handle = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.035, 0.035, 0.72, 12),
+          mat('#A16207')
+        );
+        handle.position.y = 0.3;
+        const head = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.13, 0.44, 16),
+          mat('#F97316')
+        );
+        head.rotation.z = Math.PI / 2;
+        head.position.y = 0.68;
+        const leaf = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 12, 10),
+          mat('#22C55E')
+        );
+        leaf.position.set(0.24, 0.68, 0);
+        handGroup.add(handle, head, leaf);
+      } else if (handId === 'hand-sword') {
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.26, 12), mat('#78350F'));
+        grip.position.y = 0.08;
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.08), mat('#F59E0B'));
+        guard.position.y = 0.22;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.76, 0.03), mat('#CBD5E1', { metalness: 0.4, roughness: 0.3 }));
+        blade.position.y = 0.62;
+        handGroup.add(grip, guard, blade);
+      }
+      group.add(handGroup);
+    }
+
+    // 3. 망토 & 날개 (back)
+    if (backId === 'back-cape-red' || backId === 'back-cape-glow') {
+      const isGlow = backId === 'back-cape-glow';
+      const capeMat = isGlow
+        ? new THREE.MeshStandardMaterial({
+            color: '#FDE047',
+            emissive: '#F59E0B',
+            emissiveIntensity: 0.7,
+            roughness: 0.25,
+            side: THREE.DoubleSide
+          })
+        : mat('#DC2626', { roughness: 0.65, side: THREE.DoubleSide });
+
+      const cape = add(new THREE.BoxGeometry(0.76, 0.96, 0.05), capeMat, 0, 0.84, -0.37);
+      cape.rotation.x = 0.22;
+
+      if (isGlow) {
+        const aura = new THREE.Mesh(
+          new THREE.RingGeometry(0.55, 0.95, 32),
+          new THREE.MeshBasicMaterial({ color: '#FEF08A', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+        );
+        aura.position.set(0, 0.95, -0.44);
+        group.add(aura);
+      }
+    } else if (backId === 'back-wing-angel' || backId === 'back-wing-phoenix') {
+      const isPhoenix = backId === 'back-wing-phoenix';
+      const wingMat = isPhoenix
+        ? new THREE.MeshStandardMaterial({
+            color: '#FB7185',
+            emissive: '#EA580C',
+            emissiveIntensity: 0.65,
+            roughness: 0.3
+          })
+        : new THREE.MeshStandardMaterial({
+            color: '#FFFFFF',
+            emissive: '#E0F2FE',
+            emissiveIntensity: 0.35,
+            roughness: 0.4
+          });
+
+      [-1, 1].forEach((side) => {
+        const upper = add(new THREE.BoxGeometry(0.68, 0.26, 0.06), wingMat, side * 0.48, 1.15, -0.36);
+        upper.rotation.z = side * 0.42;
+        upper.rotation.y = -side * 0.25;
+
+        const lower = add(new THREE.BoxGeometry(0.5, 0.2, 0.05), wingMat, side * 0.38, 0.92, -0.36);
+        lower.rotation.z = side * 0.15;
+        lower.rotation.y = -side * 0.25;
+      });
     }
 
     return group;
@@ -688,14 +917,14 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const THREE = window.THREE;
       const width = studio3dCanvasWrap.clientWidth || 340;
-      const height = studio3dCanvasWrap.clientHeight || 290;
+      const height = studio3dCanvasWrap.clientHeight || 310;
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#F5F5F4');
 
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-      camera.position.set(0, 1.6, 4.4);
-      camera.lookAt(0, 1.3, 0);
+      camera.position.set(0, 1.65, 4.7);
+      camera.lookAt(0, 1.35, 0);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -758,9 +987,12 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const topObj = CLOTHES_CATALOG.find((c) => c.id === student.avatar.top) || CLOTHES_CATALOG[0];
-    const bottomObj = CLOTHES_CATALOG.find((c) => c.id === student.avatar.bottom) || CLOTHES_CATALOG.find((c) => c.id === 'bottom-basic');
-    if (equippedSummary) equippedSummary.textContent = `착용 중: ${topObj.name} + ${bottomObj.name}`;
+    const equippedNames = ['top', 'bottom', 'hat', 'hand', 'back']
+      .map((slot) => CLOTHES_CATALOG.find((c) => c.id === student.avatar[slot])?.name)
+      .filter(Boolean);
+    if (equippedSummary) {
+      equippedSummary.textContent = `착용 중: ${equippedNames.join(' · ') || '기본 의상'}`;
+    }
 
     if (hairOptionsEl) {
       hairOptionsEl.innerHTML = '';
@@ -799,16 +1031,39 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    // 내 옷장 & 장비 (착용/해제)
     if (wardrobeOptionsEl) {
       wardrobeOptionsEl.innerHTML = '';
+
+      ['hat', 'hand', 'back'].forEach((slot) => {
+        if (student.avatar[slot]) {
+          const unequipBtn = document.createElement('button');
+          unequipBtn.type = 'button';
+          unequipBtn.className = 'chip-btn';
+          unequipBtn.textContent = `✕ ${SLOT_LABELS[slot]} 벗기`;
+          unequipBtn.addEventListener('click', async () => {
+            student.avatar[slot] = '';
+            renderStudentStudio();
+            if (saveStatusText) saveStatusText.textContent = '저장 중...';
+            await saveToFirestore();
+            if (saveStatusText) saveStatusText.textContent = '해제되었습니다';
+          });
+          wardrobeOptionsEl.appendChild(unequipBtn);
+        }
+      });
+
       CLOTHES_CATALOG.filter((item) => student.ownedClothes.includes(item.id)).forEach((item) => {
         const isEquipped = student.avatar[item.slot] === item.id;
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
-        btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.name}`;
+        btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.icon || ''} ${item.name}`;
         btn.addEventListener('click', async () => {
-          student.avatar[item.slot] = item.id;
+          if (isEquipped && ['hat', 'hand', 'back'].includes(item.slot)) {
+            student.avatar[item.slot] = '';
+          } else {
+            student.avatar[item.slot] = item.id;
+          }
           renderStudentStudio();
           if (saveStatusText) saveStatusText.textContent = '저장 중...';
           await saveToFirestore();
@@ -818,18 +1073,42 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    // 상점 카테고리 탭
+    if (shopCategoryTabs) {
+      shopCategoryTabs.innerHTML = '';
+      SHOP_CATEGORIES.forEach((cat) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = `shop-tab-btn ${currentShopCategory === cat.id ? 'active' : ''}`;
+        tab.textContent = cat.label;
+        tab.addEventListener('click', () => {
+          currentShopCategory = cat.id;
+          renderStudentStudio();
+        });
+        shopCategoryTabs.appendChild(tab);
+      });
+    }
+
+    // 상점 아이템 목록
     if (shopItemGrid) {
       shopItemGrid.innerHTML = '';
-      CLOTHES_CATALOG.filter((item) => item.price > 0).forEach((item) => {
+      const filteredItems = CLOTHES_CATALOG.filter((item) => {
+        if (item.price <= 0) return false;
+        if (currentShopCategory === 'all') return true;
+        if (currentShopCategory === 'clothes') return item.slot === 'top' || item.slot === 'bottom';
+        return item.slot === currentShopCategory;
+      });
+
+      filteredItems.forEach((item) => {
         const alreadyOwned = student.ownedClothes.includes(item.id);
         const canAfford = student.coins >= item.price;
 
         const card = document.createElement('div');
-        card.className = 'shop-item-card';
-        const slotLabel = item.slot === 'top' ? '윗도리' : '반바지';
+        card.className = `shop-item-card ${item.legendary ? 'legendary' : ''}`;
+        const slotLabel = SLOT_LABELS[item.slot] || '아이템';
         card.innerHTML = `
           <div class="shop-item-top">
-            <span class="cloth-color-box" style="background:${item.color}"></span>
+            <span class="cloth-color-box" style="background:${item.color}">${item.icon || ''}</span>
             <div>
               <div class="shop-item-title">${item.name}</div>
               <div class="shop-item-meta">${slotLabel} · ${item.price} 코인</div>
@@ -1047,7 +1326,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const actions = document.createElement('div');
       actions.className = 'coin-actions';
 
-      [-1, 1, 5].forEach((amount) => {
+      [-1, 1, 5, 20].forEach((amount) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'small-btn';
