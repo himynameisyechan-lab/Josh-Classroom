@@ -108,6 +108,7 @@ function normalizeStudents(rawList) {
 let className = '햇살영어반';
 let teacherPin = '1234';
 let students = normalizeStudents(null);
+let messages = [];
 let currentSession = null;
 let isApplyingRemote = false;
 
@@ -118,6 +119,7 @@ async function saveToFirestore() {
       className,
       teacherPin,
       students,
+      messages,
       updatedAt: Date.now()
     }, { merge: true });
   } catch (err) {
@@ -152,6 +154,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const classroom3dCanvasWrap = document.getElementById('classroom3dCanvasWrap');
   const nametagOverlay = document.getElementById('nametagOverlay');
   const classroomDpad = document.getElementById('classroomDpad');
+
+  const chatMessageList = document.getElementById('chatMessageList');
+  const chatForm = document.getElementById('chatForm');
+  const chatInput = document.getElementById('chatInput');
+  const clearChatBtn = document.getElementById('clearChatBtn');
 
   const studioStudentLabel = document.getElementById('studioStudentLabel');
   const studentCoinDisplay = document.getElementById('studentCoinDisplay');
@@ -193,6 +200,85 @@ document.addEventListener('DOMContentLoaded', () => {
   function getLoggedInStudent() {
     if (!currentSession || currentSession.role !== 'student') return null;
     return students.find((s) => s.id === currentSession.studentId) || null;
+  }
+
+  function formatChatTime(ts) {
+    const d = new Date(ts || Date.now());
+    return d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function renderChat() {
+    if (!chatMessageList) return;
+    const isTeacher = currentSession?.role === 'teacher';
+    if (clearChatBtn) clearChatBtn.classList.toggle('hidden', !isTeacher);
+
+    chatMessageList.innerHTML = '';
+    if (messages.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'chat-item';
+      empty.style.color = 'var(--text-muted)';
+      empty.textContent = '아직 올라온 메시지가 없습니다.';
+      chatMessageList.appendChild(empty);
+      return;
+    }
+
+    messages.forEach((msg) => {
+      const row = document.createElement('div');
+      row.className = 'chat-item';
+
+      const sender = document.createElement('span');
+      sender.className = 'chat-sender';
+      sender.textContent = `${msg.sender}:`;
+
+      const text = document.createElement('span');
+      text.textContent = msg.text;
+
+      const time = document.createElement('span');
+      time.className = 'chat-time';
+      time.textContent = formatChatTime(msg.createdAt);
+
+      row.append(sender, text, time);
+      chatMessageList.appendChild(row);
+    });
+
+    chatMessageList.scrollTop = chatMessageList.scrollHeight;
+  }
+
+  if (chatForm) {
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentSession) return;
+      const text = (chatInput?.value || '').trim();
+      if (!text) return;
+
+      const senderName = currentSession.role === 'teacher'
+        ? '선생님'
+        : (getLoggedInStudent()?.name || '학생');
+
+      messages = [
+        ...messages.slice(-79),
+        {
+          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          sender: senderName,
+          text: text.slice(0, 120),
+          createdAt: Date.now()
+        }
+      ];
+
+      if (chatInput) chatInput.value = '';
+      renderChat();
+      await saveToFirestore();
+    });
+  }
+
+  if (clearChatBtn) {
+    clearChatBtn.addEventListener('click', async () => {
+      if (currentSession?.role !== 'teacher') return;
+      if (!confirm('교실 채팅 내역을 모두 비울까요?')) return;
+      messages = [];
+      renderChat();
+      await saveToFirestore();
+    });
   }
 
   function disposeGroup(group) {
@@ -487,6 +573,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderClassroom() {
     initRoom3D();
+    renderChat();
 
     const loggedStudent = getLoggedInStudent();
     if (classroomCountBadge) classroomCountBadge.textContent = `${students.length}명 출석`;
@@ -999,9 +1086,11 @@ document.addEventListener('DOMContentLoaded', () => {
     className = data.className || className;
     teacherPin = data.teacherPin || teacherPin;
     students = normalizeStudents(data.students);
+    messages = Array.isArray(data.messages) ? data.messages.slice(-80) : [];
 
     syncClassNameUI();
     populateStudentLoginSelect();
+    renderChat();
 
     if (currentSession?.role === 'student' && !getLoggedInStudent()) {
       currentSession = null;
@@ -1040,5 +1129,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   syncClassNameUI();
   populateStudentLoginSelect();
+  renderChat();
   startSync();
 });

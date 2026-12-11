@@ -109,6 +109,24 @@
           </div>
         </div>
       </section>
+      <div id="chatPanel" class="chat-panel">
+    <div class="chat-header">
+      <strong>실시간 교실 채팅</strong>
+      <button id="clearChatBtn" type="button" class="small-btn danger-btn hidden">채팅 비우기</button>
+    </div>
+    <div id="chatMessageList" class="chat-messages" aria-live="polite"></div>
+    <form id="chatForm" class="chat-form">
+      <input
+        id="chatInput"
+        type="text"
+        class="text-input"
+        maxlength="120"
+        placeholder="메시지를 입력하세요 (최대 120자)"
+        autocomplete="off"
+      />
+      <button type="submit" class="primary-btn">전송</button>
+    </form>
+  </div>
 
       <!-- 2. 학생 아바타 & 상점 뷰 -->
       <section id="studioView" class="view-panel hidden">
