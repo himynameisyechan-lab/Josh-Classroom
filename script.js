@@ -1,3 +1,26 @@
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  onSnapshot
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyCeLeUZ7zUOEPd3c4EAxDIdVehNypPN9A8',
+  authDomain: 'joshclassroom-edf20.firebaseapp.com',
+  projectId: 'joshclassroom-edf20',
+  storageBucket: 'joshclassroom-edf20.firebasestorage.app',
+  messagingSenderId: '593008733745',
+  appId: '1:593008733745:web:6abcd7af12c9da7a672f10',
+  measurementId: 'G-85C2V7YGP5'
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const classroomDocRef = doc(db, 'classrooms', 'main');
+
 const STORAGE_KEY = 'tutor_classroom_avatar_3d_v1';
 const CLASS_NAME_KEY = 'tutor_classroom_name_v1';
 const TEACHER_PIN_KEY = 'tutor_teacher_pin_v1';
@@ -53,54 +76,88 @@ function createDefaultStudent(id, name, coins, x, z, gender = 'male', skin = nul
   };
 }
 
-function loadStudents() {
+function normalizeStudents(rawList) {
+  if (!Array.isArray(rawList) || rawList.length === 0) {
+    return [
+      createDefaultStudent('stu-1', '민준', 5, -1.6, 1.2, 'male', 'cream', 'short-male'),
+      createDefaultStudent('stu-2', '서연', 6, 1.6, 1.6, 'female', 'white', 'long-female')
+    ];
+  }
+
+  return rawList.map((s, idx) => {
+    const hairId = s.avatar?.hair || 'short-male';
+    const inferredGender = s.gender || (hairId.includes('female') ? 'female' : 'male');
+    const baseOwned = Array.isArray(s.ownedClothes) && s.ownedClothes.length > 0
+      ? s.ownedClothes
+      : ['top-basic', 'top-rose', 'bottom-basic'];
+
+    return {
+      ...s,
+      gender: inferredGender,
+      pin: typeof s.pin === 'string' && s.pin.trim() ? s.pin.trim() : '0000',
+      rot: typeof s.rot === 'number' ? s.rot : 0,
+      ownedClothes: Array.from(new Set([...baseOwned, 'top-basic', 'top-rose', 'bottom-basic'])),
+      x: typeof s.x === 'number' ? s.x : -3 + ((idx * 2.2) % 6),
+      z: typeof s.z === 'number' ? s.z : 1 + (idx % 3) * 1.4,
+      avatar: {
+        skin: s.avatar?.skin || 'cream',
+        hair: hairId,
+        top: s.avatar?.top || (inferredGender === 'female' ? 'top-rose' : 'top-basic'),
+        bottom: s.avatar?.bottom || 'bottom-basic'
+      }
+    };
+  });
+}
+
+function loadLocalFallback() {
+  let localStudents = normalizeStudents(null);
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((s, idx) => {
-          const hairId = s.avatar?.hair || 'short-male';
-          const inferredGender = s.gender || (hairId.includes('female') ? 'female' : 'male');
-          const baseOwned = Array.isArray(s.ownedClothes) && s.ownedClothes.length > 0
-            ? s.ownedClothes
-            : ['top-basic', 'top-rose', 'bottom-basic'];
-
-          return {
-            ...s,
-            gender: inferredGender,
-            pin: typeof s.pin === 'string' && s.pin.trim() ? s.pin.trim() : '0000',
-            rot: typeof s.rot === 'number' ? s.rot : 0,
-            ownedClothes: Array.from(new Set([...baseOwned, 'top-basic', 'top-rose', 'bottom-basic'])),
-            x: typeof s.x === 'number' ? s.x : -3 + ((idx * 2.2) % 6),
-            z: typeof s.z === 'number' ? s.z : 1 + (idx % 3) * 1.4,
-            avatar: {
-              skin: s.avatar?.skin || 'cream',
-              hair: hairId,
-              top: s.avatar?.top || (inferredGender === 'female' ? 'top-rose' : 'top-basic'),
-              bottom: s.avatar?.bottom || 'bottom-basic'
-            }
-          };
-        });
-      }
+      localStudents = normalizeStudents(JSON.parse(saved));
     }
   } catch {
-    // 기본 학생 목록으로 폴백
+    // 기본값 사용
   }
 
-  return [
-    createDefaultStudent('stu-1', '민준', 5, -1.6, 1.2, 'male', 'cream', 'short-male'),
-    createDefaultStudent('stu-2', '서연', 6, 1.6, 1.6, 'female', 'white', 'long-female')
-  ];
+  return {
+    className: localStorage.getItem(CLASS_NAME_KEY) || '햇살영어반',
+    teacherPin: localStorage.getItem(TEACHER_PIN_KEY) || '1234',
+    students: localStudents
+  };
 }
 
-let className = localStorage.getItem(CLASS_NAME_KEY) || '햇살영어반';
-let teacherPin = localStorage.getItem(TEACHER_PIN_KEY) || '1234';
-let students = loadStudents();
+const initialLocal = loadLocalFallback();
+let className = initialLocal.className;
+let teacherPin = initialLocal.teacherPin;
+let students = initialLocal.students;
 let currentSession = null;
+let isApplyingRemoteSnapshot = false;
 
-function persistStudents() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+function cacheLocally() {
+  try {
+    localStorage.setItem(CLASS_NAME_KEY, className);
+    localStorage.setItem(TEACHER_PIN_KEY, teacherPin);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+  } catch {
+    // 스토리지 제한 무시
+  }
+}
+
+async function syncToCloud() {
+  cacheLocally();
+  if (isApplyingRemoteSnapshot) return;
+
+  try {
+    await setDoc(classroomDocRef, {
+      className,
+      teacherPin,
+      students,
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch (err) {
+    console.error('Firestore 저장 오류:', err);
+  }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -231,7 +288,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function syncClassNameUI() {
     if (loginClassTitle) loginClassTitle.textContent = className;
     if (headerClassTitle) headerClassTitle.textContent = `${className} 3D 교실`;
-    if (classNameInput) classNameInput.value = className;
+    if (classNameInput && document.activeElement !== classNameInput) {
+      classNameInput.value = className;
+    }
 
     if (room3D.boardMesh && window.THREE) {
       if (room3D.boardMesh.material.map) {
@@ -244,6 +303,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function populateStudentLoginSelect() {
     if (!loginStudentSelect) return;
+    const previousValue = loginStudentSelect.value;
     loginStudentSelect.innerHTML = '';
     students.forEach((stu) => {
       const opt = document.createElement('option');
@@ -252,6 +312,9 @@ document.addEventListener('DOMContentLoaded', () => {
       opt.textContent = `${stu.name} (${genderText}) · ${stu.coins} 코인`;
       loginStudentSelect.appendChild(opt);
     });
+    if (previousValue && students.some((s) => s.id === previousValue)) {
+      loginStudentSelect.value = previousValue;
+    }
   }
 
   function buildRoblox3DCharacter(avatarData) {
@@ -534,7 +597,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     clearTimeout(moveSaveTimer);
-    moveSaveTimer = setTimeout(persistStudents, 300);
+    moveSaveTimer = setTimeout(syncToCloud, 350);
   }
 
   window.addEventListener('keydown', (e) => {
@@ -656,9 +719,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', () => {
           student.avatar.hair = opt.id;
           student.gender = opt.gender;
-          persistStudents();
-          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
           renderStudentStudio();
+          if (saveStatusText) saveStatusText.textContent = '저장 중...';
+          syncToCloud().then(() => {
+            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
+          });
         });
         hairOptionsEl.appendChild(btn);
       });
@@ -673,9 +738,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
         btn.addEventListener('click', () => {
           student.avatar.skin = opt.id;
-          persistStudents();
-          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
           renderStudentStudio();
+          if (saveStatusText) saveStatusText.textContent = '저장 중...';
+          syncToCloud().then(() => {
+            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
+          });
         });
         skinOptionsEl.appendChild(btn);
       });
@@ -691,9 +758,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.name}`;
         btn.addEventListener('click', () => {
           student.avatar[item.slot] = item.id;
-          persistStudents();
-          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
           renderStudentStudio();
+          if (saveStatusText) saveStatusText.textContent = '저장 중...';
+          syncToCloud().then(() => {
+            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
+          });
         });
         wardrobeOptionsEl.appendChild(btn);
       });
@@ -733,9 +802,11 @@ document.addEventListener('DOMContentLoaded', () => {
             student.coins -= item.price;
             student.ownedClothes.push(item.id);
             student.avatar[item.slot] = item.id;
-            persistStudents();
-            if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
             renderStudentStudio();
+            if (saveStatusText) saveStatusText.textContent = '저장 중...';
+            syncToCloud().then(() => {
+              if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
+            });
           });
         }
 
@@ -841,19 +912,19 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (classNameForm) {
-    classNameForm.addEventListener('submit', (e) => {
+    classNameForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const nextName = (classNameInput?.value || '').trim();
       if (!nextName) return;
       className = nextName;
-      localStorage.setItem(CLASS_NAME_KEY, className);
       syncClassNameUI();
+      await syncToCloud();
       alert(`반 이름이 '${className}'(으)로 변경되었습니다.`);
     });
   }
 
   if (teacherPinForm) {
-    teacherPinForm.addEventListener('submit', (e) => {
+    teacherPinForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const nextPin = (newTeacherPin?.value || '').trim();
       if (nextPin.length < 4) {
@@ -861,14 +932,14 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       teacherPin = nextPin;
-      localStorage.setItem(TEACHER_PIN_KEY, teacherPin);
       if (newTeacherPin) newTeacherPin.value = '';
+      await syncToCloud();
       alert('선생님 비밀번호가 변경되었습니다.');
     });
   }
 
   if (addStudentForm) {
-    addStudentForm.addEventListener('submit', (e) => {
+    addStudentForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = (newStudentName?.value || '').trim();
       const pin = (newStudentPin?.value || '').trim();
@@ -896,7 +967,6 @@ document.addEventListener('DOMContentLoaded', () => {
       newStudent.pin = pin;
 
       students.push(newStudent);
-      persistStudents();
       populateStudentLoginSelect();
 
       if (newStudentName) newStudentName.value = '';
@@ -905,6 +975,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (maleRadio) maleRadio.checked = true;
 
       renderTeacherPanel();
+      await syncToCloud();
       const genderText = selectedGender === 'female' ? '여자' : '남자';
       alert(`${name} (${genderText}) 학생 계정과 기본 3D 아바타가 생성되었습니다.`);
     });
@@ -933,10 +1004,10 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.className = 'small-btn';
         btn.textContent = amount > 0 ? `+${amount}` : `${amount}`;
         btn.disabled = amount < 0 && stu.coins <= 0;
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           stu.coins = Math.max(0, stu.coins + amount);
-          persistStudents();
           renderTeacherPanel();
+          await syncToCloud();
         });
         actions.appendChild(btn);
       });
@@ -945,12 +1016,12 @@ document.addEventListener('DOMContentLoaded', () => {
       delBtn.type = 'button';
       delBtn.className = 'small-btn danger-btn';
       delBtn.textContent = '삭제';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', async () => {
         if (!confirm(`${stu.name} 학생을 삭제할까요? 코인과 옷도 함께 삭제됩니다.`)) return;
         students = students.filter((s) => s.id !== stu.id);
-        persistStudents();
         populateStudentLoginSelect();
         renderTeacherPanel();
+        await syncToCloud();
       });
       actions.appendChild(delBtn);
 
@@ -960,6 +1031,58 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function refreshActiveView() {
+    syncClassNameUI();
+    populateStudentLoginSelect();
+
+    if (currentSession?.role === 'student' && !getLoggedInStudent()) {
+      currentSession = null;
+      if (mainApp) mainApp.classList.add('hidden');
+      if (loginScreen) loginScreen.classList.remove('hidden');
+      return;
+    }
+
+    if (!mainApp || mainApp.classList.contains('hidden')) return;
+    if (classroomView && !classroomView.classList.contains('hidden')) {
+      renderClassroom();
+    } else if (studioView && !studioView.classList.contains('hidden')) {
+      renderStudentStudio();
+    } else if (teacherView && !teacherView.classList.contains('hidden')) {
+      renderTeacherPanel();
+    }
+  }
+
+  async function initFirestoreSync() {
+    try {
+      const snap = await getDoc(classroomDocRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        className = data.className || className;
+        teacherPin = data.teacherPin || teacherPin;
+        students = normalizeStudents(data.students);
+        cacheLocally();
+        refreshActiveView();
+      } else {
+        await syncToCloud();
+      }
+
+      onSnapshot(classroomDocRef, (docSnap) => {
+        if (!docSnap.exists()) return;
+        const data = docSnap.data();
+        isApplyingRemoteSnapshot = true;
+        className = data.className || className;
+        teacherPin = data.teacherPin || teacherPin;
+        students = normalizeStudents(data.students);
+        cacheLocally();
+        refreshActiveView();
+        isApplyingRemoteSnapshot = false;
+      });
+    } catch (err) {
+      console.error('Firestore 연결 실패 (로컬 데이터로 동작 중):', err);
+    }
+  }
+
   syncClassNameUI();
   populateStudentLoginSelect();
+  initFirestoreSync();
 });
