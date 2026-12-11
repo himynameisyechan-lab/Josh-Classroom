@@ -21,10 +21,6 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const classroomDocRef = doc(db, 'classrooms', 'main');
 
-const STORAGE_KEY = 'tutor_classroom_avatar_3d_v1';
-const CLASS_NAME_KEY = 'tutor_classroom_name_v1';
-const TEACHER_PIN_KEY = 'tutor_teacher_pin_v1';
-
 const SKIN_OPTIONS = [
   { id: 'cream', label: '크림', color: '#F5E6CC' },
   { id: 'white', label: '화이트', color: '#FFE8D6' },
@@ -109,45 +105,14 @@ function normalizeStudents(rawList) {
   });
 }
 
-function loadLocalFallback() {
-  let localStudents = normalizeStudents(null);
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      localStudents = normalizeStudents(JSON.parse(saved));
-    }
-  } catch {
-    // 기본값 사용
-  }
-
-  return {
-    className: localStorage.getItem(CLASS_NAME_KEY) || '햇살영어반',
-    teacherPin: localStorage.getItem(TEACHER_PIN_KEY) || '1234',
-    students: localStudents
-  };
-}
-
-const initialLocal = loadLocalFallback();
-let className = initialLocal.className;
-let teacherPin = initialLocal.teacherPin;
-let students = initialLocal.students;
+let className = '햇살영어반';
+let teacherPin = '1234';
+let students = normalizeStudents(null);
 let currentSession = null;
-let isApplyingRemoteSnapshot = false;
+let isApplyingRemote = false;
 
-function cacheLocally() {
-  try {
-    localStorage.setItem(CLASS_NAME_KEY, className);
-    localStorage.setItem(TEACHER_PIN_KEY, teacherPin);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
-  } catch {
-    // 스토리지 제한 무시
-  }
-}
-
-async function syncToCloud() {
-  cacheLocally();
-  if (isApplyingRemoteSnapshot) return;
-
+async function saveToFirestore() {
+  if (isApplyingRemote) return;
   try {
     await setDoc(classroomDocRef, {
       className,
@@ -156,7 +121,8 @@ async function syncToCloud() {
       updatedAt: Date.now()
     }, { merge: true });
   } catch (err) {
-    console.error('Firestore 저장 오류:', err);
+    console.error('Firestore 저장 실패:', err);
+    alert(`저장 실패: ${err.message}`);
   }
 }
 
@@ -303,7 +269,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function populateStudentLoginSelect() {
     if (!loginStudentSelect) return;
-    const previousValue = loginStudentSelect.value;
+    const prevId = loginStudentSelect.value;
     loginStudentSelect.innerHTML = '';
     students.forEach((stu) => {
       const opt = document.createElement('option');
@@ -312,8 +278,8 @@ document.addEventListener('DOMContentLoaded', () => {
       opt.textContent = `${stu.name} (${genderText}) · ${stu.coins} 코인`;
       loginStudentSelect.appendChild(opt);
     });
-    if (previousValue && students.some((s) => s.id === previousValue)) {
-      loginStudentSelect.value = previousValue;
+    if (prevId && students.some((s) => s.id === prevId)) {
+      loginStudentSelect.value = prevId;
     }
   }
 
@@ -597,7 +563,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     clearTimeout(moveSaveTimer);
-    moveSaveTimer = setTimeout(syncToCloud, 350);
+    moveSaveTimer = setTimeout(saveToFirestore, 350);
   }
 
   window.addEventListener('keydown', (e) => {
@@ -716,14 +682,13 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.type = 'button';
         btn.className = `chip-btn ${student.avatar.hair === opt.id ? 'selected' : ''}`;
         btn.textContent = opt.label;
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           student.avatar.hair = opt.id;
           student.gender = opt.gender;
           renderStudentStudio();
           if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          syncToCloud().then(() => {
-            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
-          });
+          await saveToFirestore();
+          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
         });
         hairOptionsEl.appendChild(btn);
       });
@@ -736,13 +701,12 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.type = 'button';
         btn.className = `chip-btn ${student.avatar.skin === opt.id ? 'selected' : ''}`;
         btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           student.avatar.skin = opt.id;
           renderStudentStudio();
           if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          syncToCloud().then(() => {
-            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
-          });
+          await saveToFirestore();
+          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
         });
         skinOptionsEl.appendChild(btn);
       });
@@ -756,13 +720,12 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.type = 'button';
         btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
         btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.name}`;
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           student.avatar[item.slot] = item.id;
           renderStudentStudio();
           if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          syncToCloud().then(() => {
-            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
-          });
+          await saveToFirestore();
+          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
         });
         wardrobeOptionsEl.appendChild(btn);
       });
@@ -797,16 +760,15 @@ document.addEventListener('DOMContentLoaded', () => {
           buyBtn.className = 'buy-btn';
           buyBtn.textContent = canAfford ? `구매하기 (${item.price} 코인)` : `코인 부족 (${item.price} 필요)`;
           buyBtn.disabled = !canAfford;
-          buyBtn.addEventListener('click', () => {
+          buyBtn.addEventListener('click', async () => {
             if (student.coins < item.price || student.ownedClothes.includes(item.id)) return;
             student.coins -= item.price;
             student.ownedClothes.push(item.id);
             student.avatar[item.slot] = item.id;
             renderStudentStudio();
             if (saveStatusText) saveStatusText.textContent = '저장 중...';
-            syncToCloud().then(() => {
-              if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
-            });
+            await saveToFirestore();
+            if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
           });
         }
 
@@ -918,7 +880,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!nextName) return;
       className = nextName;
       syncClassNameUI();
-      await syncToCloud();
+      await saveToFirestore();
       alert(`반 이름이 '${className}'(으)로 변경되었습니다.`);
     });
   }
@@ -933,7 +895,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       teacherPin = nextPin;
       if (newTeacherPin) newTeacherPin.value = '';
-      await syncToCloud();
+      await saveToFirestore();
       alert('선생님 비밀번호가 변경되었습니다.');
     });
   }
@@ -975,7 +937,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (maleRadio) maleRadio.checked = true;
 
       renderTeacherPanel();
-      await syncToCloud();
+      await saveToFirestore();
       const genderText = selectedGender === 'female' ? '여자' : '남자';
       alert(`${name} (${genderText}) 학생 계정과 기본 3D 아바타가 생성되었습니다.`);
     });
@@ -1007,7 +969,7 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.addEventListener('click', async () => {
           stu.coins = Math.max(0, stu.coins + amount);
           renderTeacherPanel();
-          await syncToCloud();
+          await saveToFirestore();
         });
         actions.appendChild(btn);
       });
@@ -1021,7 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
         students = students.filter((s) => s.id !== stu.id);
         populateStudentLoginSelect();
         renderTeacherPanel();
-        await syncToCloud();
+        await saveToFirestore();
       });
       actions.appendChild(delBtn);
 
@@ -1031,7 +993,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function refreshActiveView() {
+  function applyRemoteData(data) {
+    if (!data) return;
+    isApplyingRemote = true;
+    className = data.className || className;
+    teacherPin = data.teacherPin || teacherPin;
+    students = normalizeStudents(data.students);
+
     syncClassNameUI();
     populateStudentLoginSelect();
 
@@ -1039,50 +1007,38 @@ document.addEventListener('DOMContentLoaded', () => {
       currentSession = null;
       if (mainApp) mainApp.classList.add('hidden');
       if (loginScreen) loginScreen.classList.remove('hidden');
-      return;
+    } else if (mainApp && !mainApp.classList.contains('hidden')) {
+      if (classroomView && !classroomView.classList.contains('hidden')) {
+        renderClassroom();
+      } else if (studioView && !studioView.classList.contains('hidden')) {
+        renderStudentStudio();
+      } else if (teacherView && !teacherView.classList.contains('hidden')) {
+        renderTeacherPanel();
+      }
     }
-
-    if (!mainApp || mainApp.classList.contains('hidden')) return;
-    if (classroomView && !classroomView.classList.contains('hidden')) {
-      renderClassroom();
-    } else if (studioView && !studioView.classList.contains('hidden')) {
-      renderStudentStudio();
-    } else if (teacherView && !teacherView.classList.contains('hidden')) {
-      renderTeacherPanel();
-    }
+    isApplyingRemote = false;
   }
 
-  async function initFirestoreSync() {
+  async function startSync() {
     try {
       const snap = await getDoc(classroomDocRef);
       if (snap.exists()) {
-        const data = snap.data();
-        className = data.className || className;
-        teacherPin = data.teacherPin || teacherPin;
-        students = normalizeStudents(data.students);
-        cacheLocally();
-        refreshActiveView();
+        applyRemoteData(snap.data());
       } else {
-        await syncToCloud();
+        await saveToFirestore();
       }
 
       onSnapshot(classroomDocRef, (docSnap) => {
-        if (!docSnap.exists()) return;
-        const data = docSnap.data();
-        isApplyingRemoteSnapshot = true;
-        className = data.className || className;
-        teacherPin = data.teacherPin || teacherPin;
-        students = normalizeStudents(data.students);
-        cacheLocally();
-        refreshActiveView();
-        isApplyingRemoteSnapshot = false;
+        if (docSnap.exists()) {
+          applyRemoteData(docSnap.data());
+        }
       });
     } catch (err) {
-      console.error('Firestore 연결 실패 (로컬 데이터로 동작 중):', err);
+      console.error('Firestore 연결 오류:', err);
     }
   }
 
   syncClassNameUI();
   populateStudentLoginSelect();
-  initFirestoreSync();
+  startSync();
 });
