@@ -36,56 +36,56 @@ const HAIR_OPTIONS = [
   { id: 'short-female', label: '여자 단발머리', gender: 'female' }
 ];
 
+// category: 'top' | 'bottom' | 'accessory'
+// slot: 'top' | 'bottom' | 'hand' | 'hat' | 'back'
 const CLOTHES_CATALOG = [
-  // 윗도리
-  { id: 'top-basic', slot: 'top', name: '기본 윗도리', color: '#4A77B5', price: 0, icon: '👕' },
-  { id: 'top-rose', slot: 'top', name: '로즈 윗도리', color: '#E06D84', price: 0, icon: '👚' },
-  { id: 'top-red', slot: 'top', name: '빨간 후드티', color: '#D9534F', price: 3, icon: '🧥' },
-  { id: 'top-gold', slot: 'top', name: '골드 스타티', color: '#E09F3E', price: 5, icon: '⭐' },
-  { id: 'top-mint', slot: 'top', name: '민트 맨투맨', color: '#3A9D8F', price: 4, icon: '👕' },
-  { id: 'top-lavender', slot: 'top', name: '라벤더 니트', color: '#8B7EC8', price: 6, icon: '🧶' },
-  { id: 'top-royal', slot: 'top', name: '로열 블랙자켓', color: '#27272A', price: 8, icon: '🕴️' },
+  // 상의
+  { id: 'top-basic', category: 'top', slot: 'top', name: '기본 윗도리', color: '#4A77B5', price: 0, icon: '👕' },
+  { id: 'top-rose', category: 'top', slot: 'top', name: '로즈 윗도리', color: '#E06D84', price: 0, icon: '👚' },
+  { id: 'top-red', category: 'top', slot: 'top', name: '빨간 후드티', color: '#D9534F', price: 3, icon: '🧥' },
+  { id: 'top-mint', category: 'top', slot: 'top', name: '민트 맨투맨', color: '#3A9D8F', price: 4, icon: '👕' },
+  { id: 'top-gold', category: 'top', slot: 'top', name: '골드 스타티', color: '#E09F3E', price: 5, icon: '⭐' },
+  { id: 'top-lavender', category: 'top', slot: 'top', name: '라벤더 니트', color: '#8B7EC8', price: 6, icon: '🧶' },
+  { id: 'top-stripe', category: 'top', slot: 'top', name: '마린 스트라이프 티', color: '#2563EB', price: 7, icon: '🌊' },
+  { id: 'top-royal', category: 'top', slot: 'top', name: '로열 블랙자켓', color: '#27272A', price: 9, icon: '🕴️' },
 
-  // 반바지
-  { id: 'bottom-basic', slot: 'bottom', name: '기본 반바지', color: '#2C3E50', price: 0, icon: '🩳' },
-  { id: 'bottom-denim', slot: 'bottom', name: '청반바지', color: '#3B6998', price: 3, icon: '👖' },
-  { id: 'bottom-berry', slot: 'bottom', name: '버건디 반바지', color: '#7A2E4D', price: 4, icon: '🩳' },
-  { id: 'bottom-khaki', slot: 'bottom', name: '카키 카고바지', color: '#6B705C', price: 5, icon: '🩳' },
+  // 하의
+  { id: 'bottom-basic', category: 'bottom', slot: 'bottom', name: '기본 반바지', color: '#2C3E50', price: 0, icon: '🩳' },
+  { id: 'bottom-denim', category: 'bottom', slot: 'bottom', name: '청반바지', color: '#3B6998', price: 3, icon: '👖' },
+  { id: 'bottom-berry', category: 'bottom', slot: 'bottom', name: '버건디 반바지', color: '#7A2E4D', price: 4, icon: '🩳' },
+  { id: 'bottom-khaki', category: 'bottom', slot: 'bottom', name: '카키 카고바지', color: '#6B705C', price: 5, icon: '🩳' },
+  { id: 'bottom-skirt', category: 'bottom', slot: 'bottom', name: '플리츠 스커트', color: '#EC4899', price: 7, icon: '👗' },
+  { id: 'bottom-jogger', category: 'bottom', slot: 'bottom', name: '스포티 조거팬츠', color: '#4B5563', price: 8, icon: '🏃' },
 
-  // 귀여운 무기 (손 아이템)
-  { id: 'hand-bat', slot: 'hand', name: '나무 야구방망이', color: '#C68B59', price: 6, icon: '⚾' },
-  { id: 'hand-wand', slot: 'hand', name: '별빛 요정완드', color: '#F472B6', price: 10, icon: '🪄' },
-  { id: 'hand-carrot', slot: 'hand', name: '당근 해머', color: '#F97316', price: 8, icon: '🥕' },
-  { id: 'hand-sword', slot: 'hand', name: '용사의 목검', color: '#94A3B8', price: 9, icon: '🗡️' },
-
-  // 장신구 (머리)
-  { id: 'hat-cap', slot: 'hat', name: '네이비 캡모자', color: '#1E3A8A', price: 5, icon: '🧢' },
-  { id: 'hat-beanie', slot: 'hat', name: '포근 니트 비니', color: '#DC2626', price: 6, icon: '🧶' },
-  { id: 'hat-bunny', slot: 'hat', name: '토끼 귀 머리띠', color: '#F9A8D4', price: 8, icon: '🐰' },
-  { id: 'hat-bear', slot: 'hat', name: '곰돌이 머리띠', color: '#92400E', price: 8, icon: '🐻' },
-  { id: 'hat-crown', slot: 'hat', name: '황금 미니 왕관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
-
-  // 망토 & 날개 (등)
-  { id: 'back-cape-red', slot: 'back', name: '히어로 빨간 망토', color: '#DC2626', price: 12, icon: '🦸' },
-  { id: 'back-cape-glow', slot: 'back', name: '빛나는 황금 망토', color: '#FDE047', price: 50, icon: '✨', legendary: true },
-  { id: 'back-wing-angel', slot: 'back', name: '순백의 천사 날개', color: '#F8FAFC', price: 35, icon: '🪽', legendary: true },
-  { id: 'back-wing-phoenix', slot: 'back', name: '전설의 불사조 날개', color: '#FB7185', price: 80, icon: '🔥', legendary: true }
+  // 악세사리 (모자/머리띠/무기/망토/날개)
+  { id: 'hat-cap', category: 'accessory', slot: 'hat', name: '네이비 캡모자', color: '#1E3A8A', price: 5, icon: '🧢' },
+  { id: 'hat-beanie', category: 'accessory', slot: 'hat', name: '포근 니트 비니', color: '#DC2626', price: 6, icon: '🧶' },
+  { id: 'hand-bat', category: 'accessory', slot: 'hand', name: '나무 야구방망이', color: '#C68B59', price: 6, icon: '⚾' },
+  { id: 'hat-bunny', category: 'accessory', slot: 'hat', name: '토끼 귀 머리띠', color: '#F9A8D4', price: 8, icon: '🐰' },
+  { id: 'hat-bear', category: 'accessory', slot: 'hat', name: '곰돌이 머리띠', color: '#92400E', price: 8, icon: '🐻' },
+  { id: 'hand-carrot', category: 'accessory', slot: 'hand', name: '당근 해머', color: '#F97316', price: 8, icon: '🥕' },
+  { id: 'hand-sword', category: 'accessory', slot: 'hand', name: '용사의 목검', color: '#94A3B8', price: 9, icon: '🗡️' },
+  { id: 'hand-wand', category: 'accessory', slot: 'hand', name: '별빛 요정완드', color: '#F472B6', price: 10, icon: '🪄' },
+  { id: 'back-cape-red', category: 'accessory', slot: 'back', name: '히어로 빨간 망토', color: '#DC2626', price: 12, icon: '🦸' },
+  { id: 'hat-crown', category: 'accessory', slot: 'hat', name: '황금 미니 왕관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
+  { id: 'back-wing-angel', category: 'accessory', slot: 'back', name: '순백의 천사 날개', color: '#F8FAFC', price: 35, icon: '🪽', legendary: true },
+  { id: 'back-cape-glow', category: 'accessory', slot: 'back', name: '빛나는 황금 망토', color: '#FDE047', price: 50, icon: '✨', legendary: true },
+  { id: 'back-wing-phoenix', category: 'accessory', slot: 'back', name: '전설의 불사조 날개', color: '#FB7185', price: 80, icon: '🔥', legendary: true }
 ];
 
 const SLOT_LABELS = {
-  top: '윗도리',
+  top: '상의',
   bottom: '하의',
-  hand: '손 아이템',
-  hat: '머리 장신구',
-  back: '망토/날개'
+  hand: '손 악세사리',
+  hat: '머리 악세사리',
+  back: '등 악세사리'
 };
 
 const SHOP_CATEGORIES = [
   { id: 'all', label: '전체' },
-  { id: 'clothes', label: '의상' },
-  { id: 'hand', label: '귀여운 무기' },
-  { id: 'hat', label: '머리 장신구' },
-  { id: 'back', label: '망토 & 날개' }
+  { id: 'top', label: '상의' },
+  { id: 'bottom', label: '하의' },
+  { id: 'accessory', label: '악세사리' }
 ];
 
 function createDefaultStudent(id, name, coins, x, z, gender = 'male', skin = null, hair = null) {
@@ -236,6 +236,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer: null,
     boardMesh: null,
     studentMeshes: new Map(),
+    flames: [],
     initialized: false
   };
 
@@ -244,6 +245,7 @@ document.addEventListener('DOMContentLoaded', () => {
     camera: null,
     renderer: null,
     avatarGroup: null,
+    flames: [],
     initialized: false
   };
 
@@ -360,6 +362,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function animatePhoenixFlames(flames, timeSec) {
+    flames.forEach((f) => {
+      const cycle = (timeSec * f.speed + f.phase) % 1;
+      const rise = cycle * 0.28;
+      const scalePulse = (1 - cycle * 0.65) * (0.82 + 0.28 * Math.sin(timeSec * 14 + f.phase));
+      f.mesh.position.y = f.baseY + rise;
+      f.mesh.position.x = f.baseX + Math.sin(timeSec * 10 + f.phase) * 0.03;
+      f.mesh.scale.set(scalePulse, scalePulse * (0.9 + cycle * 0.5), scalePulse);
+      if (f.mesh.material) {
+        f.mesh.material.opacity = Math.max(0.15, (1 - cycle) * 0.92);
+      }
+    });
+  }
+
   function resizeRenderer(state, wrap) {
     if (!state.initialized || !wrap) return;
     const w = wrap.clientWidth;
@@ -441,7 +457,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function buildRoblox3DCharacter(avatarData) {
+  function buildRoblox3DCharacter(avatarData, outFlames = null) {
     const THREE = window.THREE;
     if (!THREE) return null;
 
@@ -520,7 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
       add(new THREE.ConeGeometry(0.09, 0.22, 12), hairMat, 0, headY + 0.72, 0);
     }
 
-    // 1. 머리 장신구 (hat)
+    // 1. 머리 악세사리 (hat)
     if (hatId === 'hat-cap') {
       const capMat = mat('#1E3A8A', { roughness: 0.5 });
       const dome = add(new THREE.SphereGeometry(0.66, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), capMat, 0, headY + 0.03, 0);
@@ -536,8 +552,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (hatId === 'hat-bunny') {
       const bandMat = mat('#F9A8D4');
       const innerMat = mat('#FCE7F3');
-      const band = add(new THREE.TorusGeometry(0.62, 0.045, 10, 28, Math.PI), bandMat, 0, headY + 0.08, 0.02);
-      band.rotation.z = 0;
+      add(new THREE.TorusGeometry(0.62, 0.045, 10, 28, Math.PI), bandMat, 0, headY + 0.08, 0.02);
       [-0.24, 0.24].forEach((ex, i) => {
         const ear = add(new THREE.CapsuleGeometry(0.09, 0.45, 8, 12), bandMat, ex, headY + 0.85, 0.02);
         ear.rotation.z = i === 0 ? 0.14 : -0.14;
@@ -561,7 +576,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 2. 손 아이템 / 귀여운 무기 (hand - 오른손 기준 x = -0.58)
+    // 2. 손 악세사리 / 무기 (hand)
     if (handId) {
       const handGroup = new THREE.Group();
       handGroup.position.set(-0.6, 0.78, 0.15);
@@ -623,14 +638,14 @@ document.addEventListener('DOMContentLoaded', () => {
       group.add(handGroup);
     }
 
-    // 3. 망토 & 날개 (back)
+    // 3. 등 악세사리: 망토 & 날개 (back)
     if (backId === 'back-cape-red' || backId === 'back-cape-glow') {
       const isGlow = backId === 'back-cape-glow';
       const capeMat = isGlow
         ? new THREE.MeshStandardMaterial({
             color: '#FDE047',
             emissive: '#F59E0B',
-            emissiveIntensity: 0.7,
+            emissiveIntensity: 0.75,
             roughness: 0.25,
             side: THREE.DoubleSide
           })
@@ -651,10 +666,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const isPhoenix = backId === 'back-wing-phoenix';
       const wingMat = isPhoenix
         ? new THREE.MeshStandardMaterial({
-            color: '#FB7185',
-            emissive: '#EA580C',
-            emissiveIntensity: 0.65,
-            roughness: 0.3
+            color: '#FF5722',
+            emissive: '#FF3D00',
+            emissiveIntensity: 0.85,
+            roughness: 0.25
           })
         : new THREE.MeshStandardMaterial({
             color: '#FFFFFF',
@@ -663,7 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
             roughness: 0.4
           });
 
-      [-1, 1].forEach((side) => {
+      [-1, 1].forEach((side, sideIdx) => {
         const upper = add(new THREE.BoxGeometry(0.68, 0.26, 0.06), wingMat, side * 0.48, 1.15, -0.36);
         upper.rotation.z = side * 0.42;
         upper.rotation.y = -side * 0.25;
@@ -671,6 +686,31 @@ document.addEventListener('DOMContentLoaded', () => {
         const lower = add(new THREE.BoxGeometry(0.5, 0.2, 0.05), wingMat, side * 0.38, 0.92, -0.36);
         lower.rotation.z = side * 0.15;
         lower.rotation.y = -side * 0.25;
+
+        if (isPhoenix && Array.isArray(outFlames)) {
+          const flameColors = ['#FFD54F', '#FF7043', '#FF1744'];
+          for (let i = 0; i < 4; i++) {
+            const fMat = new THREE.MeshBasicMaterial({
+              color: flameColors[i % flameColors.length],
+              transparent: true,
+              opacity: 0.85
+            });
+            const fx = side * (0.42 + i * 0.14);
+            const fy = 1.06 + (i % 2) * 0.14;
+            const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 10), fMat);
+            flameMesh.position.set(fx, fy, -0.43);
+            flameMesh.rotation.z = -side * 0.2;
+            group.add(flameMesh);
+
+            outFlames.push({
+              mesh: flameMesh,
+              baseX: fx,
+              baseY: fy,
+              speed: 1.8 + i * 0.35,
+              phase: sideIdx * 1.7 + i * 1.15
+            });
+          }
+        }
       });
     }
 
@@ -788,13 +828,16 @@ document.addEventListener('DOMContentLoaded', () => {
       room3D.boardMesh = boardMesh;
       room3D.initialized = true;
 
-      function animateRoom() {
+      const startTime = performance.now();
+      function animateRoom(now) {
         requestAnimationFrame(animateRoom);
         if (classroomView && !classroomView.classList.contains('hidden') && room3D.renderer) {
+          const sec = ((now || performance.now()) - startTime) * 0.001;
+          animatePhoenixFlames(room3D.flames, sec);
           room3D.renderer.render(room3D.scene, room3D.camera);
         }
       }
-      animateRoom();
+      requestAnimationFrame(animateRoom);
     } catch (err) {
       console.error('3D 교실 초기화 오류:', err);
     }
@@ -832,9 +875,10 @@ document.addEventListener('DOMContentLoaded', () => {
       disposeGroup(mesh);
     });
     room3D.studentMeshes.clear();
+    room3D.flames = [];
 
     students.forEach((stu) => {
-      const charGroup = buildRoblox3DCharacter(stu.avatar);
+      const charGroup = buildRoblox3DCharacter(stu.avatar, room3D.flames);
       if (!charGroup) return;
       charGroup.position.set(stu.x || 0, 0, stu.z || 1.2);
       charGroup.rotation.y = stu.rot || 0;
@@ -917,7 +961,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const THREE = window.THREE;
       const width = studio3dCanvasWrap.clientWidth || 340;
-      const height = studio3dCanvasWrap.clientHeight || 310;
+      const height = studio3dCanvasWrap.clientHeight || 320;
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#F5F5F4');
@@ -949,16 +993,19 @@ document.addEventListener('DOMContentLoaded', () => {
       studio3D.renderer = renderer;
       studio3D.initialized = true;
 
-      function animateStudio() {
+      const startTime = performance.now();
+      function animateStudio(now) {
         requestAnimationFrame(animateStudio);
         if (studioView && !studioView.classList.contains('hidden') && studio3D.renderer) {
+          const sec = ((now || performance.now()) - startTime) * 0.001;
           if (studio3D.avatarGroup) {
             studio3D.avatarGroup.rotation.y += 0.012;
           }
+          animatePhoenixFlames(studio3D.flames, sec);
           studio3D.renderer.render(studio3D.scene, studio3D.camera);
         }
       }
-      animateStudio();
+      requestAnimationFrame(animateStudio);
     } catch (err) {
       console.error('3D 스튜디오 초기화 오류:', err);
     }
@@ -975,12 +1022,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studentCoinDisplay) studentCoinDisplay.textContent = `${student.coins} 코인`;
     if (previewStudentName) previewStudentName.textContent = `${student.name}의 3D 아바타`;
 
+    studio3D.flames = [];
     if (studio3D.initialized) {
       if (studio3D.avatarGroup) {
         studio3D.scene.remove(studio3D.avatarGroup);
         disposeGroup(studio3D.avatarGroup);
       }
-      const nextGroup = buildRoblox3DCharacter(student.avatar);
+      const nextGroup = buildRoblox3DCharacter(student.avatar, studio3D.flames);
       if (nextGroup) {
         studio3D.scene.add(nextGroup);
         studio3D.avatarGroup = nextGroup;
@@ -1031,7 +1079,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // 내 옷장 & 장비 (착용/해제)
     if (wardrobeOptionsEl) {
       wardrobeOptionsEl.innerHTML = '';
 
@@ -1073,7 +1120,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // 상점 카테고리 탭
     if (shopCategoryTabs) {
       shopCategoryTabs.innerHTML = '';
       SHOP_CATEGORIES.forEach((cat) => {
@@ -1089,14 +1135,12 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // 상점 아이템 목록
     if (shopItemGrid) {
       shopItemGrid.innerHTML = '';
       const filteredItems = CLOTHES_CATALOG.filter((item) => {
         if (item.price <= 0) return false;
         if (currentShopCategory === 'all') return true;
-        if (currentShopCategory === 'clothes') return item.slot === 'top' || item.slot === 'bottom';
-        return item.slot === currentShopCategory;
+        return item.category === currentShopCategory;
       });
 
       filteredItems.forEach((item) => {
@@ -1105,7 +1149,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const card = document.createElement('div');
         card.className = `shop-item-card ${item.legendary ? 'legendary' : ''}`;
-        const slotLabel = SLOT_LABELS[item.slot] || '아이템';
+        const slotLabel = SLOT_LABELS[item.slot] || '악세사리';
         card.innerHTML = `
           <div class="shop-item-top">
             <span class="cloth-color-box" style="background:${item.color}">${item.icon || ''}</span>
@@ -1197,11 +1241,16 @@ document.addEventListener('DOMContentLoaded', () => {
   if (teacherTabBtn) teacherTabBtn.addEventListener('click', () => switchTab('teacher'));
 
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
+    logoutBtn.addEventListener('click', async () => {
       currentSession = null;
+      messages = [];
+      renderChat();
+
       if (mainApp) mainApp.classList.add('hidden');
       if (loginScreen) loginScreen.classList.remove('hidden');
       populateStudentLoginSelect();
+
+      await saveToFirestore();
     });
   }
 
@@ -1353,8 +1402,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       actions.appendChild(delBtn);
 
-      li.appendChild(info);
-      li.appendChild(actions);
+      li.append(info, actions);
       teacherStudentList.appendChild(li);
     });
   }
