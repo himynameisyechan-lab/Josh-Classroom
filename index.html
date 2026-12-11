@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리반 3D 교실 아바타 스튜디오</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 첫 화면: 로그인 화면 -->
+    <section id="loginScreen" class="login-screen">
+      <div class="login-hero">
+        <p class="eyebrow">✨ 우리반 3D 아바타 월드</p>
+        <h1 id="loginClassTitle">햇살영어반</h1>
+        <p class="login-sub">선생님 또는 학생 계정으로 로그인하세요</p>
+      </div>
+
+      <div class="login-cards">
+        <div class="login-card">
+          <h2>👩‍🏫 선생님 로그인</h2>
+          <p class="card-note">학생 계정 추가, 코인 지급, 반 이름 변경</p>
+          <form id="teacherLoginForm" class="stack-form">
+            <label for="teacherPinInput">선생님 비밀번호</label>
+            <input type="password" id="teacherPinInput" placeholder="비밀번호 입력" required>
+            <button type="submit" id="teacherLoginBtn" class="primary-btn">선생님으로 로그인</button>
+          </form>
+        </div>
+
+        <div class="login-card">
+          <h2>🎒 학생 로그인</h2>
+          <p class="card-note">내 3D 아바타 꾸미기, 옷 상점 쇼핑, 3D 교실 산책</p>
+          <form id="studentLoginForm" class="stack-form">
+            <label for="loginStudentSelect">내 이름 선택</label>
+            <select id="loginStudentSelect"></select>
+            <label for="studentPinInput">내 비밀번호 (숫자 4자리)</label>
+            <input type="password" id="studentPinInput" inputmode="numeric" maxlength="4" placeholder="선생님께 받은 번호" required>
+            <button type="submit" id="studentLoginBtn" class="primary-btn">학생으로 로그인</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- 로그인 후 메인 앱 -->
+    <div id="mainApp" class="hidden">
+      <header class="top-bar">
+        <div>
+          <p class="eyebrow" id="sessionBadge">접속 중</p>
+          <h1 id="headerClassTitle">햇살영어반 3D 교실</h1>
+        </div>
+        <nav class="mode-switch">
+          <button id="classroomTabBtn" class="tab-btn active" type="button">3D 우리반 교실</button>
+          <button id="studioTabBtn" class="tab-btn" type="button">꾸미기 &amp; 상점</button>
+          <button id="teacherTabBtn" class="tab-btn" type="button">선생님 관리</button>
+          <button id="logoutBtn" class="logout-btn" type="button">로그아웃</button>
+        </nav>
+      </header>
+
+      <!-- 1. 3D 우리반 교실 -->
+      <main id="classroomView" class="view">
+        <div class="classroom-toolbar">
+          <div class="control-pill">
+            <span id="controlLabel">🎮 조종 대상:</span>
+            <strong id="controlTargetName">-</strong>
+          </div>
+          <p class="move-hint">방향키(↑ ↓ ← →)나 아래 버튼으로 3D 교실을 걸어다녀 보세요!</p>
+          <span id="classroomCountBadge" class="count-pill">0명 출석</span>
+        </div>
+
+        <div id="classroom3dCanvasWrap" class="classroom-3d-wrap"></div>
+        <div id="classroomDpad" class="dpad hidden" aria-label="아바타 이동 버튼">
+          <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="앞으로">↑</button>
+          <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="왼쪽">←</button>
+          <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="뒤로">↓</button>
+          <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="오른쪽">→</button>
+        </div>
+        <div id="nametagOverlay" class="nametag-overlay"></div>
+      </main>
+
+      <!-- 2. 학생 3D 아바타 꾸미기 & 옷 상점 -->
+      <section id="studioView" class="view hidden">
+        <div class="student-selector-bar">
+          <div>
+            <strong id="studioStudentLabel">학생 계정</strong>
+          </div>
+          <div class="coin-badge">🪙 <span id="studentCoinDisplay">0</span> 코인</div>
+        </div>
+
+        <div class="studio-grid">
+          <section class="preview-card">
+            <h2 id="previewStudentName">내 3D 아바타</h2>
+            <div id="studio3dCanvasWrap" class="studio-3d-wrap"></div>
+            <p id="equippedSummary" class="avatar-caption">착용 중: 기본 윗도리 + 기본 반바지</p>
+          </section>
+
+          <section class="controls-card">
+            <div class="control-block">
+              <h3>1. 피부색</h3>
+              <div id="skinOptions" class="option-chips"></div>
+            </div>
+
+            <div class="control-block">
+              <h3>2. 머리 스타일</h3>
+              <div id="hairOptions" class="option-chips"></div>
+            </div>
+
+            <div class="control-block">
+              <h3>3. 내 옷장 (보유 옷 착용)</h3>
+              <div id="wardrobeOptions" class="option-chips"></div>
+            </div>
+
+            <p class="card-note">바꾸는 즉시 자동으로 저장돼요.</p>
+            <p id="saveStatusText" class="status-msg"></p>
+          </section>
+        </div>
+
+        <section class="shop-section">
+          <div class="shop-header">
+            <h3>🛍️ 코인 옷 상점</h3>
+            <span class="sub-desc">코인을 모아서 새로운 윗도리와 반바지를 구매해 보세요!</span>
+          </div>
+          <div id="shopItemGrid" class="shop-grid"></div>
+        </section>
+      </section>
+
+      <!-- 3. 선생님 관리 -->
+      <section id="teacherView" class="view hidden">
+        <div class="teacher-grid">
+          <div class="panel-card">
+            <h2>반 이름 설정 &amp; 학생 계정 추가</h2>
+            <form id="classNameForm" class="stack-form" style="margin-bottom: 18px;">
+              <label for="classNameInput">우리반 이름</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="text" id="classNameInput" placeholder="예: Josh 선생님 영어반" required style="flex: 1;">
+                <button type="submit" class="small-btn">변경</button>
+              </div>
+            </form>
+
+            <form id="addStudentForm" class="stack-form">
+              <label for="newStudentName">새 학생 이름 (1인 1아바타)</label>
+              <input type="text" id="newStudentName" placeholder="예: 민준, 서연" required>
+              <label for="newStudentPin">학생 비밀번호 (숫자 4자리)</label>
+              <input type="text" id="newStudentPin" inputmode="numeric" maxlength="4" placeholder="예: 2580" required>
+              <button type="submit" class="primary-btn">계정 &amp; 아바타 생성</button>
+            </form>
+
+            <form id="teacherPinForm" class="stack-form" style="margin-top: 18px;">
+              <label for="newTeacherPin">선생님 비밀번호 변경</label>
+              <div style="display: flex; gap: 8px;">
+                <input type="password" id="newTeacherPin" placeholder="새 비밀번호 (4자리 이상)" required style="flex: 1;">
+                <button type="submit" class="small-btn">변경</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel-card">
+            <h2>학생 목록 &amp; 코인 관리</h2>
+            <ul id="teacherStudentList" class="student-list"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
