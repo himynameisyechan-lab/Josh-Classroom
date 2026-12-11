@@ -57,35 +57,47 @@ const CLOTHES_CATALOG = [
   { id: 'bottom-skirt', category: 'bottom', slot: 'bottom', name: '플리츠 스커트', color: '#EC4899', price: 7, icon: '👗' },
   { id: 'bottom-jogger', category: 'bottom', slot: 'bottom', name: '스포티 조거팬츠', color: '#4B5563', price: 8, icon: '🏃' },
 
-  // 악세사리 (모자/머리띠/무기/망토/날개)
+  // 악세사리 - 모자/머리띠
   { id: 'hat-cap', category: 'accessory', slot: 'hat', name: '네이비 캡모자', color: '#1E3A8A', price: 5, icon: '🧢' },
   { id: 'hat-beanie', category: 'accessory', slot: 'hat', name: '포근 니트 비니', color: '#DC2626', price: 6, icon: '🧶' },
-  { id: 'hand-bat', category: 'accessory', slot: 'hand', name: '나무 야구방망이', color: '#C68B59', price: 6, icon: '⚾' },
   { id: 'hat-bunny', category: 'accessory', slot: 'hat', name: '토끼 귀 머리띠', color: '#F9A8D4', price: 8, icon: '🐰' },
   { id: 'hat-bear', category: 'accessory', slot: 'hat', name: '곰돌이 머리띠', color: '#92400E', price: 8, icon: '🐻' },
+  { id: 'hat-crown', category: 'accessory', slot: 'hat', name: '황금 미니 왕관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
+
+  // 악세사리 - 무기 (손)
+  { id: 'hand-bat', category: 'accessory', slot: 'hand', name: '나무 야구방망이', color: '#C68B59', price: 6, icon: '⚾' },
   { id: 'hand-carrot', category: 'accessory', slot: 'hand', name: '당근 해머', color: '#F97316', price: 8, icon: '🥕' },
   { id: 'hand-sword', category: 'accessory', slot: 'hand', name: '용사의 목검', color: '#94A3B8', price: 9, icon: '🗡️' },
   { id: 'hand-wand', category: 'accessory', slot: 'hand', name: '별빛 요정완드', color: '#F472B6', price: 10, icon: '🪄' },
+  { id: 'hand-paladin', category: 'accessory', slot: 'hand', name: '성기사의 빛의 검', color: '#38BDF8', price: 25, icon: '⚔️', legendary: true },
+  { id: 'hand-trident', category: 'accessory', slot: 'hand', name: '심해의 황금 삼지창', color: '#10B981', price: 32, icon: '🔱', legendary: true },
+  { id: 'hand-mjolnir', category: 'accessory', slot: 'hand', name: '천둥신의 번개 망치', color: '#60A5FA', price: 40, icon: '🔨', legendary: true },
+  { id: 'hand-dragonsword', category: 'accessory', slot: 'hand', name: '드래곤 불꽃 대검', color: '#EF4444', price: 55, icon: '🔥', legendary: true },
+
+  // 악세사리 - 망토 & 화려한 날개 (등)
   { id: 'back-cape-red', category: 'accessory', slot: 'back', name: '히어로 빨간 망토', color: '#DC2626', price: 12, icon: '🦸' },
-  { id: 'hat-crown', category: 'accessory', slot: 'hat', name: '황금 미니 왕관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
+  { id: 'back-wing-fairy', category: 'accessory', slot: 'back', name: '신비한 요정 나비날개', color: '#C084FC', price: 28, icon: '🦋', legendary: true },
   { id: 'back-wing-angel', category: 'accessory', slot: 'back', name: '순백의 천사 날개', color: '#F8FAFC', price: 35, icon: '🪽', legendary: true },
+  { id: 'back-wing-dragon', category: 'accessory', slot: 'back', name: '어둠의 드래곤 날개', color: '#6D28D9', price: 45, icon: '🦇', legendary: true },
   { id: 'back-cape-glow', category: 'accessory', slot: 'back', name: '빛나는 황금 망토', color: '#FDE047', price: 50, icon: '✨', legendary: true },
-  { id: 'back-wing-phoenix', category: 'accessory', slot: 'back', name: '전설의 불사조 날개', color: '#FB7185', price: 80, icon: '🔥', legendary: true }
+  { id: 'back-wing-galaxy', category: 'accessory', slot: 'back', name: '은하수 별빛 날개', color: '#312E81', price: 65, icon: '🌌', legendary: true },
+  { id: 'back-wing-phoenix', category: 'accessory', slot: 'back', name: '전설의 불사조 날개', color: '#FB7185', price: 80, icon: '🔥', legendary: true },
+  { id: 'back-wing-thunder', category: 'accessory', slot: 'back', name: '뇌신의 번개 날개', color: '#0284C7', price: 95, icon: '⚡', legendary: true }
 ];
 
 const SLOT_LABELS = {
   top: '상의',
   bottom: '하의',
-  hand: '손 악세사리',
+  hand: '무기 / 손',
   hat: '머리 악세사리',
-  back: '등 악세사리'
+  back: '날개 / 망토'
 };
 
-const SHOP_CATEGORIES = [
+const ITEM_CATEGORIES = [
   { id: 'all', label: '전체' },
   { id: 'top', label: '상의' },
   { id: 'bottom', label: '하의' },
-  { id: 'accessory', label: '악세사리' }
+  { id: 'accessory', label: '무기 & 악세사리' }
 ];
 
 function createDefaultStudent(id, name, coins, x, z, gender = 'male', skin = null, hair = null) {
@@ -158,6 +170,7 @@ let students = normalizeStudents(null);
 let messages = [];
 let currentSession = null;
 let isApplyingRemote = false;
+let currentWardrobeCategory = 'all';
 let currentShopCategory = 'all';
 
 async function saveToFirestore() {
@@ -236,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer: null,
     boardMesh: null,
     studentMeshes: new Map(),
-    flames: [],
+    effects: [],
     initialized: false
   };
 
@@ -245,7 +258,7 @@ document.addEventListener('DOMContentLoaded', () => {
     camera: null,
     renderer: null,
     avatarGroup: null,
-    flames: [],
+    effects: [],
     initialized: false
   };
 
@@ -362,16 +375,45 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function animatePhoenixFlames(flames, timeSec) {
-    flames.forEach((f) => {
-      const cycle = (timeSec * f.speed + f.phase) % 1;
-      const rise = cycle * 0.28;
-      const scalePulse = (1 - cycle * 0.65) * (0.82 + 0.28 * Math.sin(timeSec * 14 + f.phase));
-      f.mesh.position.y = f.baseY + rise;
-      f.mesh.position.x = f.baseX + Math.sin(timeSec * 10 + f.phase) * 0.03;
-      f.mesh.scale.set(scalePulse, scalePulse * (0.9 + cycle * 0.5), scalePulse);
-      if (f.mesh.material) {
-        f.mesh.material.opacity = Math.max(0.15, (1 - cycle) * 0.92);
+  // 통합 이펙트 애니메이션: 불꽃 상승, 별빛 반짝임, 번개 스파크, 날개 퍼덕임
+  function animateAvatarEffects(effects, timeSec) {
+    effects.forEach((fx) => {
+      if (fx.type === 'flame') {
+        const cycle = (timeSec * fx.speed + fx.phase) % 1;
+        const rise = cycle * (fx.riseHeight || 0.36);
+        const flicker = 0.75 + 0.35 * Math.sin(timeSec * 18 + fx.phase * 2.1);
+        const scaleXZ = (1 - cycle * 0.55) * flicker;
+        const scaleY = (0.85 + cycle * 0.85) * flicker;
+
+        fx.mesh.position.x = fx.baseX + Math.sin(timeSec * 13 + fx.phase) * 0.045;
+        fx.mesh.position.y = fx.baseY + rise;
+        fx.mesh.position.z = fx.baseZ + Math.cos(timeSec * 11 + fx.phase) * 0.03;
+        fx.mesh.rotation.z = (fx.baseRotZ || 0) + Math.sin(timeSec * 16 + fx.phase) * 0.25;
+        fx.mesh.scale.set(scaleXZ, scaleY, scaleXZ);
+        if (fx.mesh.material) {
+          fx.mesh.material.opacity = Math.max(0.1, (1 - cycle) * 0.96);
+        }
+      } else if (fx.type === 'star') {
+        const pulse = 0.65 + 0.5 * Math.sin(timeSec * fx.speed + fx.phase);
+        fx.mesh.position.y = fx.baseY + Math.sin(timeSec * 2.6 + fx.phase) * 0.08;
+        fx.mesh.rotation.y = timeSec * 2.5 + fx.phase;
+        fx.mesh.rotation.z = timeSec * 1.8;
+        fx.mesh.scale.setScalar(pulse);
+        if (fx.mesh.material) {
+          fx.mesh.material.opacity = 0.45 + 0.55 * Math.abs(Math.sin(timeSec * fx.speed + fx.phase));
+        }
+      } else if (fx.type === 'spark') {
+        const burst = Math.sin(timeSec * fx.speed + fx.phase);
+        const visible = burst > 0.15;
+        fx.mesh.visible = visible;
+        if (visible) {
+          fx.mesh.position.x = fx.baseX + Math.cos(timeSec * 22 + fx.phase) * 0.06;
+          fx.mesh.position.y = fx.baseY + Math.sin(timeSec * 25 + fx.phase) * 0.08;
+          fx.mesh.rotation.z = (fx.baseRotZ || 0) + burst * 0.45;
+          fx.mesh.scale.setScalar(0.7 + burst * 0.6);
+        }
+      } else if (fx.type === 'wingFlap') {
+        fx.mesh.rotation.y = fx.baseRotY + Math.sin(timeSec * fx.speed + fx.phase) * fx.amp;
       }
     });
   }
@@ -457,7 +499,44 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function buildRoblox3DCharacter(avatarData, outFlames = null) {
+  function addFlameParticles(parentGroup, outEffects, anchors) {
+    const THREE = window.THREE;
+    const palette = [
+      { color: '#FFF176', geo: () => new THREE.ConeGeometry(0.1, 0.26, 10) },
+      { color: '#FF9100', geo: () => new THREE.ConeGeometry(0.13, 0.3, 10) },
+      { color: '#FF3D00', geo: () => new THREE.ConeGeometry(0.12, 0.24, 10) },
+      { color: '#FFEA00', geo: () => new THREE.SphereGeometry(0.08, 10, 8) }
+    ];
+
+    anchors.forEach((a, idx) => {
+      const spec = palette[idx % palette.length];
+      const fMat = new THREE.MeshBasicMaterial({
+        color: spec.color,
+        transparent: true,
+        opacity: 0.92
+      });
+      const mesh = new THREE.Mesh(spec.geo(), fMat);
+      mesh.position.set(a.x, a.y, a.z);
+      mesh.rotation.z = a.rotZ || 0;
+      parentGroup.add(mesh);
+
+      if (Array.isArray(outEffects)) {
+        outEffects.push({
+          type: 'flame',
+          mesh,
+          baseX: a.x,
+          baseY: a.y,
+          baseZ: a.z,
+          baseRotZ: a.rotZ || 0,
+          riseHeight: a.rise || 0.34,
+          speed: 1.9 + (idx % 4) * 0.32,
+          phase: idx * 1.15
+        });
+      }
+    });
+  }
+
+  function buildRoblox3DCharacter(avatarData, outEffects = null) {
     const THREE = window.THREE;
     if (!THREE) return null;
 
@@ -576,7 +655,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 2. 손 악세사리 / 무기 (hand)
+    // 2. 손 악세사리 & 무기 (hand)
     if (handId) {
       const handGroup = new THREE.Group();
       handGroup.position.set(-0.6, 0.78, 0.15);
@@ -592,38 +671,21 @@ document.addEventListener('DOMContentLoaded', () => {
         bat.castShadow = true;
         handGroup.add(bat);
       } else if (handId === 'hand-wand') {
-        const stick = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.03, 0.03, 0.82, 12),
-          mat('#FDF2F8')
-        );
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.82, 12), mat('#FDF2F8'));
         stick.position.y = 0.34;
         const star = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.16, 0),
-          new THREE.MeshStandardMaterial({
-            color: '#F472B6',
-            emissive: '#EC4899',
-            emissiveIntensity: 0.65,
-            roughness: 0.2
-          })
+          new THREE.MeshStandardMaterial({ color: '#F472B6', emissive: '#EC4899', emissiveIntensity: 0.65, roughness: 0.2 })
         );
         star.position.y = 0.8;
         handGroup.add(stick, star);
       } else if (handId === 'hand-carrot') {
-        const handle = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.035, 0.035, 0.72, 12),
-          mat('#A16207')
-        );
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.72, 12), mat('#A16207'));
         handle.position.y = 0.3;
-        const head = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.16, 0.13, 0.44, 16),
-          mat('#F97316')
-        );
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.44, 16), mat('#F97316'));
         head.rotation.z = Math.PI / 2;
         head.position.y = 0.68;
-        const leaf = new THREE.Mesh(
-          new THREE.SphereGeometry(0.11, 12, 10),
-          mat('#22C55E')
-        );
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), mat('#22C55E'));
         leaf.position.set(0.24, 0.68, 0);
         handGroup.add(handle, head, leaf);
       } else if (handId === 'hand-sword') {
@@ -634,11 +696,95 @@ document.addEventListener('DOMContentLoaded', () => {
         const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.76, 0.03), mat('#CBD5E1', { metalness: 0.4, roughness: 0.3 }));
         blade.position.y = 0.62;
         handGroup.add(grip, guard, blade);
+      } else if (handId === 'hand-paladin') {
+        // 성기사의 빛의 검
+        const goldMat = mat('#FBBF24', { metalness: 0.7, roughness: 0.2 });
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.3, 12), mat('#1E3A8A'));
+        grip.position.y = 0.08;
+        const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), goldMat);
+        pommel.position.y = -0.08;
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.08, 0.1), goldMat);
+        guard.position.y = 0.25;
+        const gem = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.075, 0),
+          new THREE.MeshStandardMaterial({ color: '#38BDF8', emissive: '#0284C7', emissiveIntensity: 0.9 })
+        );
+        gem.position.set(0, 0.25, 0.05);
+        const blade = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 1.05, 0.035),
+          new THREE.MeshStandardMaterial({ color: '#E0F2FE', emissive: '#38BDF8', emissiveIntensity: 0.85, roughness: 0.15 })
+        );
+        blade.position.y = 0.8;
+        const tip = new THREE.Mesh(
+          new THREE.ConeGeometry(0.095, 0.22, 4),
+          new THREE.MeshStandardMaterial({ color: '#E0F2FE', emissive: '#38BDF8', emissiveIntensity: 0.85 })
+        );
+        tip.rotation.y = Math.PI / 4;
+        tip.position.y = 1.43;
+        handGroup.add(grip, pommel, guard, gem, blade, tip);
+      } else if (handId === 'hand-trident') {
+        // 심해의 황금 삼지창
+        const goldMat = mat('#F59E0B', { metalness: 0.75, roughness: 0.2 });
+        const aquaGlow = new THREE.MeshStandardMaterial({ color: '#6EE7B7', emissive: '#10B981', emissiveIntensity: 0.9 });
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 12), goldMat);
+        shaft.position.y = 0.45;
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 0.07), goldMat);
+        cross.position.y = 1.04;
+        const centerProng = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.44, 8), aquaGlow);
+        centerProng.position.y = 1.28;
+        const leftProng = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.34, 8), aquaGlow);
+        leftProng.position.set(-0.18, 1.22, 0);
+        const rightProng = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.34, 8), aquaGlow);
+        rightProng.position.set(0.18, 1.22, 0);
+        handGroup.add(shaft, cross, centerProng, leftProng, rightProng);
+      } else if (handId === 'hand-mjolnir') {
+        // 천둥신의 번개 망치
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.85, 12), mat('#78350F'));
+        handle.position.y = 0.32;
+        const head = new THREE.Mesh(
+          new THREE.BoxGeometry(0.48, 0.3, 0.32),
+          mat('#475569', { metalness: 0.65, roughness: 0.25 })
+        );
+        head.position.y = 0.82;
+        const core = new THREE.Mesh(
+          new THREE.BoxGeometry(0.51, 0.1, 0.35),
+          new THREE.MeshStandardMaterial({ color: '#93C5FD', emissive: '#3B82F6', emissiveIntensity: 1.0 })
+        );
+        core.position.y = 0.82;
+        handGroup.add(handle, head, core);
+      } else if (handId === 'hand-dragonsword') {
+        // 드래곤 불꽃 대검
+        const darkMetal = mat('#18181B', { metalness: 0.6, roughness: 0.3 });
+        const magmaMat = new THREE.MeshStandardMaterial({
+          color: '#FB923C',
+          emissive: '#EA580C',
+          emissiveIntensity: 0.95,
+          roughness: 0.2
+        });
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.32, 12), darkMetal);
+        grip.position.y = 0.08;
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.1, 0.12), mat('#DC2626', { metalness: 0.5 }));
+        guard.position.y = 0.26;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.15, 0.045), darkMetal);
+        blade.position.y = 0.86;
+        const coreStrip = new THREE.Mesh(new THREE.BoxGeometry(0.09, 1.1, 0.055), magmaMat);
+        coreStrip.position.y = 0.86;
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.28, 4), magmaMat);
+        tip.rotation.y = Math.PI / 4;
+        tip.position.y = 1.56;
+        handGroup.add(grip, guard, blade, coreStrip, tip);
+
+        addFlameParticles(handGroup, outEffects, [
+          { x: -0.1, y: 0.6, z: 0.04, rise: 0.25 },
+          { x: 0.1, y: 0.9, z: -0.04, rise: 0.28 },
+          { x: 0, y: 1.25, z: 0.03, rise: 0.3 }
+        ]);
       }
+
       group.add(handGroup);
     }
 
-    // 3. 등 악세사리: 망토 & 날개 (back)
+    // 3. 등 악세사리: 망토 & 화려한 날개 (back)
     if (backId === 'back-cape-red' || backId === 'back-cape-glow') {
       const isGlow = backId === 'back-cape-glow';
       const capeMat = isGlow
@@ -662,52 +808,293 @@ document.addEventListener('DOMContentLoaded', () => {
         aura.position.set(0, 0.95, -0.44);
         group.add(aura);
       }
-    } else if (backId === 'back-wing-angel' || backId === 'back-wing-phoenix') {
-      const isPhoenix = backId === 'back-wing-phoenix';
-      const wingMat = isPhoenix
-        ? new THREE.MeshStandardMaterial({
-            color: '#FF5722',
-            emissive: '#FF3D00',
-            emissiveIntensity: 0.85,
-            roughness: 0.25
-          })
-        : new THREE.MeshStandardMaterial({
-            color: '#FFFFFF',
-            emissive: '#E0F2FE',
-            emissiveIntensity: 0.35,
-            roughness: 0.4
+    } else if (backId === 'back-wing-angel') {
+      const wingMat = new THREE.MeshStandardMaterial({
+        color: '#FFFFFF',
+        emissive: '#E0F2FE',
+        emissiveIntensity: 0.35,
+        roughness: 0.4
+      });
+      [-1, 1].forEach((side, idx) => {
+        const wingPivot = new THREE.Group();
+        wingPivot.position.set(side * 0.22, 1.1, -0.35);
+        wingPivot.rotation.y = -side * 0.22;
+
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 0.06), wingMat);
+        upper.position.set(side * 0.34, 0.08, 0);
+        upper.rotation.z = side * 0.4;
+
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.2, 0.05), wingMat);
+        lower.position.set(side * 0.25, -0.16, 0);
+        lower.rotation.z = side * 0.14;
+
+        wingPivot.add(upper, lower);
+        group.add(wingPivot);
+
+        if (Array.isArray(outEffects)) {
+          outEffects.push({
+            type: 'wingFlap',
+            mesh: wingPivot,
+            baseRotY: wingPivot.rotation.y,
+            speed: 3.2,
+            amp: 0.14,
+            phase: idx * 0.4
           });
+        }
+      });
+    } else if (backId === 'back-wing-fairy') {
+      // 신비한 요정 나비날개
+      const upperMat = new THREE.MeshStandardMaterial({
+        color: '#E879F9',
+        emissive: '#A855F7',
+        emissiveIntensity: 0.55,
+        transparent: true,
+        opacity: 0.85,
+        roughness: 0.2
+      });
+      const lowerMat = new THREE.MeshStandardMaterial({
+        color: '#F472B6',
+        emissive: '#EC4899',
+        emissiveIntensity: 0.45,
+        transparent: true,
+        opacity: 0.85,
+        roughness: 0.2
+      });
+
+      [-1, 1].forEach((side, idx) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.18, 1.08, -0.35);
+        pivot.rotation.y = -side * 0.28;
+
+        const topWing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.24, 0.04, 20), upperMat);
+        topWing.rotation.x = Math.PI / 2;
+        topWing.scale.set(1.25, 1, 0.85);
+        topWing.position.set(side * 0.44, 0.22, 0);
+        topWing.rotation.z = side * 0.35;
+
+        const botWing = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.18, 0.04, 20), lowerMat);
+        botWing.rotation.x = Math.PI / 2;
+        botWing.position.set(side * 0.34, -0.2, 0);
+        botWing.rotation.z = -side * 0.25;
+
+        pivot.add(topWing, botWing);
+        group.add(pivot);
+
+        if (Array.isArray(outEffects)) {
+          outEffects.push({
+            type: 'wingFlap',
+            mesh: pivot,
+            baseRotY: pivot.rotation.y,
+            speed: 5.5,
+            amp: 0.22,
+            phase: idx * 0.25
+          });
+        }
+      });
+    } else if (backId === 'back-wing-dragon') {
+      // 어둠의 드래곤 날개
+      const boneMat = mat('#1E1B4B', { roughness: 0.35, metalness: 0.3 });
+      const membraneMat = new THREE.MeshStandardMaterial({
+        color: '#6D28D9',
+        emissive: '#4C1D95',
+        emissiveIntensity: 0.65,
+        roughness: 0.35
+      });
+
+      [-1, 1].forEach((side, idx) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.2, 1.12, -0.36);
+        pivot.rotation.y = -side * 0.24;
+
+        const topBone = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.09, 0.07), boneMat);
+        topBone.position.set(side * 0.45, 0.24, 0);
+        topBone.rotation.z = side * 0.48;
+
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), mat('#E2E8F0'));
+        claw.position.set(side * 0.85, 0.46, 0);
+        claw.rotation.z = -side * 0.5;
+
+        const web1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.04), membraneMat);
+        web1.position.set(side * 0.42, 0.05, 0);
+        web1.rotation.z = side * 0.32;
+
+        const web2 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.28, 0.04), membraneMat);
+        web2.position.set(side * 0.3, -0.2, 0);
+        web2.rotation.z = side * 0.1;
+
+        pivot.add(topBone, claw, web1, web2);
+        group.add(pivot);
+
+        if (Array.isArray(outEffects)) {
+          outEffects.push({
+            type: 'wingFlap',
+            mesh: pivot,
+            baseRotY: pivot.rotation.y,
+            speed: 2.8,
+            amp: 0.16,
+            phase: idx * 0.3
+          });
+        }
+      });
+    } else if (backId === 'back-wing-galaxy') {
+      // 은하수 별빛 날개
+      const cosmicOuter = new THREE.MeshStandardMaterial({
+        color: '#312E81',
+        emissive: '#4F46E5',
+        emissiveIntensity: 0.75,
+        roughness: 0.25
+      });
+      const cosmicInner = new THREE.MeshStandardMaterial({
+        color: '#38BDF8',
+        emissive: '#0284C7',
+        emissiveIntensity: 0.85,
+        roughness: 0.2
+      });
 
       [-1, 1].forEach((side, sideIdx) => {
-        const upper = add(new THREE.BoxGeometry(0.68, 0.26, 0.06), wingMat, side * 0.48, 1.15, -0.36);
-        upper.rotation.z = side * 0.42;
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.2, 1.12, -0.36);
+        pivot.rotation.y = -side * 0.25;
+
+        const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.3, 0.06), cosmicOuter);
+        w1.position.set(side * 0.44, 0.18, 0);
+        w1.rotation.z = side * 0.46;
+
+        const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.22, 0.065), cosmicInner);
+        w2.position.set(side * 0.36, -0.04, 0.01);
+        w2.rotation.z = side * 0.26;
+
+        const w3 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.05), cosmicOuter);
+        w3.position.set(side * 0.26, -0.24, 0);
+        w3.rotation.z = side * 0.06;
+
+        pivot.add(w1, w2, w3);
+        group.add(pivot);
+
+        if (Array.isArray(outEffects)) {
+          outEffects.push({
+            type: 'wingFlap',
+            mesh: pivot,
+            baseRotY: pivot.rotation.y,
+            speed: 3.0,
+            amp: 0.15,
+            phase: sideIdx * 0.35
+          });
+
+          for (let i = 0; i < 4; i++) {
+            const starMesh = new THREE.Mesh(
+              new THREE.OctahedronGeometry(0.085, 0),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#FEF08A' : '#7DD3FC', transparent: true, opacity: 0.9 })
+            );
+            const sx = side * (0.35 + i * 0.16);
+            const sy = 0.92 + (i % 3) * 0.18;
+            const sz = -0.44;
+            starMesh.position.set(sx, sy, sz);
+            group.add(starMesh);
+
+            outEffects.push({
+              type: 'star',
+              mesh: starMesh,
+              baseY: sy,
+              speed: 4.5 + i * 0.7,
+              phase: sideIdx * 1.9 + i * 1.3
+            });
+          }
+        }
+      });
+    } else if (backId === 'back-wing-phoenix') {
+      // 전설의 불사조 날개
+      const wingMat = new THREE.MeshStandardMaterial({
+        color: '#FF5722',
+        emissive: '#FF3D00',
+        emissiveIntensity: 0.95,
+        roughness: 0.2
+      });
+
+      [-1, 1].forEach((side, sideIdx) => {
+        const upper = add(new THREE.BoxGeometry(0.76, 0.3, 0.06), wingMat, side * 0.52, 1.16, -0.36);
+        upper.rotation.z = side * 0.44;
         upper.rotation.y = -side * 0.25;
 
-        const lower = add(new THREE.BoxGeometry(0.5, 0.2, 0.05), wingMat, side * 0.38, 0.92, -0.36);
-        lower.rotation.z = side * 0.15;
+        const lower = add(new THREE.BoxGeometry(0.54, 0.22, 0.05), wingMat, side * 0.42, 0.92, -0.36);
+        lower.rotation.z = side * 0.16;
         lower.rotation.y = -side * 0.25;
 
-        if (isPhoenix && Array.isArray(outFlames)) {
-          const flameColors = ['#FFD54F', '#FF7043', '#FF1744'];
-          for (let i = 0; i < 4; i++) {
-            const fMat = new THREE.MeshBasicMaterial({
-              color: flameColors[i % flameColors.length],
-              transparent: true,
-              opacity: 0.85
-            });
-            const fx = side * (0.42 + i * 0.14);
-            const fy = 1.06 + (i % 2) * 0.14;
-            const flameMesh = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 10), fMat);
-            flameMesh.position.set(fx, fy, -0.43);
-            flameMesh.rotation.z = -side * 0.2;
-            group.add(flameMesh);
+        const anchors = [];
+        for (let i = 0; i < 6; i++) {
+          anchors.push({
+            x: side * (0.28 + i * 0.13),
+            y: 0.94 + (i % 3) * 0.14,
+            z: -0.43 - (i % 2) * 0.03,
+            rotZ: -side * (0.12 + (i % 3) * 0.08),
+            rise: 0.38
+          });
+        }
+        addFlameParticles(group, outEffects, anchors);
+      });
+    } else if (backId === 'back-wing-thunder') {
+      // 뇌신의 번개 날개
+      const boltMat = new THREE.MeshStandardMaterial({
+        color: '#E0F2FE',
+        emissive: '#0284C7',
+        emissiveIntensity: 1.0,
+        roughness: 0.15
+      });
+      const goldTrim = mat('#FACC15', { metalness: 0.7, roughness: 0.2 });
 
-            outFlames.push({
-              mesh: flameMesh,
-              baseX: fx,
-              baseY: fy,
-              speed: 1.8 + i * 0.35,
-              phase: sideIdx * 1.7 + i * 1.15
+      [-1, 1].forEach((side, sideIdx) => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.2, 1.14, -0.36);
+        pivot.rotation.y = -side * 0.24;
+
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldTrim);
+        core.position.set(side * 0.14, 0.04, 0);
+
+        const blade1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.05, 4), boltMat);
+        blade1.position.set(side * 0.56, 0.32, 0);
+        blade1.rotation.z = -side * 1.05;
+
+        const blade2 = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.85, 4), boltMat);
+        blade2.position.set(side * 0.5, 0.04, 0);
+        blade2.rotation.z = -side * 1.32;
+
+        const blade3 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.68, 4), boltMat);
+        blade3.position.set(side * 0.4, -0.22, 0);
+        blade3.rotation.z = -side * 1.55;
+
+        pivot.add(core, blade1, blade2, blade3);
+        group.add(pivot);
+
+        if (Array.isArray(outEffects)) {
+          outEffects.push({
+            type: 'wingFlap',
+            mesh: pivot,
+            baseRotY: pivot.rotation.y,
+            speed: 4.2,
+            amp: 0.14,
+            phase: sideIdx * 0.3
+          });
+
+          for (let i = 0; i < 4; i++) {
+            const spark = new THREE.Mesh(
+              new THREE.BoxGeometry(0.05, 0.24, 0.05),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#FEF08A' : '#38BDF8' })
+            );
+            const bx = side * (0.38 + i * 0.16);
+            const by = 0.94 + (i % 3) * 0.16;
+            const rotZ = side * (0.4 + i * 0.25);
+            spark.position.set(bx, by, -0.43);
+            spark.rotation.z = rotZ;
+            group.add(spark);
+
+            outEffects.push({
+              type: 'spark',
+              mesh: spark,
+              baseX: bx,
+              baseY: by,
+              baseRotZ: rotZ,
+              speed: 14 + i * 3,
+              phase: sideIdx * 2.2 + i * 1.4
             });
           }
         }
@@ -833,7 +1220,7 @@ document.addEventListener('DOMContentLoaded', () => {
         requestAnimationFrame(animateRoom);
         if (classroomView && !classroomView.classList.contains('hidden') && room3D.renderer) {
           const sec = ((now || performance.now()) - startTime) * 0.001;
-          animatePhoenixFlames(room3D.flames, sec);
+          animateAvatarEffects(room3D.effects, sec);
           room3D.renderer.render(room3D.scene, room3D.camera);
         }
       }
@@ -875,10 +1262,10 @@ document.addEventListener('DOMContentLoaded', () => {
       disposeGroup(mesh);
     });
     room3D.studentMeshes.clear();
-    room3D.flames = [];
+    room3D.effects = [];
 
     students.forEach((stu) => {
-      const charGroup = buildRoblox3DCharacter(stu.avatar, room3D.flames);
+      const charGroup = buildRoblox3DCharacter(stu.avatar, room3D.effects);
       if (!charGroup) return;
       charGroup.position.set(stu.x || 0, 0, stu.z || 1.2);
       charGroup.rotation.y = stu.rot || 0;
@@ -1001,7 +1388,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (studio3D.avatarGroup) {
             studio3D.avatarGroup.rotation.y += 0.012;
           }
-          animatePhoenixFlames(studio3D.flames, sec);
+          animateAvatarEffects(studio3D.effects, sec);
           studio3D.renderer.render(studio3D.scene, studio3D.camera);
         }
       }
@@ -1022,13 +1409,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studentCoinDisplay) studentCoinDisplay.textContent = `${student.coins} 코인`;
     if (previewStudentName) previewStudentName.textContent = `${student.name}의 3D 아바타`;
 
-    studio3D.flames = [];
+    studio3D.effects = [];
     if (studio3D.initialized) {
       if (studio3D.avatarGroup) {
         studio3D.scene.remove(studio3D.avatarGroup);
         disposeGroup(studio3D.avatarGroup);
       }
-      const nextGroup = buildRoblox3DCharacter(student.avatar, studio3D.flames);
+      const nextGroup = buildRoblox3DCharacter(student.avatar, studio3D.effects);
       if (nextGroup) {
         studio3D.scene.add(nextGroup);
         studio3D.avatarGroup = nextGroup;
@@ -1079,50 +1466,91 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    // 내 옷장 카테고리 탭 + 보유 아이템 목록
     if (wardrobeOptionsEl) {
       wardrobeOptionsEl.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'wardrobe-category-wrap';
 
-      ['hat', 'hand', 'back'].forEach((slot) => {
-        if (student.avatar[slot]) {
-          const unequipBtn = document.createElement('button');
-          unequipBtn.type = 'button';
-          unequipBtn.className = 'chip-btn';
-          unequipBtn.textContent = `✕ ${SLOT_LABELS[slot]} 벗기`;
-          unequipBtn.addEventListener('click', async () => {
-            student.avatar[slot] = '';
+      const tabRow = document.createElement('div');
+      tabRow.className = 'shop-tabs';
+      ITEM_CATEGORIES.forEach((cat) => {
+        const tab = document.createElement('button');
+        tab.type = 'button';
+        tab.className = `shop-tab-btn ${currentWardrobeCategory === cat.id ? 'active' : ''}`;
+        tab.textContent = cat.label;
+        tab.addEventListener('click', () => {
+          currentWardrobeCategory = cat.id;
+          renderStudentStudio();
+        });
+        tabRow.appendChild(tab);
+      });
+      wrap.appendChild(tabRow);
+
+      const itemRow = document.createElement('div');
+      itemRow.className = 'chip-group';
+
+      if (currentWardrobeCategory === 'all' || currentWardrobeCategory === 'accessory') {
+        ['hat', 'hand', 'back'].forEach((slot) => {
+          if (student.avatar[slot]) {
+            const unequipBtn = document.createElement('button');
+            unequipBtn.type = 'button';
+            unequipBtn.className = 'chip-btn';
+            unequipBtn.textContent = `✕ ${SLOT_LABELS[slot]} 벗기`;
+            unequipBtn.addEventListener('click', async () => {
+              student.avatar[slot] = '';
+              renderStudentStudio();
+              if (saveStatusText) saveStatusText.textContent = '저장 중...';
+              await saveToFirestore();
+              if (saveStatusText) saveStatusText.textContent = '해제되었습니다';
+            });
+            itemRow.appendChild(unequipBtn);
+          }
+        });
+      }
+
+      const ownedFiltered = CLOTHES_CATALOG.filter((item) => {
+        if (!student.ownedClothes.includes(item.id)) return false;
+        if (currentWardrobeCategory === 'all') return true;
+        return item.category === currentWardrobeCategory;
+      });
+
+      if (ownedFiltered.length === 0) {
+        const emptyMsg = document.createElement('span');
+        emptyMsg.style.fontSize = '13px';
+        emptyMsg.style.color = 'var(--text-muted)';
+        emptyMsg.textContent = '이 카테고리에 보유한 아이템이 아직 없습니다.';
+        itemRow.appendChild(emptyMsg);
+      } else {
+        ownedFiltered.forEach((item) => {
+          const isEquipped = student.avatar[item.slot] === item.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
+          btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.icon || ''} ${item.name}`;
+          btn.addEventListener('click', async () => {
+            if (isEquipped && ['hat', 'hand', 'back'].includes(item.slot)) {
+              student.avatar[item.slot] = '';
+            } else {
+              student.avatar[item.slot] = item.id;
+            }
             renderStudentStudio();
             if (saveStatusText) saveStatusText.textContent = '저장 중...';
             await saveToFirestore();
-            if (saveStatusText) saveStatusText.textContent = '해제되었습니다';
+            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
           });
-          wardrobeOptionsEl.appendChild(unequipBtn);
-        }
-      });
-
-      CLOTHES_CATALOG.filter((item) => student.ownedClothes.includes(item.id)).forEach((item) => {
-        const isEquipped = student.avatar[item.slot] === item.id;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
-        btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.icon || ''} ${item.name}`;
-        btn.addEventListener('click', async () => {
-          if (isEquipped && ['hat', 'hand', 'back'].includes(item.slot)) {
-            student.avatar[item.slot] = '';
-          } else {
-            student.avatar[item.slot] = item.id;
-          }
-          renderStudentStudio();
-          if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          await saveToFirestore();
-          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
+          itemRow.appendChild(btn);
         });
-        wardrobeOptionsEl.appendChild(btn);
-      });
+      }
+
+      wrap.appendChild(itemRow);
+      wardrobeOptionsEl.appendChild(wrap);
     }
 
+    // 코인 상점 카테고리 탭 + 목록
     if (shopCategoryTabs) {
       shopCategoryTabs.innerHTML = '';
-      SHOP_CATEGORIES.forEach((cat) => {
+      ITEM_CATEGORIES.forEach((cat) => {
         const tab = document.createElement('button');
         tab.type = 'button';
         tab.className = `shop-tab-btn ${currentShopCategory === cat.id ? 'active' : ''}`;
