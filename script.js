@@ -375,7 +375,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 통합 이펙트 애니메이션: 불꽃 상승, 별빛 반짝임, 번개 스파크, 날개 퍼덕임
   function animateAvatarEffects(effects, timeSec) {
     effects.forEach((fx) => {
       if (fx.type === 'flame') {
@@ -697,7 +696,6 @@ document.addEventListener('DOMContentLoaded', () => {
         blade.position.y = 0.62;
         handGroup.add(grip, guard, blade);
       } else if (handId === 'hand-paladin') {
-        // 성기사의 빛의 검
         const goldMat = mat('#FBBF24', { metalness: 0.7, roughness: 0.2 });
         const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 0.3, 12), mat('#1E3A8A'));
         grip.position.y = 0.08;
@@ -723,7 +721,6 @@ document.addEventListener('DOMContentLoaded', () => {
         tip.position.y = 1.43;
         handGroup.add(grip, pommel, guard, gem, blade, tip);
       } else if (handId === 'hand-trident') {
-        // 심해의 황금 삼지창
         const goldMat = mat('#F59E0B', { metalness: 0.75, roughness: 0.2 });
         const aquaGlow = new THREE.MeshStandardMaterial({ color: '#6EE7B7', emissive: '#10B981', emissiveIntensity: 0.9 });
         const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.15, 12), goldMat);
@@ -738,7 +735,6 @@ document.addEventListener('DOMContentLoaded', () => {
         rightProng.position.set(0.18, 1.22, 0);
         handGroup.add(shaft, cross, centerProng, leftProng, rightProng);
       } else if (handId === 'hand-mjolnir') {
-        // 천둥신의 번개 망치
         const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.85, 12), mat('#78350F'));
         handle.position.y = 0.32;
         const head = new THREE.Mesh(
@@ -753,7 +749,6 @@ document.addEventListener('DOMContentLoaded', () => {
         core.position.y = 0.82;
         handGroup.add(handle, head, core);
       } else if (handId === 'hand-dragonsword') {
-        // 드래곤 불꽃 대검
         const darkMetal = mat('#18181B', { metalness: 0.6, roughness: 0.3 });
         const magmaMat = new THREE.MeshStandardMaterial({
           color: '#FB923C',
@@ -843,7 +838,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     } else if (backId === 'back-wing-fairy') {
-      // 신비한 요정 나비날개
       const upperMat = new THREE.MeshStandardMaterial({
         color: '#E879F9',
         emissive: '#A855F7',
@@ -892,7 +886,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     } else if (backId === 'back-wing-dragon') {
-      // 어둠의 드래곤 날개
       const boneMat = mat('#1E1B4B', { roughness: 0.35, metalness: 0.3 });
       const membraneMat = new THREE.MeshStandardMaterial({
         color: '#6D28D9',
@@ -937,7 +930,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     } else if (backId === 'back-wing-galaxy') {
-      // 은하수 별빛 날개
       const cosmicOuter = new THREE.MeshStandardMaterial({
         color: '#312E81',
         emissive: '#4F46E5',
@@ -1003,7 +995,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
     } else if (backId === 'back-wing-phoenix') {
-      // 전설의 불사조 날개
       const wingMat = new THREE.MeshStandardMaterial({
         color: '#FF5722',
         emissive: '#FF3D00',
@@ -1011,7 +1002,7 @@ document.addEventListener('DOMContentLoaded', () => {
         roughness: 0.2
       });
 
-      [-1, 1].forEach((side, sideIdx) => {
+      [-1, 1].forEach((side) => {
         const upper = add(new THREE.BoxGeometry(0.76, 0.3, 0.06), wingMat, side * 0.52, 1.16, -0.36);
         upper.rotation.z = side * 0.44;
         upper.rotation.y = -side * 0.25;
@@ -1033,7 +1024,6 @@ document.addEventListener('DOMContentLoaded', () => {
         addFlameParticles(group, outEffects, anchors);
       });
     } else if (backId === 'back-wing-thunder') {
-      // 뇌신의 번개 날개
       const boltMat = new THREE.MeshStandardMaterial({
         color: '#E0F2FE',
         emissive: '#0284C7',
@@ -1466,7 +1456,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // 내 옷장 카테고리 탭 + 보유 아이템 목록
     if (wardrobeOptionsEl) {
       wardrobeOptionsEl.innerHTML = '';
       const wrap = document.createElement('div');
@@ -1547,7 +1536,6 @@ document.addEventListener('DOMContentLoaded', () => {
       wardrobeOptionsEl.appendChild(wrap);
     }
 
-    // 코인 상점 카테고리 탭 + 목록
     if (shopCategoryTabs) {
       shopCategoryTabs.innerHTML = '';
       ITEM_CATEGORIES.forEach((cat) => {
