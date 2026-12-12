@@ -1266,22 +1266,157 @@ document.addEventListener('DOMContentLoaded', () => {
     smile.rotation.z = Math.PI;
 
     // 헤어스타일 (일러스트 시안 반영 3D 조각 조형)
-    const cap = add(new THREE.SphereGeometry(0.635, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat, 0, headY + 0.02, -0.01);
-    cap.rotation.x = -0.2;
-
-    const backHalf = (thetaLen) => add(
-      new THREE.SphereGeometry(0.645, 32, 16, Math.PI, Math.PI, 0, thetaLen), hairMat, 0, headY, -0.03
+    // 헤어스타일 정확 수정본 (머리 구체 반지름 0.6 기준)
+    const cap = add(
+      new THREE.SphereGeometry(0.635, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      hairMat,
+      0,
+      headY + 0.03,
+      -0.01
     );
+    cap.rotation.x = -0.18;
 
-    const addSoftBangs = (count = 4, yOffset = 0.44, zOffset = 0.46) => {
-      for (let i = 0; i < count; i++) {
-        const t = count === 1 ? 0 : (i / (count - 1)) - 0.5;
-        const bx = t * 0.66;
-        const b = add(new THREE.SphereGeometry(1, 10, 8), hairMat, bx, headY + yOffset, zOffset + (1 - Math.abs(t)) * 0.04);
-        b.scale.set(0.12, 0.17, 0.13);
-      }
+    // 뒷머리 통통한 볼륨 캡 (뒤쪽 -Z 방향 중심)
+    const addBackVolume = (radius, scaleY, scaleZ, yOff, zOff = -0.05) => {
+      const m = add(
+        new THREE.SphereGeometry(radius, 24, 18, Math.PI * 0.55, Math.PI * 0.9, 0.15, Math.PI * 0.78),
+        hairMat,
+        0,
+        headY + yOff,
+        zOff
+      );
+      m.scale.set(1, scaleY, scaleZ);
+      return m;
     };
 
+    // 앞머리 한 가닥: 위쪽 끝이 이마(y + 0.48)에 붙고 아래쪽(y + 0.26~0.34)으로 내려오게 배치
+    const addFrontStrand = (x, y, z, rx, ry, rz, sx, sy, sz) => {
+      const strand = add(new THREE.CapsuleGeometry(0.5, 0.6, 6, 10), hairMat, x, headY + y, z);
+      strand.rotation.set(rx, ry, rz);
+      strand.scale.set(sx, sy, sz);
+      return strand;
+    };
+
+    if (hairId === 'sport-male') {
+      // 1. 소프트 투블럭: 옆 짧고 깔끔, 윗머리 결 + 이마 살짝 보이는 앞머리
+      addBackVolume(0.62, 0.85, 0.95, -0.04, -0.04);
+      addFrontStrand(-0.24, 0.36, 0.54, 0.25, 0, 0.18, 0.14, 0.24, 0.14);
+      addFrontStrand(-0.08, 0.38, 0.56, 0.22, 0, 0.05, 0.13, 0.20, 0.14);
+      addFrontStrand(0.10, 0.38, 0.56, 0.22, 0, -0.05, 0.13, 0.21, 0.14);
+      addFrontStrand(0.26, 0.36, 0.53, 0.25, 0, -0.18, 0.14, 0.23, 0.14);
+
+      const topRidge = add(new THREE.CapsuleGeometry(0.5, 0.5, 6, 10), hairMat, 0.04, headY + 0.58, 0.14);
+      topRidge.rotation.x = 1.1;
+      topRidge.scale.set(0.38, 0.65, 0.22);
+
+      [-0.59, 0.59].forEach((sx) => {
+        const side = add(new THREE.BoxGeometry(0.07, 0.22, 0.24), hairMat, sx, headY + 0.10, 0.05);
+        side.rotation.z = sx > 0 ? -0.1 : 0.1;
+      });
+    } else if (hairId === 'dandy-male') {
+      // 2. 댄디컷: 이마를 덮는 촘촘한 앞머리 + 풍성한 윗볼륨
+      addBackVolume(0.63, 0.92, 0.98, -0.06, -0.05);
+      [
+        [-0.34, 0.33, 0.48, 0.22, 0.22, 0.14, 0.26, 0.14],
+        [-0.17, 0.31, 0.55, 0.24, 0.08, 0.15, 0.30, 0.15],
+        [0.0, 0.33, 0.57, 0.22, 0.0, 0.15, 0.27, 0.15],
+        [0.17, 0.31, 0.55, 0.24, -0.08, 0.15, 0.30, 0.15],
+        [0.34, 0.33, 0.48, 0.22, -0.22, 0.14, 0.26, 0.14]
+      ].forEach(([x, y, z, rx, rz, sx, sy, sz]) => {
+        addFrontStrand(x, y, z, rx, 0, rz, sx, sy, sz);
+      });
+      const crown = add(new THREE.SphereGeometry(0.46, 18, 14), hairMat, 0, headY + 0.42, 0.06);
+      crown.scale.set(1.15, 0.55, 1.15);
+    } else if (hairId === 'parted-male') {
+      // 3. 가르마 펌: 가운데 가르마 선을 두고 양옆으로 넘어가는 웨이브
+      addBackVolume(0.63, 0.92, 0.98, -0.06, -0.05);
+      addFrontStrand(-0.18, 0.36, 0.54, 0.2, 0, -0.42, 0.16, 0.24, 0.15);
+      addFrontStrand(-0.36, 0.30, 0.46, 0.18, 0, -0.52, 0.15, 0.26, 0.15);
+      addFrontStrand(0.18, 0.36, 0.54, 0.2, 0, 0.42, 0.17, 0.25, 0.15);
+      addFrontStrand(0.36, 0.30, 0.46, 0.18, 0, 0.52, 0.15, 0.26, 0.15);
+
+      [-0.24, 0.24].forEach((px, i) => {
+        const puff = add(new THREE.SphereGeometry(0.24, 14, 12), hairMat, px, headY + 0.52, 0.20);
+        puff.scale.set(1.15, 0.72, 1.15);
+        puff.rotation.z = i === 0 ? 0.15 : -0.15;
+      });
+    } else if (hairId === 'curly-male') {
+      // 4. 볼륨 펌: 머리 전체를 감싸는 둥근 컬 덩어리들
+      addBackVolume(0.64, 0.96, 1.02, -0.06, -0.05);
+      [
+        [-0.36, 0.36, 0.46, 0.17],
+        [-0.18, 0.36, 0.54, 0.18],
+        [0.0, 0.37, 0.56, 0.18],
+        [0.18, 0.36, 0.54, 0.18],
+        [0.36, 0.36, 0.46, 0.17],
+        [-0.48, 0.22, 0.24, 0.16],
+        [0.48, 0.22, 0.24, 0.16],
+        [-0.26, 0.54, 0.28, 0.19],
+        [0.0, 0.58, 0.22, 0.20],
+        [0.26, 0.54, 0.28, 0.19],
+        [-0.34, 0.52, -0.12, 0.18],
+        [0.34, 0.52, -0.12, 0.18],
+        [0.0, 0.54, -0.32, 0.18]
+      ].forEach(([x, y, z, r]) => {
+        add(new THREE.SphereGeometry(r, 12, 10), hairMat, x, headY + y, z);
+      });
+    } else if (hairId === 'long-female') {
+      // 5. 긴 생머리: 앞머리 뱅 + 어깨 아래까지 내려오는 옆머리/뒷머리
+      addBackVolume(0.64, 1.35, 1.02, -0.36, -0.05);
+      [-0.32, -0.16, 0.0, 0.16, 0.32].forEach((bx, i) => {
+        addFrontStrand(bx, 0.34, 0.55, 0.22, 0, (i - 2) * -0.04, 0.13, 0.22, 0.13);
+      });
+      [-0.55, 0.55].forEach((sx) => {
+        const sideLong = add(new THREE.CapsuleGeometry(0.11, 0.76, 8, 12), hairMat, sx, headY - 0.30, 0.12);
+        sideLong.rotation.z = sx > 0 ? -0.05 : 0.05;
+      });
+    } else if (hairId === 'bob-female') {
+      // 6. 단발머리: 턱선 길이의 볼륨 단발
+      addBackVolume(0.64, 0.96, 1.0, -0.14, -0.05);
+      [-0.32, -0.16, 0.0, 0.16, 0.32].forEach((bx, i) => {
+        addFrontStrand(bx, 0.34, 0.55, 0.22, 0, (i - 2) * -0.04, 0.13, 0.22, 0.13);
+      });
+      [-0.56, 0.56].forEach((sx) => {
+        const bobSide = add(new THREE.CapsuleGeometry(0.12, 0.38, 8, 12), hairMat, sx, headY - 0.10, 0.14);
+        bobSide.rotation.z = sx > 0 ? 0.14 : -0.14;
+      });
+    } else if (hairId === 'twintail-female') {
+      // 7. 양갈래 머리: 양옆 리본 + 웨이브 트윈테일
+      addBackVolume(0.62, 0.88, 0.96, -0.08, -0.05);
+      [-0.26, -0.08, 0.08, 0.26].forEach((bx, i) => {
+        addFrontStrand(bx, 0.35, 0.55, 0.22, 0, (i - 1.5) * -0.05, 0.13, 0.21, 0.13);
+      });
+      [-1, 1].forEach((s) => {
+        const bow = new THREE.Group();
+        bow.position.set(s * 0.58, headY + 0.24, 0.14);
+        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat('#F472B6'));
+        const loopL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 8), mat('#F472B6'));
+        loopL.rotation.z = Math.PI / 2;
+        loopL.position.x = -0.09;
+        const loopR = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 8), mat('#F472B6'));
+        loopR.rotation.z = -Math.PI / 2;
+        loopR.position.x = 0.09;
+        bow.add(knot, loopL, loopR);
+        group.add(bow);
+
+        const upperTail = add(new THREE.CapsuleGeometry(0.11, 0.34, 8, 12), hairMat, s * 0.72, headY + 0.02, 0.06);
+        upperTail.rotation.z = s * 0.28;
+        const lowerTail = add(new THREE.CapsuleGeometry(0.095, 0.32, 8, 12), hairMat, s * 0.80, headY - 0.26, 0.10);
+        lowerTail.rotation.z = -s * 0.08;
+      });
+    } else if (hairId === 'ponytail-female') {
+      // 8. 포니테일: 앞머리 + 뒤쪽 슈슈 + 길게 뻗은 포니테일
+      addBackVolume(0.62, 0.88, 0.96, -0.08, -0.05);
+      [-0.26, -0.08, 0.08, 0.26].forEach((bx, i) => {
+        addFrontStrand(bx, 0.35, 0.55, 0.22, 0, (i - 1.5) * -0.05, 0.13, 0.21, 0.13);
+      });
+      const scrunchie = add(new THREE.TorusGeometry(0.12, 0.045, 10, 20), mat('#FBBF24'), 0, headY + 0.50, -0.46);
+      scrunchie.rotation.x = 0.55;
+      const tailTop = add(new THREE.CapsuleGeometry(0.14, 0.46, 8, 12), hairMat, 0, headY + 0.26, -0.68);
+      tailTop.rotation.x = -0.52;
+      const tailBot = add(new THREE.CapsuleGeometry(0.11, 0.36, 8, 12), hairMat, 0, headY - 0.10, -0.80);
+      tailBot.rotation.x = -0.22;
+    }
     if (hairId === 'sport-male') {
       backHalf(Math.PI * 0.45);
       [
