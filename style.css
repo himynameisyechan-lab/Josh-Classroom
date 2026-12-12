@@ -287,7 +287,7 @@ body {
 
 .main-content {
   width: 100%;
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 24px;
 }
@@ -334,7 +334,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .roster-chip {
@@ -365,11 +365,27 @@ body {
 }
 
 .classroom-canvas {
-  height: 500px;
+  height: 520px;
 }
 
 .studio-canvas {
-  height: 320px;
+  height: 330px;
+}
+
+.shalom-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.84);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
 }
 
 /* 방향 패드 */
@@ -464,9 +480,15 @@ body {
 /* 학생 스튜디오 & 상점 */
 .studio-layout {
   display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
+  grid-template-columns: 350px minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.sticky-preview {
+  position: sticky;
+  top: 76px;
+  z-index: 10;
 }
 
 .studio-preview-card {
@@ -514,19 +536,51 @@ body {
 .studio-controls {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
+}
+
+.section-card {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+}
+
+.section-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
 
 .custom-block h3 {
-  margin: 0 0 10px;
+  margin: 0;
   font-size: 15px;
+}
+
+.sub-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.sub-group:first-of-type {
+  margin-top: 0;
+}
+
+.sub-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
 }
 
 .hint-inline {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-muted);
-  margin-left: 6px;
 }
 
 .chip-group {
@@ -599,7 +653,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   padding: 14px;
-  background: var(--surface-subtle);
+  background: var(--surface);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -620,7 +674,7 @@ body {
 
 .shop-item-card.legendary {
   border-color: #f59e0b;
-  background: linear-gradient(180deg, #fffbeb 0%, #fafafa 100%);
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%);
 }
 
 .shop-item-card.coming-soon-card {
@@ -820,12 +874,16 @@ body {
     grid-template-columns: 1fr;
   }
 
+  .sticky-preview {
+    position: static;
+  }
+
   .add-student-form {
     grid-template-columns: 1fr;
   }
 
   .classroom-canvas {
-    height: 380px;
+    height: 400px;
   }
 }
 
