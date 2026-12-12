@@ -34,7 +34,7 @@
             type="password"
             inputmode="numeric"
             maxlength="8"
-            placeholder="비밀번호 입력"
+            placeholder="기본 1234"
             class="text-input"
             required
           />
@@ -55,7 +55,7 @@
             type="password"
             inputmode="numeric"
             maxlength="4"
-            placeholder="비밀번호 4자리"
+            placeholder="기본 0000"
             class="text-input"
             required
           />
@@ -92,16 +92,14 @@
             <h2>3D 교회실 보기</h2>
             <p class="panel-desc">조종 대상: <strong id="controlTargetName">교사 관전 모드</strong></p>
           </div>
-          <span id="classroomCountBadge" class="count-badge">0명 온라인</span>
+          <span id="classroomCountBadge" class="count-badge">0 / 30명 등록</span>
         </div>
 
         <div id="nametagOverlay" class="roster-strip"></div>
 
         <div class="classroom-stage-wrap">
+          <div id="shalomToast" class="roster-chip active hidden" style="margin-bottom:10px;"></div>
           <div id="classroom3dCanvasWrap" class="canvas-wrap classroom-canvas"></div>
-
-          <!-- 온라인 입장 샬롬 알림 -->
-          <div id="shalomToast" class="shalom-toast hidden" aria-live="polite"></div>
 
           <div id="classroomDpad" class="dpad-pad hidden" aria-label="아바타 이동 패드">
             <button type="button" class="dpad-btn up" data-dir="up" aria-label="위로 이동">▲</button>
@@ -165,6 +163,11 @@
             </div>
 
             <div class="custom-block">
+              <h3>머리 염색 (4가지 컬러)</h3>
+              <div id="hairColorOptions" class="chip-group"></div>
+            </div>
+
+            <div class="custom-block">
               <h3>피부 톤</h3>
               <div id="skinOptions" class="chip-group"></div>
             </div>
@@ -175,7 +178,7 @@
             </div>
 
             <div class="custom-block">
-              <h3>성경 아이템 상점 <span class="hint-inline">(아이템을 누르면 먼저 미리 입어볼 수 있어요)</span></h3>
+              <h3>성경 아이템 &amp; 탈것 상점 <span class="hint-inline">(아이템을 누르면 먼저 미리 입어볼 수 있어요)</span></h3>
               <div id="shopCategoryTabs" class="shop-tabs"></div>
               <div id="shopItemGrid" class="shop-grid"></div>
             </div>
