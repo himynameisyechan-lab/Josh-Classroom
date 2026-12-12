@@ -2601,9 +2601,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const female = addStudentForm.querySelector('input[name="newStudentGender"]:checked')?.value === 'female';
     if (!name || !/^[a-z0-9]{3,20}$/i.test(loginId)) return alert('이름과 아이디(영문·숫자 3~20자)를 확인해 주세요.');
     try {
-      const { user } = await createUserWithEmailAndPassword(signupAuth, toEmail(loginId), newStudentPin.value);
-      await signOut(signupAuth);
+      let user;
+      let created = false;
+      try {
+        ({ user } = await createUserWithEmailAndPassword(signupAuth, toEmail(loginId), newStudentPin.value));
+        created = true;
+      } catch (err) {
+        if (err.code !== 'auth/email-already-in-use') throw err;
+        // 계정만 남은 경우: 기존 비밀번호가 맞으면 학생 정보를 다시 만듦
+        ({ user } = await signInWithEmailAndPassword(signupAuth, toEmail(loginId), newStudentPin.value)
+          .catch(() => { throw new Error('이미 있는 아이디입니다. 비밀번호가 다르면 콘솔에서 계정을 삭제해 주세요.'); }));
+        if (user.uid === auth.currentUser.uid || students.some((s) => s.id === user.uid)) {
+          throw new Error('이미 사용 중인 아이디입니다.');
+        }
+      }
       const spawn = getSeatSpawn(students.length);
+      try {
       await setDoc(doc(studentsColRef, user.uid), {
         name, gender: female ? 'female' : 'male', coins: 0, x: spawn.x, z: spawn.z, rot: 0,
         chatClearedAt: 0, online: false, lastSeen: 0, ownedClothes: [...BASE_OWNED_IDS],
@@ -2613,10 +2626,16 @@ document.addEventListener('DOMContentLoaded', () => {
           neck: '', wrist: '', hand: '', hat: '', back: '', mount: ''
         }
       });
+      } catch (err) {
+        if (created) await user.delete();
+        throw err;
+      }
       addStudentForm.reset();
       alert(`${name} 학생 계정이 생성되었습니다.`);
     } catch (err) {
       alert(`계정 생성 실패: ${err.message}`);
+    } finally {
+      await signOut(signupAuth);
     }
   });
 
@@ -2715,6 +2734,10 @@ document.addEventListener('DOMContentLoaded', () => {
         snap.docs.forEach((d, idx) => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
+        // 이동 중 다른 학생의 갱신이 와도 내 위치는 되돌리지 않음
+        const mine = getLoggedInStudent();
+        const next = mine && list.find((s) => s.id === mine.id);
+        if (next) Object.assign(next, { x: mine.x, z: mine.z, rot: mine.rot });
         students = list.slice(0, MAX_STUDENTS);
 
         const now = Date.now();
@@ -2763,6 +2786,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }));
     });
   }
+
+  setInterval(() => {
+    if (currentSession && studioView?.classList.contains('hidden')) refreshActiveView();
+  }, 60000);
 
   window.addEventListener('pagehide', () => {
     if (currentSession?.role === 'student') setStudentPresence(currentSession.studentId, false);
