@@ -87,13 +87,13 @@ const HAIR_COLOR_OPTIONS = [
 
 const HAIR_OPTIONS = [
   { id: 'sport-male', label: '소프트 투블럭 (남)', gender: 'male' },
-  { id: 'dandy-male', label: '소프트 댄디컷 (남)', gender: 'male' },
-  { id: 'parted-male', label: '내추럴 가르마 (남)', gender: 'male' },
+  { id: 'dandy-male', label: '댄디컷 (남)', gender: 'male' },
+  { id: 'parted-male', label: '가르마 펌 (남)', gender: 'male' },
   { id: 'curly-male', label: '볼륨 펌 (남)', gender: 'male' },
-  { id: 'long-female', label: '실크 긴머리 (여)', gender: 'female' },
-  { id: 'bob-female', label: '꾸안꾸 단발 (여)', gender: 'female' },
-  { id: 'twintail-female', label: '러블리 트윈테일 (여)', gender: 'female' },
-  { id: 'ponytail-female', label: '하이 포니테일 (여)', gender: 'female' }
+  { id: 'long-female', label: '긴 생머리 (여)', gender: 'female' },
+  { id: 'bob-female', label: '단발머리 (여)', gender: 'female' },
+  { id: 'twintail-female', label: '양갈래 머리 (여)', gender: 'female' },
+  { id: 'ponytail-female', label: '포니테일 (여)', gender: 'female' }
 ];
 
 const CLOTHES_CATALOG = [
@@ -117,7 +117,7 @@ const CLOTHES_CATALOG = [
   { id: 'bottom-jogger', category: 'bottom', slot: 'bottom', name: '믿음의 경주 팬츠', color: '#4B5563', pattern: 'sideLine', price: 8, icon: '🏃' },
   { id: 'bottom-celestial-200', category: 'bottom', slot: 'bottom', name: '천국 별빛 하의', color: '#312E81', pattern: 'sideLine', price: 200, icon: '✨', legendary: true, auraEffect: 'sparkle' },
 
-  // 한벌옷 (드레스 3종 - 착용 시 상의·하의를 감싸며 연출)
+  // 한벌옷 (드레스 3종)
   { id: 'dress-pure', category: 'dress', slot: 'dress', name: '순백 예배 드레스', color: '#FFFFFF', price: 12, icon: '🤍' },
   { id: 'dress-sky', category: 'dress', slot: 'dress', name: '하늘빛 찬양 드레스', color: '#7DD3FC', price: 18, icon: '🩵' },
   { id: 'dress-royal-200', category: 'dress', slot: 'dress', name: '영광의 황금 드레스', color: '#FDE047', price: 200, icon: '👑', legendary: true, auraEffect: 'royalAura' },
@@ -213,46 +213,7 @@ function getSeatSpawn(index) {
   const cols = 7;
   const col = index % cols;
   const row = Math.floor(index / cols);
-  const x = -7.2 + col * 2.4;
-  const z = -1.0 + row * 2.1;
-  return { x, z, rot: 0 };
-}
-
-function createDefaultStudent(id, name, coins, index = 0, gender = 'male', skin = null, hair = null) {
-  const isFemale = gender === 'female';
-  const defaultHair = hair || (isFemale ? 'long-female' : 'sport-male');
-  const defaultSkin = skin || (isFemale ? 'white' : 'cream');
-  const defaultTop = isFemale ? 'top-rose' : 'top-basic';
-  const spawn = getSeatSpawn(index);
-
-  return {
-    id,
-    name,
-    gender: isFemale ? 'female' : 'male',
-    coins,
-    pin: '0000',
-    x: spawn.x,
-    z: spawn.z,
-    rot: spawn.rot,
-    online: false,
-    lastSeen: 0,
-    ownedClothes: [...BASE_OWNED_IDS],
-    avatar: {
-      skin: defaultSkin,
-      hair: defaultHair,
-      hairColor: 'black',
-      top: defaultTop,
-      bottom: 'bottom-basic',
-      dress: '',
-      shoes: 'shoes-basic',
-      neck: '',
-      wrist: '',
-      hand: '',
-      hat: '',
-      back: '',
-      mount: ''
-    }
-  };
+  return { x: -7.2 + col * 2.4, z: -1.0 + row * 2.1, rot: 0 };
 }
 
 function normalizeStudent(raw, idx = 0) {
@@ -297,7 +258,6 @@ let teacherPin = '1234';
 let students = [];
 let messages = [];
 let currentSession = null;
-let isApplyingRemote = false;
 let currentWardrobeCategory = 'all';
 let currentShopCategory = 'all';
 let previewItem = null;
@@ -319,7 +279,6 @@ function getOnlineStudents() {
 }
 
 async function saveRoomConfig() {
-  if (isApplyingRemote) return;
   try {
     await setDoc(classroomDocRef, {
       className,
@@ -334,7 +293,7 @@ async function saveRoomConfig() {
 }
 
 async function saveStudentDoc(stu) {
-  if (isApplyingRemote || !stu?.id) return;
+  if (!stu?.id) return;
   try {
     await setDoc(doc(studentsColRef, stu.id), stu, { merge: true });
   } catch (err) {
@@ -352,10 +311,7 @@ async function setStudentPresence(studentId, isOnline) {
     target.lastSeen = now;
   }
   try {
-    await updateDoc(doc(studentsColRef, studentId), {
-      online: isOnline,
-      lastSeen: now
-    });
+    await updateDoc(doc(studentsColRef, studentId), { online: isOnline, lastSeen: now });
   } catch (err) {
     console.error('온라인 상태 갱신 실패:', err);
   }
@@ -379,7 +335,7 @@ function stopPresenceHeartbeat() {
 }
 
 async function patchStudentTransform(stu) {
-  if (isApplyingRemote || !stu?.id) return;
+  if (!stu?.id) return;
   try {
     await updateDoc(doc(studentsColRef, stu.id), {
       x: stu.x,
@@ -641,16 +597,6 @@ document.addEventListener('DOMContentLoaded', () => {
         fx.mesh.scale.setScalar(pulse);
         if (fx.mesh.material) {
           fx.mesh.material.opacity = 0.45 + 0.55 * Math.abs(Math.sin(timeSec * fx.speed + fx.phase));
-        }
-      } else if (fx.type === 'spark') {
-        const burst = Math.sin(timeSec * fx.speed + fx.phase);
-        const visible = burst > 0.15;
-        fx.mesh.visible = visible;
-        if (visible) {
-          fx.mesh.position.x = fx.baseX + Math.cos(timeSec * 22 + fx.phase) * 0.06;
-          fx.mesh.position.y = fx.baseY + Math.sin(timeSec * 25 + fx.phase) * 0.08;
-          fx.mesh.rotation.z = (fx.baseRotZ || 0) + burst * 0.45;
-          fx.mesh.scale.setScalar(0.7 + burst * 0.6);
         }
       } else if (fx.type === 'wingFlap') {
         fx.mesh.rotation.y = fx.baseRotY + Math.sin(timeSec * fx.speed + fx.phase) * fx.amp;
@@ -1031,15 +977,14 @@ document.addEventListener('DOMContentLoaded', () => {
         emissiveIntensity: 0.55,
         roughness: 0.4
       });
-      const puffs = [
+      [
         [0, 0.35, 0, 0.68],
         [-0.55, 0.3, 0.1, 0.48],
         [0.55, 0.3, 0.1, 0.48],
         [-0.35, 0.32, -0.38, 0.45],
         [0.35, 0.32, -0.38, 0.45],
         [0, 0.36, 0.45, 0.46]
-      ];
-      puffs.forEach(([px, py, pz, r]) => {
+      ].forEach(([px, py, pz, r]) => {
         const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 14), cloudMat);
         m.position.set(px, py, pz);
         group.add(m);
@@ -1187,7 +1132,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? new THREE.MeshStandardMaterial({ map: bottomTex, roughness: 0.6, side: isSkirt ? THREE.DoubleSide : THREE.FrontSide })
       : mat(bottomObj.color, { side: isSkirt ? THREE.DoubleSide : THREE.FrontSide });
 
-    const hairMat = mat(hairColorObj.color, { roughness: 0.5, side: THREE.DoubleSide });
+    const hairMat = mat(hairColorObj.color, { roughness: 0.65, metalness: 0.05, side: THREE.DoubleSide });
     const shoeMat = mat(shoesObj.color, shoesObj.legendary ? { roughness: 0.25, metalness: 0.45 } : {});
     const eyeMat = mat('#18181B', { roughness: 0.25 });
     const shineMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
@@ -1207,6 +1152,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const mesh = new THREE.Mesh(geo, m);
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
+      mesh.receiveShadow = true;
       group.add(mesh);
       return mesh;
     };
@@ -1222,6 +1168,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    // 상의 / 드레스 / 하의
     if (dressObj) {
       const dressMat = mat(dressObj.color, {
         roughness: dressObj.legendary ? 0.25 : 0.55,
@@ -1255,9 +1202,7 @@ document.addEventListener('DOMContentLoaded', () => {
       addOutfit200Effect(group, bottomObj, outEffects);
     }
 
-    const sleeveMat = dressObj
-      ? mat(dressObj.color, { roughness: 0.55 })
-      : topMat;
+    const sleeveMat = dressObj ? mat(dressObj.color, { roughness: 0.55 }) : topMat;
 
     [-1, 1].forEach((side) => {
       const arm = add(new THREE.CapsuleGeometry(0.11, 0.32, 6, 12), sleeveMat, side * 0.45, 1.02, 0);
@@ -1304,7 +1249,7 @@ document.addEventListener('DOMContentLoaded', () => {
       group.add(pendant);
     }
 
-    // 머리 & 얼굴
+    // 얼굴
     const headY = 1.95;
     add(new THREE.SphereGeometry(0.6, 32, 24), skinMat, 0, headY, 0);
 
@@ -1320,84 +1265,147 @@ document.addEventListener('DOMContentLoaded', () => {
     const smile = add(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), eyeMat, 0, headY - 0.14, 0.57);
     smile.rotation.z = Math.PI;
 
-    // 정돈된 헤어스타일 조형
-    const cap = add(new THREE.SphereGeometry(0.635, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.46), hairMat, 0, headY + 0.02, -0.02);
-    cap.rotation.x = -0.25;
+    // 헤어스타일 (일러스트 시안 반영 3D 조각 조형)
+    const cap = add(new THREE.SphereGeometry(0.635, 32, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat, 0, headY + 0.02, -0.01);
+    cap.rotation.x = -0.2;
 
     const backHalf = (thetaLen) => add(
       new THREE.SphereGeometry(0.645, 32, 16, Math.PI, Math.PI, 0, thetaLen), hairMat, 0, headY, -0.03
     );
 
-    const addSoftBangs = (count = 4, yOffset = 0.45, zOffset = 0.44) => {
+    const addSoftBangs = (count = 4, yOffset = 0.44, zOffset = 0.46) => {
       for (let i = 0; i < count; i++) {
         const t = count === 1 ? 0 : (i / (count - 1)) - 0.5;
-        const bx = t * 0.72;
-        const b = add(new THREE.CapsuleGeometry(0.095, 0.14, 6, 10), hairMat, bx, headY + yOffset, zOffset + Math.abs(t) * 0.08);
-        b.rotation.x = 0.32;
-        b.rotation.z = -t * 0.25;
+        const bx = t * 0.66;
+        const b = add(new THREE.SphereGeometry(1, 10, 8), hairMat, bx, headY + yOffset, zOffset + (1 - Math.abs(t)) * 0.04);
+        b.scale.set(0.12, 0.17, 0.13);
       }
     };
 
-    if (hairId === 'long-female') {
-      addSoftBangs(4, 0.44, 0.45);
-      backHalf(Math.PI * 0.56);
-      [-0.48, 0.48].forEach((sx) => {
-        const sideLock = add(new THREE.CapsuleGeometry(0.12, 0.62, 6, 12), hairMat, sx, headY - 0.22, 0.06);
-        sideLock.rotation.z = sx > 0 ? -0.08 : 0.08;
+    if (hairId === 'sport-male') {
+      backHalf(Math.PI * 0.45);
+      [
+        { x: -0.16, y: 0.44, z: 0.48, rx: 0.25, rz: -0.1, s: [0.12, 0.18, 0.18] },
+        { x: 0.14, y: 0.44, z: 0.48, rx: 0.25, rz: 0.1, s: [0.12, 0.18, 0.18] },
+        { x: -0.32, y: 0.40, z: 0.42, rx: 0.2, rz: -0.3, s: [0.1, 0.15, 0.15] },
+        { x: 0.32, y: 0.40, z: 0.42, rx: 0.2, rz: 0.3, s: [0.1, 0.15, 0.15] },
+        { x: 0.0, y: 0.58, z: 0.22, rx: 0.1, rz: 0.0, s: [0.26, 0.18, 0.32] },
+        { x: -0.18, y: 0.54, z: 0.1, rx: 0.1, rz: -0.15, s: [0.16, 0.16, 0.25] },
+        { x: 0.18, y: 0.54, z: 0.1, rx: 0.1, rz: 0.15, s: [0.16, 0.16, 0.25] }
+      ].forEach((p) => {
+        const strand = add(new THREE.SphereGeometry(1, 12, 10), hairMat, p.x, headY + p.y, p.z);
+        strand.scale.set(...p.s);
+        strand.rotation.set(p.rx, 0, p.rz);
       });
-      add(new THREE.CylinderGeometry(0.63, 0.54, 0.72, 28, 1, true, Math.PI * 0.58, Math.PI * 0.84), hairMat, 0, headY - 0.35, -0.04);
-    } else if (hairId === 'bob-female') {
-      addSoftBangs(4, 0.45, 0.45);
-      backHalf(Math.PI * 0.68);
-      [-0.5, 0.5].forEach((sx) => {
-        const cheek = add(new THREE.CapsuleGeometry(0.11, 0.28, 6, 10), hairMat, sx, headY - 0.04, 0.12);
-        cheek.rotation.z = sx > 0 ? -0.14 : 0.14;
+      [-0.56, 0.56].forEach((sx) => {
+        const side = add(new THREE.ConeGeometry(0.08, 0.32, 8), hairMat, sx, headY + 0.15, 0.15);
+        side.rotation.z = sx > 0 ? -0.15 : 0.15;
       });
-    } else if (hairId === 'twintail-female') {
-      addSoftBangs(3, 0.45, 0.45);
-      backHalf(Math.PI * 0.55);
-      [-0.62, 0.62].forEach((tx, idx) => {
-        const tie = add(new THREE.TorusGeometry(0.08, 0.025, 8, 16), mat('#F472B6'), tx * 0.86, headY + 0.22, -0.05);
-        tie.rotation.y = Math.PI / 2;
-        const tail = add(new THREE.CapsuleGeometry(0.12, 0.42, 6, 12), hairMat, tx, headY - 0.08, -0.08);
-        tail.rotation.z = idx === 0 ? 0.22 : -0.22;
-      });
-    } else if (hairId === 'ponytail-female') {
-      addSoftBangs(3, 0.45, 0.45);
-      backHalf(Math.PI * 0.48);
-      add(new THREE.SphereGeometry(0.11, 12, 10), mat('#FBBF24'), 0, headY + 0.34, -0.62);
-      const pony = add(new THREE.CapsuleGeometry(0.13, 0.46, 6, 12), hairMat, 0, headY + 0.14, -0.72);
-      pony.rotation.x = -0.5;
     } else if (hairId === 'dandy-male') {
-      addSoftBangs(4, 0.46, 0.44);
-      backHalf(Math.PI * 0.45);
-    } else if (hairId === 'parted-male') {
-      backHalf(Math.PI * 0.45);
-      [-0.22, 0.22].forEach((px, i) => {
-        const sweep = add(new THREE.CapsuleGeometry(0.11, 0.22, 6, 10), hairMat, px, headY + 0.48, 0.36);
-        sweep.rotation.x = 0.45;
-        sweep.rotation.z = i === 0 ? 0.35 : -0.35;
-      });
-    } else if (hairId === 'curly-male') {
       backHalf(Math.PI * 0.48);
       [
-        [-0.32, 0.5, 0.32],
-        [0.32, 0.5, 0.32],
-        [0, 0.58, 0.36],
-        [-0.46, 0.26, 0.14],
-        [0.46, 0.26, 0.14]
-      ].forEach(([cx, cy, cz]) => {
-        add(new THREE.SphereGeometry(0.16, 12, 10), hairMat, cx, headY + cy, cz);
+        { x: -0.22, y: 0.38, z: 0.52, rx: 0.3, rz: -0.12, s: [0.13, 0.22, 0.14] },
+        { x: -0.06, y: 0.40, z: 0.54, rx: 0.35, rz: -0.05, s: [0.12, 0.24, 0.13] },
+        { x: 0.10, y: 0.40, z: 0.54, rx: 0.35, rz: 0.05, s: [0.12, 0.24, 0.13] },
+        { x: 0.24, y: 0.38, z: 0.52, rx: 0.3, rz: 0.12, s: [0.13, 0.22, 0.14] },
+        { x: -0.38, y: 0.32, z: 0.44, rx: 0.25, rz: -0.25, s: [0.11, 0.20, 0.14] },
+        { x: 0.38, y: 0.32, z: 0.44, rx: 0.25, rz: 0.25, s: [0.11, 0.20, 0.14] },
+        { x: 0.0, y: 0.56, z: 0.15, rx: 0.05, rz: 0.0, s: [0.38, 0.18, 0.42] }
+      ].forEach((p) => {
+        const strand = add(new THREE.ConeGeometry(1, 1, 8), hairMat, p.x, headY + p.y, p.z);
+        strand.scale.set(...p.s);
+        strand.rotation.set(p.rx, 0, p.rz);
       });
+      [-0.58, 0.58].forEach((sx) => {
+        add(new THREE.CapsuleGeometry(0.09, 0.24, 6, 8), hairMat, sx, headY + 0.12, 0.18).rotation.z = sx > 0 ? -0.1 : 0.1;
+      });
+    } else if (hairId === 'parted-male') {
+      backHalf(Math.PI * 0.48);
+      [
+        { x: -0.16, y: 0.46, z: 0.48, rx: 0.2, rz: 0.35, s: [0.15, 0.22, 0.16] },
+        { x: -0.32, y: 0.42, z: 0.44, rx: 0.15, rz: 0.45, s: [0.14, 0.20, 0.15] },
+        { x: 0.18, y: 0.46, z: 0.48, rx: 0.2, rz: -0.35, s: [0.16, 0.23, 0.16] },
+        { x: 0.34, y: 0.42, z: 0.44, rx: 0.15, rz: -0.45, s: [0.14, 0.20, 0.15] },
+        { x: -0.01, y: 0.56, z: 0.35, rx: 0.25, rz: 0.0, s: [0.12, 0.14, 0.14] },
+        { x: -0.22, y: 0.56, z: 0.22, rx: 0.05, rz: 0.2, s: [0.24, 0.16, 0.28] },
+        { x: 0.24, y: 0.56, z: 0.22, rx: 0.05, rz: -0.2, s: [0.24, 0.16, 0.28] }
+      ].forEach((p) => {
+        const strand = add(new THREE.SphereGeometry(1, 12, 10), hairMat, p.x, headY + p.y, p.z);
+        strand.scale.set(...p.s);
+        strand.rotation.set(p.rx, 0, p.rz);
+      });
+      [-0.58, 0.58].forEach((sx) => {
+        add(new THREE.CapsuleGeometry(0.08, 0.22, 6, 8), hairMat, sx, headY + 0.12, 0.15).rotation.z = sx > 0 ? -0.12 : 0.12;
+      });
+    } else if (hairId === 'curly-male') {
+      backHalf(Math.PI * 0.5);
+      [
+        [-0.24, 0.46, 0.44, 0.16], [0.24, 0.46, 0.44, 0.16],
+        [-0.05, 0.50, 0.46, 0.17], [0.12, 0.51, 0.46, 0.16],
+        [-0.38, 0.40, 0.36, 0.15], [0.38, 0.40, 0.36, 0.15],
+        [-0.15, 0.60, 0.28, 0.18], [0.15, 0.60, 0.28, 0.18],
+        [0.0, 0.63, 0.14, 0.19],
+        [-0.42, 0.50, 0.10, 0.16], [0.42, 0.50, 0.10, 0.16],
+        [-0.28, 0.58, -0.15, 0.17], [0.28, 0.58, -0.15, 0.17]
+      ].forEach(([cx, cy, cz, r]) => {
+        add(new THREE.SphereGeometry(r, 12, 10), hairMat, cx, headY + cy, cz);
+      });
+    } else if (hairId === 'long-female') {
+      addSoftBangs(4, 0.43, 0.48);
+      backHalf(Math.PI * 0.56);
+      [-0.52, 0.52].forEach((sx) => {
+        const strand = add(new THREE.CapsuleGeometry(0.12, 0.72, 8, 12), hairMat, sx, headY - 0.26, 0.12);
+        strand.rotation.z = sx > 0 ? -0.06 : 0.06;
+      });
+      add(new THREE.CylinderGeometry(0.63, 0.52, 1.05, 24, 1, true, Math.PI * 0.52, Math.PI * 0.96), hairMat, 0, headY - 0.42, -0.04);
+    } else if (hairId === 'bob-female') {
+      addSoftBangs(4, 0.43, 0.49);
+      backHalf(Math.PI * 0.64);
+      [-0.54, 0.54].forEach((sx) => {
+        const bSide = add(new THREE.CapsuleGeometry(0.13, 0.38, 8, 10), hairMat, sx, headY - 0.08, 0.15);
+        bSide.rotation.z = sx > 0 ? -0.15 : 0.15;
+      });
+      add(new THREE.CylinderGeometry(0.63, 0.58, 0.58, 24, 1, true, Math.PI * 0.54, Math.PI * 0.92), hairMat, 0, headY - 0.22, -0.04);
+    } else if (hairId === 'twintail-female') {
+      addSoftBangs(3, 0.44, 0.48);
+      backHalf(Math.PI * 0.55);
+      [-0.64, 0.64].forEach((tx, idx) => {
+        const sideSign = idx === 0 ? -1 : 1;
+        const ribbonGroup = new THREE.Group();
+        ribbonGroup.position.set(tx * 0.92, headY + 0.26, 0.08);
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), mat('#F472B6'));
+        const wingL = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 6), mat('#F472B6'));
+        wingL.rotation.z = Math.PI / 2;
+        wingL.position.x = -0.06;
+        const wingR = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 6), mat('#F472B6'));
+        wingR.rotation.z = -Math.PI / 2;
+        wingR.position.x = 0.06;
+        ribbonGroup.add(center, wingL, wingR);
+        group.add(ribbonGroup);
+
+        const tailUpper = add(new THREE.CapsuleGeometry(0.12, 0.26, 6, 10), hairMat, tx * 1.05, headY + 0.02, 0.0);
+        tailUpper.rotation.z = sideSign * 0.22;
+        const tailLower = add(new THREE.CapsuleGeometry(0.10, 0.26, 6, 10), hairMat, tx * 1.15, headY - 0.20, 0.06);
+        tailLower.rotation.z = sideSign * 0.12;
+      });
+    } else if (hairId === 'ponytail-female') {
+      addSoftBangs(3, 0.44, 0.48);
+      backHalf(Math.PI * 0.5);
+      const scrunchie = add(new THREE.TorusGeometry(0.11, 0.045, 10, 20), mat('#FBBF24'), 0, headY + 0.58, -0.42);
+      scrunchie.rotation.x = 0.45;
+      const ponyMain = add(new THREE.CapsuleGeometry(0.15, 0.48, 8, 12), hairMat, 0, headY + 0.28, -0.62);
+      ponyMain.rotation.x = -0.55;
+      const ponyTip = add(new THREE.CapsuleGeometry(0.11, 0.32, 6, 10), hairMat, 0, headY - 0.04, -0.74);
+      ponyTip.rotation.x = -0.35;
     } else if (hairId === 'hair-prince') {
-      addSoftBangs(3, 0.46, 0.44);
+      addSoftBangs(3, 0.46, 0.46);
       backHalf(Math.PI * 0.58);
       [-0.48, 0.48].forEach((sx) => {
         const wave = add(new THREE.CapsuleGeometry(0.11, 0.34, 6, 10), hairMat, sx, headY - 0.08, 0.08);
         wave.rotation.z = sx > 0 ? -0.1 : 0.1;
       });
     } else if (hairId === 'hair-princess') {
-      addSoftBangs(3, 0.45, 0.45);
+      addSoftBangs(3, 0.45, 0.46);
       backHalf(Math.PI * 0.56);
       [-0.54, 0.54].forEach((rx) => {
         add(new THREE.SphereGeometry(0.14, 12, 10), hairMat, rx, headY + 0.16, -0.04);
@@ -1405,9 +1413,9 @@ document.addEventListener('DOMContentLoaded', () => {
         bow.position.set(rx, headY + 0.28, 0.02);
       });
     } else if (hairId === 'hair-halo') {
-      addSoftBangs(4, 0.45, 0.45);
+      addSoftBangs(4, 0.45, 0.46);
       backHalf(Math.PI * 0.6);
-      add(new THREE.CylinderGeometry(0.64, 0.56, 0.68, 28, 1, true, Math.PI * 0.58, Math.PI * 0.84), hairMat, 0, headY - 0.34, -0.03);
+      add(new THREE.CylinderGeometry(0.63, 0.56, 0.68, 28, 1, true, Math.PI * 0.58, Math.PI * 0.84), hairMat, 0, headY - 0.34, -0.03);
       const halo = new THREE.Mesh(
         new THREE.TorusGeometry(0.42, 0.032, 12, 28),
         mat('#FDE047', { emissive: '#FACC15', emissiveIntensity: 0.9 })
@@ -1415,9 +1423,6 @@ document.addEventListener('DOMContentLoaded', () => {
       halo.rotation.x = Math.PI / 2;
       halo.position.set(0, headY + 0.86, 0);
       group.add(halo);
-    } else {
-      addSoftBangs(2, 0.46, 0.43);
-      backHalf(Math.PI * 0.42);
     }
 
     // 머리 악세사리
@@ -1867,29 +1872,6 @@ document.addEventListener('DOMContentLoaded', () => {
             amp: 0.14,
             phase: sideIdx * 0.3
           });
-
-          for (let i = 0; i < 4; i++) {
-            const spark = new THREE.Mesh(
-              new THREE.BoxGeometry(0.05, 0.24, 0.05),
-              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#FEF08A' : '#38BDF8' })
-            );
-            const bx = side * (0.38 + i * 0.16);
-            const by = 0.94 + (i % 3) * 0.16;
-            const rotZ = side * (0.4 + i * 0.25);
-            spark.position.set(bx, by, -0.43);
-            spark.rotation.z = rotZ;
-            group.add(spark);
-
-            outEffects.push({
-              type: 'spark',
-              mesh: spark,
-              baseX: bx,
-              baseY: by,
-              baseRotZ: rotZ,
-              speed: 14 + i * 3,
-              phase: sideIdx * 2.2 + i * 1.4
-            });
-          }
         }
       });
     }
@@ -1913,7 +1895,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#F1F5F9');
 
-      // 더 넓어진 교회실 시야
       const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 140);
       camera.position.set(0, 8.6, 17.5);
       camera.lookAt(0, 1.3, 1.5);
@@ -2045,41 +2026,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function rebuildAllRoomEffects(onlineStudents, loggedStudent) {
-    room3D.effects = [];
-    onlineStudents.forEach((stu) => {
-      const entry = room3D.studentEntries.get(stu.id);
-      if (!entry) return;
-      const isMine = Boolean(loggedStudent && loggedStudent.id === stu.id);
-      const pos = entry.group.position.clone();
-      const rotY = entry.group.rotation.y;
-
-      room3D.scene.remove(entry.group);
-      disposeGroup(entry.group);
-
-      const fresh = buildRoblox3DCharacter(stu.avatar, room3D.effects);
-      if (!fresh) return;
-
-      const sprite = makeNameSprite(stu.name, isMine);
-      if (sprite) fresh.add(sprite);
-
-      if (isMine && window.THREE) {
-        const ring = new window.THREE.Mesh(
-          new window.THREE.RingGeometry(0.62, 0.8, 40),
-          new window.THREE.MeshBasicMaterial({ color: '#141416', side: window.THREE.DoubleSide })
-        );
-        ring.rotation.x = -Math.PI / 2;
-        ring.position.y = 0.03;
-        fresh.add(ring);
-      }
-
-      fresh.position.copy(pos);
-      fresh.rotation.y = rotY;
-      room3D.scene.add(fresh);
-      entry.group = fresh;
-    });
-  }
-
   function renderClassroom() {
     initRoom3D();
     renderChat();
@@ -2118,16 +2064,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const THREE = window.THREE;
 
     const activeIds = new Set(onlineStudents.map((s) => s.id));
-    let structureChanged = false;
-
     for (const [id, entry] of room3D.studentEntries.entries()) {
       if (!activeIds.has(id)) {
         room3D.scene.remove(entry.group);
         disposeGroup(entry.group);
         room3D.studentEntries.delete(id);
-        structureChanged = true;
       }
     }
+
+    const nextEffects = [];
 
     onlineStudents.forEach((stu) => {
       const isMine = Boolean(loggedStudent && loggedStudent.id === stu.id);
@@ -2139,8 +2084,10 @@ document.addEventListener('DOMContentLoaded', () => {
           room3D.scene.remove(entry.group);
           disposeGroup(entry.group);
         }
-        const charGroup = buildRoblox3DCharacter(stu.avatar, null);
+        const entryEffects = [];
+        const charGroup = buildRoblox3DCharacter(stu.avatar, entryEffects);
         if (!charGroup) return;
+        charGroup.userData.effects = entryEffects;
 
         const sprite = makeNameSprite(stu.name, isMine);
         if (sprite) charGroup.add(sprite);
@@ -2170,28 +2117,21 @@ document.addEventListener('DOMContentLoaded', () => {
           signature: nextSig
         };
         room3D.studentEntries.set(stu.id, entry);
-        structureChanged = true;
-      } else if (!isMine) {
-        // 다른 학생의 위치·회전만 부드럽게 갱신 (내 아바타는 로컬 입력 우선)
-        entry.targetX = stu.x ?? entry.targetX;
-        entry.targetZ = stu.z ?? entry.targetZ;
-        entry.targetRot = stu.rot ?? entry.targetRot;
+        nextEffects.push(...entryEffects);
+      } else {
+        if (!isMine) {
+          entry.targetX = stu.x ?? entry.targetX;
+          entry.targetZ = stu.z ?? entry.targetZ;
+          entry.targetRot = stu.rot ?? entry.targetRot;
+        }
+        if (entry.group.userData?.effects) {
+          nextEffects.push(...entry.group.userData.effects);
+        }
       }
     });
 
-    if (structureChanged) {
-      rebuildAllRoomEffects(onlineStudents, loggedStudent);
-    }
+    room3D.effects = nextEffects;
   }
-
-  setInterval(() => {
-    const onlineIds = new Set(getOnlineStudents().map((s) => s.id));
-    knownOnlineIds = onlineIds;
-    syncClassNameUI();
-    if (mainApp && !mainApp.classList.contains('hidden') && classroomView && !classroomView.classList.contains('hidden')) {
-      renderClassroom();
-    }
-  }, 10000);
 
   const DIR_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const DIR_ROT = { up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 };
@@ -2798,14 +2738,36 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      const newStudent = createDefaultStudent(
-        `stu-${Date.now()}`,
+      const isFemale = selectedGender === 'female';
+      const spawn = getSeatSpawn(students.length);
+      const newStudent = normalizeStudent({
+        id: `stu-${Date.now()}`,
         name,
-        0,
-        students.length,
-        selectedGender
-      );
-      newStudent.pin = pin;
+        gender: isFemale ? 'female' : 'male',
+        coins: 0,
+        pin,
+        x: spawn.x,
+        z: spawn.z,
+        rot: 0,
+        online: false,
+        lastSeen: 0,
+        ownedClothes: [...BASE_OWNED_IDS],
+        avatar: {
+          skin: isFemale ? 'white' : 'cream',
+          hair: isFemale ? 'long-female' : 'sport-male',
+          hairColor: 'black',
+          top: isFemale ? 'top-rose' : 'top-basic',
+          bottom: 'bottom-basic',
+          dress: '',
+          shoes: 'shoes-basic',
+          neck: '',
+          wrist: '',
+          hand: '',
+          hat: '',
+          back: '',
+          mount: ''
+        }
+      }, students.length);
 
       if (newStudentName) newStudentName.value = '';
       if (newStudentPin) newStudentPin.value = '';
@@ -2813,8 +2775,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (maleRadio) maleRadio.checked = true;
 
       await saveStudentDoc(newStudent);
-      const genderText = selectedGender === 'female' ? '여자' : '남자';
-      alert(`${name} (${genderText}) 학생 계정과 기본 3D 아바타가 생성되었습니다.`);
+      alert(`${name} (${isFemale ? '여자' : '남자'}) 학생 계정이 생성되었습니다.`);
     });
   }
 
@@ -2891,16 +2852,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
       onSnapshot(classroomDocRef, (docSnap) => {
         if (!docSnap.exists()) return;
-        isApplyingRemote = true;
         const data = docSnap.data();
         className = data.className || className;
         teacherPin = data.teacherPin || teacherPin;
         syncClassNameUI();
-        isApplyingRemote = false;
       });
 
       onSnapshot(studentsColRef, (snap) => {
-        isApplyingRemote = true;
         const list = [];
         snap.forEach((d, idx) => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
@@ -2938,7 +2896,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           refreshActiveView();
         }
-        isApplyingRemote = false;
       });
 
       const msgQuery = query(messagesColRef, orderBy('createdAt', 'desc'), limit(60));
@@ -2957,6 +2914,5 @@ document.addEventListener('DOMContentLoaded', () => {
 
   syncClassNameUI();
   populateStudentLoginSelect();
-  renderChat();
   startSync();
 });
