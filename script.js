@@ -86,15 +86,13 @@ const HAIR_COLOR_OPTIONS = [
 ];
 
 const HAIR_OPTIONS = [
-  { id: 'sport-male', label: '소프트 투블럭 (남)', gender: 'male' },
-  { id: 'dandy-male', label: '댄디컷 (남)', gender: 'male' },
-  { id: 'parted-male', label: '가르마 펌 (남)', gender: 'male' },
-  { id: 'curly-male', label: '볼륨 펌 (남)', gender: 'male' },
-  { id: 'long-female', label: '긴 생머리 (여)', gender: 'female' },
-  { id: 'bob-female', label: '단발머리 (여)', gender: 'female' },
-  { id: 'twintail-female', label: '양갈래 머리 (여)', gender: 'female' },
-  { id: 'ponytail-female', label: '포니테일 (여)', gender: 'female' }
+  { id: 'short-male', label: '짧은 남자머리', gender: 'male' },
+  { id: 'mid-male', label: '중간 남자머리', gender: 'male' },
+  { id: 'long-female', label: '여자 긴머리', gender: 'female' },
+  { id: 'short-female', label: '여자 단발머리', gender: 'female' }
 ];
+
+const VALID_HAIR_IDS = new Set(HAIR_OPTIONS.map((h) => h.id));
 
 const CLOTHES_CATALOG = [
   // 상의
@@ -121,11 +119,6 @@ const CLOTHES_CATALOG = [
   { id: 'dress-pure', category: 'dress', slot: 'dress', name: '순백 예배 드레스', color: '#FFFFFF', price: 12, icon: '🤍' },
   { id: 'dress-sky', category: 'dress', slot: 'dress', name: '하늘빛 찬양 드레스', color: '#7DD3FC', price: 18, icon: '🩵' },
   { id: 'dress-royal-200', category: 'dress', slot: 'dress', name: '영광의 황금 드레스', color: '#FDE047', price: 200, icon: '👑', legendary: true, auraEffect: 'royalAura' },
-
-  // 유료 헤어스타일
-  { id: 'hair-prince', category: 'hair', slot: 'hair', name: '로열 웨이브 헤어', color: '#FBBF24', price: 15, icon: '🤴' },
-  { id: 'hair-princess', category: 'hair', slot: 'hair', name: '리본 포니 헤어', color: '#F472B6', price: 15, icon: '🎀' },
-  { id: 'hair-halo', category: 'hair', slot: 'hair', name: '천사 링 헤어', color: '#FEF08A', price: 25, icon: '😇', legendary: true },
 
   // 신발 / 목걸이 / 팔찌·시계
   { id: 'shoes-basic', category: 'fashion', slot: 'shoes', name: '기본 운동화', color: '#FFFFFF', price: 0, icon: '👟' },
@@ -189,7 +182,6 @@ const SLOT_LABELS = {
   shoes: '신발',
   neck: '목걸이',
   wrist: '팔찌/시계',
-  hair: '헤어',
   hand: '손 / 성물',
   hat: '머리 악세사리',
   back: '날개 / 망토',
@@ -202,7 +194,6 @@ const ITEM_CATEGORIES = [
   { id: 'top', label: '상의' },
   { id: 'bottom', label: '하의' },
   { id: 'fashion', label: '신발·목걸이·시계' },
-  { id: 'hair', label: '유료 헤어' },
   { id: 'accessory', label: '성물 & 악세사리' },
   { id: 'mount', label: '탈것' }
 ];
@@ -218,8 +209,11 @@ function getSeatSpawn(index) {
 
 function normalizeStudent(raw, idx = 0) {
   const spawn = getSeatSpawn(idx);
-  const hairId = raw.avatar?.hair || 'sport-male';
-  const inferredGender = raw.gender || (hairId.includes('female') ? 'female' : 'male');
+  const rawHair = raw.avatar?.hair || '';
+  const inferredGender = raw.gender || (rawHair.includes('female') ? 'female' : 'male');
+  const hairId = VALID_HAIR_IDS.has(rawHair)
+    ? rawHair
+    : (inferredGender === 'female' ? 'long-female' : 'short-male');
   const baseOwned = Array.isArray(raw.ownedClothes) && raw.ownedClothes.length > 0
     ? raw.ownedClothes
     : [...BASE_OWNED_IDS];
@@ -1112,7 +1106,7 @@ document.addEventListener('DOMContentLoaded', () => {
       || CLOTHES_CATALOG.find((c) => c.id === 'shoes-basic');
     const neckId = avatarData?.neck || '';
     const wristId = avatarData?.wrist || '';
-    const hairId = avatarData?.hair || 'sport-male';
+    const hairId = avatarData?.hair || 'short-male';
     const handId = avatarData?.hand || '';
     const hatId = avatarData?.hat || '';
     const backId = avatarData?.back || '';
@@ -1132,7 +1126,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ? new THREE.MeshStandardMaterial({ map: bottomTex, roughness: 0.6, side: isSkirt ? THREE.DoubleSide : THREE.FrontSide })
       : mat(bottomObj.color, { side: isSkirt ? THREE.DoubleSide : THREE.FrontSide });
 
-    const hairMat = mat(hairColorObj.color, { roughness: 0.65, metalness: 0.05, side: THREE.DoubleSide });
+    const hairMat = mat(hairColorObj.color, { roughness: 0.5, side: THREE.DoubleSide });
     const shoeMat = mat(shoesObj.color, shoesObj.legendary ? { roughness: 0.25, metalness: 0.45 } : {});
     const eyeMat = mat('#18181B', { roughness: 0.25 });
     const shineMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
@@ -1152,7 +1146,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const mesh = new THREE.Mesh(geo, m);
       mesh.position.set(x, y, z);
       mesh.castShadow = true;
-      mesh.receiveShadow = true;
       group.add(mesh);
       return mesh;
     };
@@ -1265,178 +1258,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const smile = add(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), eyeMat, 0, headY - 0.14, 0.57);
     smile.rotation.z = Math.PI;
 
-    // 헤어스타일 (머리 구체 반지름 0.6 기준 정밀 조형)
-    const cap = add(
-      new THREE.SphereGeometry(0.635, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.52),
-      hairMat,
-      0,
-      headY + 0.03,
-      -0.01
+    // 기본 헤어스타일 4종
+    const cap = add(new THREE.SphereGeometry(0.64, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat, 0, headY, 0);
+    cap.rotation.x = -0.35;
+
+    const backHalf = (thetaLen) => add(
+      new THREE.SphereGeometry(0.65, 32, 16, Math.PI, Math.PI, 0, thetaLen), hairMat, 0, headY, -0.02
     );
-    cap.rotation.x = -0.18;
 
-    const addBackVolume = (radius, scaleY, scaleZ, yOff, zOff = -0.05) => {
-      const m = add(
-        new THREE.SphereGeometry(radius, 24, 18, Math.PI * 0.55, Math.PI * 0.9, 0.15, Math.PI * 0.78),
-        hairMat,
-        0,
-        headY + yOff,
-        zOff
-      );
-      m.scale.set(1, scaleY, scaleZ);
-      return m;
-    };
-
-    const addFrontStrand = (x, y, z, rx, ry, rz, sx, sy, sz) => {
-      const strand = add(new THREE.CapsuleGeometry(0.5, 0.6, 6, 10), hairMat, x, headY + y, z);
-      strand.rotation.set(rx, ry, rz);
-      strand.scale.set(sx, sy, sz);
-      return strand;
-    };
-
-    if (hairId === 'sport-male') {
-      addBackVolume(0.62, 0.85, 0.95, -0.04, -0.04);
-      addFrontStrand(-0.24, 0.36, 0.54, 0.25, 0, 0.18, 0.14, 0.24, 0.14);
-      addFrontStrand(-0.08, 0.38, 0.56, 0.22, 0, 0.05, 0.13, 0.20, 0.14);
-      addFrontStrand(0.10, 0.38, 0.56, 0.22, 0, -0.05, 0.13, 0.21, 0.14);
-      addFrontStrand(0.26, 0.36, 0.53, 0.25, 0, -0.18, 0.14, 0.23, 0.14);
-
-      const topRidge = add(new THREE.CapsuleGeometry(0.5, 0.5, 6, 10), hairMat, 0.04, headY + 0.58, 0.14);
-      topRidge.rotation.x = 1.1;
-      topRidge.scale.set(0.38, 0.65, 0.22);
-
-      [-0.59, 0.59].forEach((sx) => {
-        const side = add(new THREE.BoxGeometry(0.07, 0.22, 0.24), hairMat, sx, headY + 0.10, 0.05);
-        side.rotation.z = sx > 0 ? -0.1 : 0.1;
-      });
-    } else if (hairId === 'dandy-male') {
-      addBackVolume(0.63, 0.92, 0.98, -0.06, -0.05);
-      [
-        [-0.34, 0.33, 0.48, 0.22, 0.22, 0.14, 0.26, 0.14],
-        [-0.17, 0.31, 0.55, 0.24, 0.08, 0.15, 0.30, 0.15],
-        [0.0, 0.33, 0.57, 0.22, 0.0, 0.15, 0.27, 0.15],
-        [0.17, 0.31, 0.55, 0.24, -0.08, 0.15, 0.30, 0.15],
-        [0.34, 0.33, 0.48, 0.22, -0.22, 0.14, 0.26, 0.14]
-      ].forEach(([x, y, z, rx, rz, sx, sy, sz]) => {
-        addFrontStrand(x, y, z, rx, 0, rz, sx, sy, sz);
-      });
-      const crown = add(new THREE.SphereGeometry(0.46, 18, 14), hairMat, 0, headY + 0.42, 0.06);
-      crown.scale.set(1.15, 0.55, 1.15);
-    } else if (hairId === 'parted-male') {
-      addBackVolume(0.63, 0.92, 0.98, -0.06, -0.05);
-      addFrontStrand(-0.18, 0.36, 0.54, 0.2, 0, -0.42, 0.16, 0.24, 0.15);
-      addFrontStrand(-0.36, 0.30, 0.46, 0.18, 0, -0.52, 0.15, 0.26, 0.15);
-      addFrontStrand(0.18, 0.36, 0.54, 0.2, 0, 0.42, 0.17, 0.25, 0.15);
-      addFrontStrand(0.36, 0.30, 0.46, 0.18, 0, 0.52, 0.15, 0.26, 0.15);
-
-      [-0.24, 0.24].forEach((px, i) => {
-        const puff = add(new THREE.SphereGeometry(0.24, 14, 12), hairMat, px, headY + 0.52, 0.20);
-        puff.scale.set(1.15, 0.72, 1.15);
-        puff.rotation.z = i === 0 ? 0.15 : -0.15;
-      });
-    } else if (hairId === 'curly-male') {
-      addBackVolume(0.64, 0.96, 1.02, -0.06, -0.05);
-      [
-        [-0.36, 0.36, 0.46, 0.17],
-        [-0.18, 0.36, 0.54, 0.18],
-        [0.0, 0.37, 0.56, 0.18],
-        [0.18, 0.36, 0.54, 0.18],
-        [0.36, 0.36, 0.46, 0.17],
-        [-0.48, 0.22, 0.24, 0.16],
-        [0.48, 0.22, 0.24, 0.16],
-        [-0.26, 0.54, 0.28, 0.19],
-        [0.0, 0.58, 0.22, 0.20],
-        [0.26, 0.54, 0.28, 0.19],
-        [-0.34, 0.52, -0.12, 0.18],
-        [0.34, 0.52, -0.12, 0.18],
-        [0.0, 0.54, -0.32, 0.18]
-      ].forEach(([x, y, z, r]) => {
-        add(new THREE.SphereGeometry(r, 12, 10), hairMat, x, headY + y, z);
-      });
-    } else if (hairId === 'long-female') {
-      addBackVolume(0.64, 1.35, 1.02, -0.36, -0.05);
-      [-0.32, -0.16, 0.0, 0.16, 0.32].forEach((bx, i) => {
-        addFrontStrand(bx, 0.34, 0.55, 0.22, 0, (i - 2) * -0.04, 0.13, 0.22, 0.13);
-      });
-      [-0.55, 0.55].forEach((sx) => {
-        const sideLong = add(new THREE.CapsuleGeometry(0.11, 0.76, 8, 12), hairMat, sx, headY - 0.30, 0.12);
-        sideLong.rotation.z = sx > 0 ? -0.05 : 0.05;
-      });
-    } else if (hairId === 'bob-female') {
-      addBackVolume(0.64, 0.96, 1.0, -0.14, -0.05);
-      [-0.32, -0.16, 0.0, 0.16, 0.32].forEach((bx, i) => {
-        addFrontStrand(bx, 0.34, 0.55, 0.22, 0, (i - 2) * -0.04, 0.13, 0.22, 0.13);
-      });
-      [-0.56, 0.56].forEach((sx) => {
-        const bobSide = add(new THREE.CapsuleGeometry(0.12, 0.38, 8, 12), hairMat, sx, headY - 0.10, 0.14);
-        bobSide.rotation.z = sx > 0 ? 0.14 : -0.14;
-      });
-    } else if (hairId === 'twintail-female') {
-      addBackVolume(0.62, 0.88, 0.96, -0.08, -0.05);
-      [-0.26, -0.08, 0.08, 0.26].forEach((bx, i) => {
-        addFrontStrand(bx, 0.35, 0.55, 0.22, 0, (i - 1.5) * -0.05, 0.13, 0.21, 0.13);
-      });
-      [-1, 1].forEach((s) => {
-        const bow = new THREE.Group();
-        bow.position.set(s * 0.58, headY + 0.24, 0.14);
-        const knot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), mat('#F472B6'));
-        const loopL = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 8), mat('#F472B6'));
-        loopL.rotation.z = Math.PI / 2;
-        loopL.position.x = -0.09;
-        const loopR = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.16, 8), mat('#F472B6'));
-        loopR.rotation.z = -Math.PI / 2;
-        loopR.position.x = 0.09;
-        bow.add(knot, loopL, loopR);
-        group.add(bow);
-
-        const upperTail = add(new THREE.CapsuleGeometry(0.11, 0.34, 8, 12), hairMat, s * 0.72, headY + 0.02, 0.06);
-        upperTail.rotation.z = s * 0.28;
-        const lowerTail = add(new THREE.CapsuleGeometry(0.095, 0.32, 8, 12), hairMat, s * 0.80, headY - 0.26, 0.10);
-        lowerTail.rotation.z = -s * 0.08;
-      });
-    } else if (hairId === 'ponytail-female') {
-      addBackVolume(0.62, 0.88, 0.96, -0.08, -0.05);
-      [-0.26, -0.08, 0.08, 0.26].forEach((bx, i) => {
-        addFrontStrand(bx, 0.35, 0.55, 0.22, 0, (i - 1.5) * -0.05, 0.13, 0.21, 0.13);
-      });
-      const scrunchie = add(new THREE.TorusGeometry(0.12, 0.045, 10, 20), mat('#FBBF24'), 0, headY + 0.50, -0.46);
-      scrunchie.rotation.x = 0.55;
-      const tailTop = add(new THREE.CapsuleGeometry(0.14, 0.46, 8, 12), hairMat, 0, headY + 0.26, -0.68);
-      tailTop.rotation.x = -0.52;
-      const tailBot = add(new THREE.CapsuleGeometry(0.11, 0.36, 8, 12), hairMat, 0, headY - 0.10, -0.80);
-      tailBot.rotation.x = -0.22;
-    } else if (hairId === 'hair-prince') {
-      addBackVolume(0.63, 1.0, 0.98, -0.10, -0.05);
-      [-0.24, -0.04, 0.16, 0.32].forEach((bx, i) => {
-        addFrontStrand(bx, 0.35, 0.55, 0.2, 0, (i - 1.5) * -0.08, 0.13, 0.22, 0.14);
-      });
-      [-0.56, 0.56].forEach((sx) => {
-        const wave = add(new THREE.CapsuleGeometry(0.11, 0.42, 8, 12), hairMat, sx, headY - 0.10, 0.08);
-        wave.rotation.z = sx > 0 ? -0.1 : 0.1;
-      });
-    } else if (hairId === 'hair-princess') {
-      addBackVolume(0.63, 1.02, 0.98, -0.12, -0.05);
-      [-0.22, 0.0, 0.22].forEach((bx, i) => {
-        addFrontStrand(bx, 0.35, 0.55, 0.22, 0, (i - 1) * -0.05, 0.13, 0.21, 0.14);
-      });
-      [-0.58, 0.58].forEach((rx) => {
-        const s = rx > 0 ? 1 : -1;
-        add(new THREE.SphereGeometry(0.14, 12, 10), hairMat, rx, headY + 0.14, -0.04);
-        const bow = add(new THREE.BoxGeometry(0.16, 0.1, 0.07), mat('#F472B6'));
-        bow.position.set(rx + s * 0.04, headY + 0.26, 0.04);
-      });
-    } else if (hairId === 'hair-halo') {
-      addBackVolume(0.64, 1.25, 1.0, -0.28, -0.05);
-      [-0.26, -0.08, 0.10, 0.28].forEach((bx, i) => {
-        addFrontStrand(bx, 0.35, 0.55, 0.22, 0, (i - 1.5) * -0.04, 0.13, 0.21, 0.14);
-      });
-      const halo = new THREE.Mesh(
-        new THREE.TorusGeometry(0.42, 0.032, 12, 28),
-        mat('#FDE047', { emissive: '#FACC15', emissiveIntensity: 0.9 })
-      );
-      halo.rotation.x = Math.PI / 2;
-      halo.position.set(0, headY + 0.86, 0);
-      group.add(halo);
+    if (hairId === 'long-female') {
+      backHalf(Math.PI * 0.55);
+      add(new THREE.CylinderGeometry(0.65, 0.56, 0.75, 32, 1, true, Math.PI / 2, Math.PI), hairMat, 0, headY - 0.36, -0.02);
+    } else if (hairId === 'short-female') {
+      backHalf(Math.PI * 0.72);
+    } else if (hairId === 'mid-male') {
+      const tuft = add(new THREE.SphereGeometry(0.2, 16, 12), hairMat, 0.12, headY + 0.55, 0.32);
+      tuft.scale.set(1.4, 0.7, 1);
+    } else {
+      add(new THREE.ConeGeometry(0.09, 0.22, 12), hairMat, 0, headY + 0.72, 0);
     }
 
     // 머리 악세사리
@@ -2578,7 +2417,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (catId === 'top') return slot === 'top';
     if (catId === 'bottom') return slot === 'bottom';
     if (catId === 'fashion') return ['shoes', 'neck', 'wrist'].includes(slot);
-    if (catId === 'hair') return slot === 'hair';
     if (catId === 'mount') return slot === 'mount';
     if (catId === 'accessory') return ['hat', 'hand', 'back'].includes(slot);
     return false;
@@ -2768,7 +2606,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ownedClothes: [...BASE_OWNED_IDS],
         avatar: {
           skin: isFemale ? 'white' : 'cream',
-          hair: isFemale ? 'long-female' : 'sport-male',
+          hair: isFemale ? 'long-female' : 'short-male',
           hairColor: 'black',
           top: isFemale ? 'top-rose' : 'top-basic',
           bottom: 'bottom-basic',
