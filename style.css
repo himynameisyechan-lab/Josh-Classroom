@@ -1254,3 +1254,27 @@ body {
     height: 360px;
   }
 }
+/* 교사 패널 코인 직접 입력 */
+.coin-direct-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.coin-direct-input {
+  width: 78px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-bright);
+  border-radius: 8px;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.coin-direct-input:focus {
+  outline: none;
+  border-color: #fbbf24;
+}
