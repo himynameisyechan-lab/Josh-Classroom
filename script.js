@@ -18,8 +18,11 @@ import {
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import {
-  initializeAuth, inMemoryPersistence, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, signOut
+  initializeAuth,
+  inMemoryPersistence,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const firebaseConfig = {
@@ -39,7 +42,6 @@ const HEARTBEAT_INTERVAL_MS = 120000;
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = initializeAuth(app, { persistence: inMemoryPersistence });
-// 교사가 로그아웃되지 않고 학생 계정을 만들기 위한 보조 인스턴스
 const signupAuth = initializeAuth(initializeApp(firebaseConfig, 'signup'), { persistence: inMemoryPersistence });
 const toEmail = (id) => `${id.trim().toLowerCase()}@church.example`;
 const classroomDocRef = doc(db, 'classrooms', 'main');
@@ -81,7 +83,6 @@ function filterBadWords(rawText) {
   return clean;
 }
 
-// 브라우저 자체에도 유저별 로그아웃 시간 저장 (이중 안전장치)
 function getLocalClearedAt(userKey) {
   try {
     return Number(localStorage.getItem(`chat_cleared_${userKey}`) || 0);
@@ -283,6 +284,7 @@ let teacherChatClearedAt = getLocalClearedAt('teacher');
 let students = [];
 let messages = [];
 let currentSession = null;
+let currentStudioMode = 'wardrobe'; // 'wardrobe' | 'shop'
 let currentWardrobeCategory = 'all';
 let currentShopCategory = 'all';
 let previewItem = null;
@@ -316,7 +318,6 @@ async function saveRoomConfig() {
   }
 }
 
-// 학생 본인의 꾸미기만 저장 (코인·아이템은 여기서 쓰지 않음)
 async function saveStudentDoc(stu) {
   if (!stu?.id) return;
   try {
@@ -379,16 +380,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const mainApp = document.getElementById('mainApp');
   const loginClassTitle = document.getElementById('loginClassTitle');
   const loginCapacityNotice = document.getElementById('loginCapacityNotice');
+
+  const selectStudentRoleBtn = document.getElementById('selectStudentRoleBtn');
+  const selectTeacherRoleBtn = document.getElementById('selectTeacherRoleBtn');
   const teacherLoginForm = document.getElementById('teacherLoginForm');
   const teacherPinInput = document.getElementById('teacherPinInput');
   const studentLoginForm = document.getElementById('studentLoginForm');
-  const loginStudentSelect = document.getElementById('loginStudentSelect');
   const studentPinInput = document.getElementById('studentPinInput');
 
   const sessionBadge = document.getElementById('sessionBadge');
+  const headerCoinBadge = document.getElementById('headerCoinBadge');
   const headerClassTitle = document.getElementById('headerClassTitle');
   const classroomTabBtn = document.getElementById('classroomTabBtn');
-  const studioTabBtn = document.getElementById('studioTabBtn');
+  const wardrobeTabBtn = document.getElementById('wardrobeTabBtn');
+  const shopTabBtn = document.getElementById('shopTabBtn');
   const teacherTabBtn = document.getElementById('teacherTabBtn');
   const logoutBtn = document.getElementById('logoutBtn');
 
@@ -409,6 +414,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const chatSendBtn = document.getElementById('chatSendBtn');
   const clearChatBtn = document.getElementById('clearChatBtn');
 
+  const studioPanelTitle = document.getElementById('studioPanelTitle');
   const studioStudentLabel = document.getElementById('studioStudentLabel');
   const studentCoinDisplay = document.getElementById('studentCoinDisplay');
   const previewStudentName = document.getElementById('previewStudentName');
@@ -417,6 +423,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const previewBannerText = document.getElementById('previewBannerText');
   const resetPreviewBtn = document.getElementById('resetPreviewBtn');
   const equippedSummary = document.getElementById('equippedSummary');
+  const wardrobeSectionGroup = document.getElementById('wardrobeSectionGroup');
+  const shopSectionGroup = document.getElementById('shopSectionGroup');
   const skinOptionsEl = document.getElementById('skinOptions');
   const hairOptionsEl = document.getElementById('hairOptions');
   const hairColorOptionsEl = document.getElementById('hairColorOptions');
@@ -433,13 +441,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const newStudentPin = document.getElementById('newStudentPin');
   const addStudentSubmitBtn = document.getElementById('addStudentSubmitBtn');
   const teacherStudentList = document.getElementById('teacherStudentList');
-  const teacherPinForm = document.getElementById('teacherPinForm');
-  const newTeacherPin = document.getElementById('newTeacherPin');
+
+  // 로그인 화면 역할 전환 스위치
+  function setLoginRoleTab(role) {
+    const isTeacher = role === 'teacher';
+    selectStudentRoleBtn?.classList.toggle('active', !isTeacher);
+    selectStudentRoleBtn?.setAttribute('aria-selected', String(!isTeacher));
+    selectTeacherRoleBtn?.classList.toggle('active', isTeacher);
+    selectTeacherRoleBtn?.setAttribute('aria-selected', String(isTeacher));
+
+    studentLoginForm?.classList.toggle('hidden', isTeacher);
+    teacherLoginForm?.classList.toggle('hidden', !isTeacher);
+  }
+
+  selectStudentRoleBtn?.addEventListener('click', () => setLoginRoleTab('student'));
+  selectTeacherRoleBtn?.addEventListener('click', () => setLoginRoleTab('teacher'));
 
   let shalomTimer = null;
   function showShalomToast(nickname) {
     if (!shalomToast || !nickname) return;
-    shalomToast.textContent = `샬롬 ${nickname}`;
+    shalomToast.textContent = `👋 샬롬 ${nickname}!`;
     shalomToast.classList.remove('hidden');
     clearTimeout(shalomTimer);
     shalomTimer = setTimeout(() => {
@@ -476,6 +497,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const base = { ...student.avatar };
     if (previewItem && !previewItem.comingSoon && previewItem.slot) {
       base[previewItem.slot] = previewItem.id;
+      if (previewItem.slot === 'dress') {
+        base.top = '';
+        base.bottom = '';
+      } else if (previewItem.slot === 'top' || previewItem.slot === 'bottom') {
+        base.dress = '';
+      }
     }
     return base;
   }
@@ -554,53 +581,48 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  if (chatForm) {
-    chatForm.addEventListener('submit', (e) => {
+  chatForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sendChatMessage();
+    return false;
+  });
+
+  chatSendBtn?.addEventListener('click', (e) => {
+    e.preventDefault();
+    sendChatMessage();
+  });
+
+  chatInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
-      e.stopPropagation();
       sendChatMessage();
-      return false;
-    });
-  }
+    }
+  });
 
-  if (chatSendBtn) {
-    chatSendBtn.addEventListener('click', (e) => {
-      e.preventDefault();
-      sendChatMessage();
-    });
-  }
-
-  if (chatInput) {
-    chatInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.isComposing) {
-        e.preventDefault();
-        sendChatMessage();
-      }
-    });
-  }
-
-  if (clearChatBtn) {
-    clearChatBtn.addEventListener('click', async () => {
-      if (currentSession?.role !== 'teacher') return;
-      if (!confirm('모임 채팅 내역을 모두 비울까요?')) return;
-      try {
-        const snap = await getDocs(messagesColRef);
-        await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
-        messages = [];
-        renderChat();
-      } catch (err) {
-        console.error('채팅 비우기 실패:', err);
-      }
-    });
-  }
+  clearChatBtn?.addEventListener('click', async () => {
+    if (currentSession?.role !== 'teacher') return;
+    if (!confirm('모임 채팅 내역을 모두 비울까요?')) return;
+    try {
+      const snap = await getDocs(messagesColRef);
+      await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
+      messages = [];
+      renderChat();
+    } catch (err) {
+      console.error('채팅 비우기 실패:', err);
+    }
+  });
 
   function disposeGroup(group) {
     group.traverse((obj) => {
-      if (obj.material?.map && obj.userData?.ownsTexture) {
-        obj.material.map.dispose();
-      }
       if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) obj.material.dispose();
+      const materials = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+      materials.forEach((m) => {
+        if (m.map && obj.userData?.ownsTexture) {
+          m.map.dispose();
+        }
+        m.dispose();
+      });
     });
   }
 
@@ -789,15 +811,15 @@ document.addEventListener('DOMContentLoaded', () => {
     canvas.height = 72;
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = isMine ? 'rgba(24, 24, 27, 0.9)' : 'rgba(255, 255, 255, 0.92)';
-    ctx.strokeStyle = isMine ? '#18181B' : '#CBD5E1';
+    ctx.fillStyle = isMine ? 'rgba(37, 99, 235, 0.94)' : 'rgba(15, 23, 42, 0.88)';
+    ctx.strokeStyle = isMine ? '#93C5FD' : '#64748B';
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.roundRect(12, 10, 232, 52, 22);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = isMine ? '#FFFFFF' : '#18181B';
+    ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 28px "Noto Sans KR", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -822,10 +844,20 @@ document.addEventListener('DOMContentLoaded', () => {
       classNameInput.value = className;
     }
 
+    const loggedStu = getLoggedInStudent();
+    if (headerCoinBadge) {
+      if (loggedStu) {
+        headerCoinBadge.classList.remove('hidden');
+        headerCoinBadge.textContent = `🪙 ${loggedStu.coins} 코인`;
+      } else {
+        headerCoinBadge.classList.add('hidden');
+      }
+    }
+
     const onlineCount = getOnlineStudents().length;
     const countText = `${students.length} / ${MAX_STUDENTS}명 등록 · ${onlineCount}명 온라인`;
     if (loginCapacityNotice) {
-      loginCapacityNotice.textContent = `현재 ${countText} · 최대 ${MAX_STUDENTS}명까지 함께 접속할 수 있습니다.`;
+      loginCapacityNotice.textContent = `현재 ${countText} · 최대 ${MAX_STUDENTS}명 동시 접속`;
     }
     if (teacherQuotaText) {
       teacherQuotaText.textContent = `(${students.length} / ${MAX_STUDENTS}명)`;
@@ -1768,7 +1800,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const height = classroom3dCanvasWrap.clientHeight || 520;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#F1F5F9');
+      scene.background = new THREE.Color('#E2E8F0');
 
       const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 140);
       camera.position.set(0, 8.6, 17.5);
@@ -1970,7 +2002,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isMine) {
           const ring = new THREE.Mesh(
             new THREE.RingGeometry(0.62, 0.8, 40),
-            new THREE.MeshBasicMaterial({ color: '#141416', side: THREE.DoubleSide })
+            new THREE.MeshBasicMaterial({ color: '#2563EB', side: THREE.DoubleSide })
           );
           ring.rotation.x = -Math.PI / 2;
           ring.position.y = 0.03;
@@ -2072,11 +2104,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const THREE = window.THREE;
-      const width = studio3dCanvasWrap.clientWidth || 330;
-      const height = studio3dCanvasWrap.clientHeight || 330;
+      const width = studio3DCanvasWrap.clientWidth || 330;
+      const height = studio3DCanvasWrap.clientHeight || 330;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#F5F5F4');
+      scene.background = new THREE.Color('#1E293B');
 
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
       camera.position.set(0, 1.75, 5.4);
@@ -2088,17 +2120,25 @@ document.addEventListener('DOMContentLoaded', () => {
       studio3dCanvasWrap.innerHTML = '';
       studio3dCanvasWrap.appendChild(renderer.domElement);
 
-      scene.add(new THREE.HemisphereLight(0xffffff, 0xe5e7eb, 1.7));
-      const light = new THREE.DirectionalLight(0xfffaf0, 1.5);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.8));
+      const light = new THREE.DirectionalLight(0xfffaf0, 1.6);
       light.position.set(3, 6, 4);
       scene.add(light);
 
       const pad = new THREE.Mesh(
         new THREE.CylinderGeometry(1.15, 1.25, 0.14, 48),
-        new THREE.MeshStandardMaterial({ color: '#141416', roughness: 0.5 })
+        new THREE.MeshStandardMaterial({ color: '#0F172A', roughness: 0.4, metalness: 0.3 })
       );
       pad.position.y = -0.07;
       scene.add(pad);
+
+      const padRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.18, 0.03, 10, 48),
+        new THREE.MeshBasicMaterial({ color: '#F59E0B' })
+      );
+      padRing.rotation.x = Math.PI / 2;
+      padRing.position.y = 0.01;
+      scene.add(padRing);
 
       studio3D.scene = scene;
       studio3D.camera = camera;
@@ -2128,6 +2168,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!student) return;
 
     initStudio3D();
+
+    const isShopMode = currentStudioMode === 'shop';
+    if (studioPanelTitle) {
+      studioPanelTitle.textContent = isShopMode
+        ? '🛍️ 달란트 상점 (TALENT STORE)'
+        : '👕 내 옷장 & 아바타 꾸미기';
+    }
+    wardrobeSectionGroup?.classList.toggle('hidden', isShopMode);
+    shopSectionGroup?.classList.toggle('hidden', !isShopMode);
 
     const activeAvatar = getEffectiveAvatar(student);
     const genderLabel = student.gender === 'female' ? '여' : '남';
@@ -2171,131 +2220,218 @@ document.addEventListener('DOMContentLoaded', () => {
       equippedSummary.textContent = `착용 중: ${equippedNames.join(' · ') || '기본 의상'}`;
     }
 
-    if (hairOptionsEl) {
-      hairOptionsEl.innerHTML = '';
-      HAIR_OPTIONS.forEach((opt) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `chip-btn ${student.avatar.hair === opt.id ? 'selected' : ''}`;
-        btn.textContent = opt.label;
-        btn.addEventListener('click', async () => {
-          previewItem = null;
-          student.avatar.hair = opt.id;
-          student.gender = opt.gender;
-          renderStudentStudio();
-          if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          await saveStudentDoc(student);
-          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
-        });
-        hairOptionsEl.appendChild(btn);
-      });
-    }
-
-    if (hairColorOptionsEl) {
-      hairColorOptionsEl.innerHTML = '';
-      HAIR_COLOR_OPTIONS.forEach((opt) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `chip-btn ${student.avatar.hairColor === opt.id ? 'selected' : ''}`;
-        btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
-        btn.addEventListener('click', async () => {
-          previewItem = null;
-          student.avatar.hairColor = opt.id;
-          renderStudentStudio();
-          if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          await saveStudentDoc(student);
-          if (saveStatusText) saveStatusText.textContent = '염색이 저장되었습니다';
-        });
-        hairColorOptionsEl.appendChild(btn);
-      });
-    }
-
-    if (skinOptionsEl) {
-      skinOptionsEl.innerHTML = '';
-      SKIN_OPTIONS.forEach((opt) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `chip-btn ${student.avatar.skin === opt.id ? 'selected' : ''}`;
-        btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
-        btn.addEventListener('click', async () => {
-          previewItem = null;
-          student.avatar.skin = opt.id;
-          renderStudentStudio();
-          if (saveStatusText) saveStatusText.textContent = '저장 중...';
-          await saveStudentDoc(student);
-          if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
-        });
-        skinOptionsEl.appendChild(btn);
-      });
-    }
-
-    if (wardrobeOptionsEl) {
-      wardrobeOptionsEl.innerHTML = '';
-      const wrap = document.createElement('div');
-      wrap.className = 'wardrobe-category-wrap';
-
-      const tabRow = document.createElement('div');
-      tabRow.className = 'shop-tabs';
-      ITEM_CATEGORIES.forEach((cat) => {
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.className = `shop-tab-btn ${currentWardrobeCategory === cat.id ? 'active' : ''}`;
-        tab.textContent = cat.label;
-        tab.addEventListener('click', () => {
-          currentWardrobeCategory = cat.id;
-          renderStudentStudio();
-        });
-        tabRow.appendChild(tab);
-      });
-      wrap.appendChild(tabRow);
-
-      const itemRow = document.createElement('div');
-      itemRow.className = 'chip-group';
-
-      const removableSlots = ['dress', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount'];
-      removableSlots.forEach((slot) => {
-        if (student.avatar[slot] && (currentWardrobeCategory === 'all' || itemSlotMatchesCategory(slot, currentWardrobeCategory))) {
-          const unequipBtn = document.createElement('button');
-          unequipBtn.type = 'button';
-          unequipBtn.className = 'chip-btn';
-          unequipBtn.textContent = `✕ ${SLOT_LABELS[slot]} 벗기`;
-          unequipBtn.addEventListener('click', async () => {
+    // 옷장 모드 렌더링
+    if (!isShopMode) {
+      if (hairOptionsEl) {
+        hairOptionsEl.innerHTML = '';
+        HAIR_OPTIONS.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `chip-btn ${student.avatar.hair === opt.id ? 'selected' : ''}`;
+          btn.textContent = opt.label;
+          btn.addEventListener('click', async () => {
             previewItem = null;
-            student.avatar[slot] = '';
+            student.avatar.hair = opt.id;
+            student.gender = opt.gender;
             renderStudentStudio();
             if (saveStatusText) saveStatusText.textContent = '저장 중...';
             await saveStudentDoc(student);
-            if (saveStatusText) saveStatusText.textContent = '해제되었습니다';
+            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
           });
-          itemRow.appendChild(unequipBtn);
-        }
-      });
+          hairOptionsEl.appendChild(btn);
+        });
+      }
 
-      const ownedFiltered = CLOTHES_CATALOG.filter((item) => {
-        if (item.comingSoon) return false;
-        if (!student.ownedClothes.includes(item.id)) return false;
-        if (currentWardrobeCategory === 'all') return true;
-        return item.category === currentWardrobeCategory;
-      });
-
-      if (ownedFiltered.length === 0) {
-        const emptyMsg = document.createElement('span');
-        emptyMsg.style.fontSize = '13px';
-        emptyMsg.style.color = 'var(--text-muted)';
-        emptyMsg.textContent = '이 카테고리에 보유한 아이템이 아직 없습니다.';
-        itemRow.appendChild(emptyMsg);
-      } else {
-        ownedFiltered.forEach((item) => {
-          const isEquipped = student.avatar[item.slot] === item.id;
+      if (hairColorOptionsEl) {
+        hairColorOptionsEl.innerHTML = '';
+        HAIR_COLOR_OPTIONS.forEach((opt) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
-          btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.icon || ''} ${item.name}`;
+          btn.className = `chip-btn ${student.avatar.hairColor === opt.id ? 'selected' : ''}`;
+          btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
           btn.addEventListener('click', async () => {
             previewItem = null;
-            if (isEquipped && removableSlots.includes(item.slot)) {
-              student.avatar[item.slot] = '';
-            } else {
+            student.avatar.hairColor = opt.id;
+            renderStudentStudio();
+            if (saveStatusText) saveStatusText.textContent = '저장 중...';
+            await saveStudentDoc(student);
+            if (saveStatusText) saveStatusText.textContent = '염색이 저장되었습니다';
+          });
+          hairColorOptionsEl.appendChild(btn);
+        });
+      }
+
+      if (skinOptionsEl) {
+        skinOptionsEl.innerHTML = '';
+        SKIN_OPTIONS.forEach((opt) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `chip-btn ${student.avatar.skin === opt.id ? 'selected' : ''}`;
+          btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
+          btn.addEventListener('click', async () => {
+            previewItem = null;
+            student.avatar.skin = opt.id;
+            renderStudentStudio();
+            if (saveStatusText) saveStatusText.textContent = '저장 중...';
+            await saveStudentDoc(student);
+            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
+          });
+          skinOptionsEl.appendChild(btn);
+        });
+      }
+
+      if (wardrobeOptionsEl) {
+        wardrobeOptionsEl.innerHTML = '';
+        const wrap = document.createElement('div');
+        wrap.className = 'wardrobe-category-wrap';
+
+        const tabRow = document.createElement('div');
+        tabRow.className = 'shop-tabs';
+        ITEM_CATEGORIES.forEach((cat) => {
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = `shop-tab-btn ${currentWardrobeCategory === cat.id ? 'active' : ''}`;
+          tab.textContent = cat.label;
+          tab.addEventListener('click', () => {
+            currentWardrobeCategory = cat.id;
+            renderStudentStudio();
+          });
+          tabRow.appendChild(tab);
+        });
+        wrap.appendChild(tabRow);
+
+        const itemRow = document.createElement('div');
+        itemRow.className = 'chip-group';
+
+        const removableSlots = ['dress', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount'];
+        removableSlots.forEach((slot) => {
+          if (student.avatar[slot] && (currentWardrobeCategory === 'all' || itemSlotMatchesCategory(slot, currentWardrobeCategory))) {
+            const unequipBtn = document.createElement('button');
+            unequipBtn.type = 'button';
+            unequipBtn.className = 'chip-btn';
+            unequipBtn.textContent = `✕ ${SLOT_LABELS[slot]} 벗기`;
+            unequipBtn.addEventListener('click', async () => {
+              previewItem = null;
+              student.avatar[slot] = '';
+              renderStudentStudio();
+              if (saveStatusText) saveStatusText.textContent = '저장 중...';
+              await saveStudentDoc(student);
+              if (saveStatusText) saveStatusText.textContent = '해제되었습니다';
+            });
+            itemRow.appendChild(unequipBtn);
+          }
+        });
+
+        const ownedFiltered = CLOTHES_CATALOG.filter((item) => {
+          if (item.comingSoon) return false;
+          if (!student.ownedClothes.includes(item.id)) return false;
+          if (currentWardrobeCategory === 'all') return true;
+          return item.category === currentWardrobeCategory;
+        });
+
+        if (ownedFiltered.length === 0) {
+          const emptyMsg = document.createElement('span');
+          emptyMsg.style.fontSize = '13px';
+          emptyMsg.style.color = 'var(--text-muted)';
+          emptyMsg.textContent = '이 카테고리에 보유한 아이템이 아직 없습니다. 달란트 상점에서 구매해 보세요!';
+          itemRow.appendChild(emptyMsg);
+        } else {
+          ownedFiltered.forEach((item) => {
+            const isEquipped = student.avatar[item.slot] === item.id;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
+            btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.icon || ''} ${item.name}`;
+            btn.addEventListener('click', async () => {
+              previewItem = null;
+              if (isEquipped && removableSlots.includes(item.slot)) {
+                student.avatar[item.slot] = '';
+              } else {
+                student.avatar[item.slot] = item.id;
+                if (item.slot === 'dress') {
+                  student.avatar.top = '';
+                  student.avatar.bottom = '';
+                } else if (item.slot === 'top' || item.slot === 'bottom') {
+                  student.avatar.dress = '';
+                }
+              }
+              renderStudentStudio();
+              if (saveStatusText) saveStatusText.textContent = '저장 중...';
+              await saveStudentDoc(student);
+              if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
+            });
+            itemRow.appendChild(btn);
+          });
+        }
+
+        wrap.appendChild(itemRow);
+        wardrobeOptionsEl.appendChild(wrap);
+      }
+    }
+
+    // 상점 모드 렌더링
+    if (isShopMode) {
+      if (shopCategoryTabs) {
+        shopCategoryTabs.innerHTML = '';
+        ITEM_CATEGORIES.forEach((cat) => {
+          const tab = document.createElement('button');
+          tab.type = 'button';
+          tab.className = `shop-tab-btn ${currentShopCategory === cat.id ? 'active' : ''}`;
+          tab.textContent = cat.label;
+          tab.addEventListener('click', () => {
+            currentShopCategory = cat.id;
+            renderStudentStudio();
+          });
+          shopCategoryTabs.appendChild(tab);
+        });
+      }
+
+      if (shopItemGrid) {
+        shopItemGrid.innerHTML = '';
+        const filteredItems = CLOTHES_CATALOG.filter((item) => {
+          if (!item.comingSoon && item.price <= 0) return false;
+          if (currentShopCategory === 'all') return true;
+          return item.category === currentShopCategory;
+        });
+
+        filteredItems.forEach((item) => {
+          if (item.comingSoon) {
+            const card = document.createElement('div');
+            card.className = 'shop-item-card coming-soon-card';
+            card.innerHTML = `
+              <div>
+                <span class="coming-soon-badge">SEASON LIMITED</span>
+                <div class="coming-soon-title">COMING SOON</div>
+                <div class="coming-soon-sub">NEW SEASON ITEM</div>
+              </div>
+              <button type="button" class="buy-btn owned" disabled>COMING SOON</button>
+            `;
+            shopItemGrid.appendChild(card);
+            return;
+          }
+
+          const alreadyOwned = student.ownedClothes.includes(item.id);
+          const canAfford = student.coins >= item.price;
+          const isPreviewing = previewItem?.id === item.id;
+
+          const card = document.createElement('div');
+          card.className = `shop-item-card ${item.legendary ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
+          const slotLabel = SLOT_LABELS[item.slot] || '악세사리';
+          const effectTag = item.price >= 200 ? ' · ✨특별이펙트' : '';
+          card.innerHTML = `
+            <div class="shop-item-top">
+              <span class="cloth-color-box" style="background:${item.color}">${item.icon || ''}</span>
+              <div>
+                <div class="shop-item-title">${item.name}</div>
+                <div class="shop-item-meta">🪙 ${item.price} 코인 · ${slotLabel}${effectTag}${isPreviewing ? ' · 미리보기 중' : ''}</div>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener('click', async (e) => {
+            if (e.target.closest('button')) return;
+            if (alreadyOwned) {
+              previewItem = null;
               student.avatar[item.slot] = item.id;
               if (item.slot === 'dress') {
                 student.avatar.top = '';
@@ -2303,136 +2439,65 @@ document.addEventListener('DOMContentLoaded', () => {
               } else if (item.slot === 'top' || item.slot === 'bottom') {
                 student.avatar.dress = '';
               }
+              renderStudentStudio();
+              if (saveStatusText) saveStatusText.textContent = '저장 중...';
+              await saveStudentDoc(student);
+              if (saveStatusText) saveStatusText.textContent = `'${item.name}' 착용 완료`;
+            } else {
+              previewItem = isPreviewing ? null : item;
+              if (saveStatusText) {
+                saveStatusText.textContent = previewItem ? `'${item.name}' 미리보기 중` : '미리보기 해제';
+              }
+              renderStudentStudio();
             }
-            renderStudentStudio();
-            if (saveStatusText) saveStatusText.textContent = '저장 중...';
-            await saveStudentDoc(student);
-            if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
           });
-          itemRow.appendChild(btn);
+
+          const buyBtn = document.createElement('button');
+          buyBtn.type = 'button';
+          if (alreadyOwned) {
+            buyBtn.className = 'buy-btn owned';
+            buyBtn.textContent = '보유 중 (클릭 시 착용)';
+            buyBtn.disabled = true;
+          } else {
+            buyBtn.className = 'buy-btn';
+            buyBtn.textContent = canAfford ? `구매하기 (${item.price} 코인)` : `코인 부족 (${item.price} 필요)`;
+            buyBtn.disabled = !canAfford;
+            buyBtn.addEventListener('click', async (e) => {
+              e.stopPropagation();
+              buyBtn.disabled = true;
+              try {
+                const ref = doc(studentsColRef, student.id);
+                await runTransaction(db, async (tx) => {
+                  const d = (await tx.get(ref)).data();
+                  if (!d || d.coins < item.price || d.ownedClothes.includes(item.id)) {
+                    throw new Error('구매할 수 없습니다.');
+                  }
+                  const avatar = { ...d.avatar, [item.slot]: item.id };
+                  if (item.slot === 'dress') {
+                    avatar.top = '';
+                    avatar.bottom = '';
+                  } else if (item.slot === 'top' || item.slot === 'bottom') {
+                    avatar.dress = '';
+                  }
+                  tx.update(ref, {
+                    coins: d.coins - item.price,
+                    ownedClothes: [...d.ownedClothes, item.id],
+                    avatar
+                  });
+                });
+                previewItem = null;
+                if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료!`;
+              } catch (err) {
+                alert(`구매 실패: ${err.message}`);
+                buyBtn.disabled = false;
+              }
+            });
+          }
+
+          card.appendChild(buyBtn);
+          shopItemGrid.appendChild(card);
         });
       }
-
-      wrap.appendChild(itemRow);
-      wardrobeOptionsEl.appendChild(wrap);
-    }
-
-    if (shopCategoryTabs) {
-      shopCategoryTabs.innerHTML = '';
-      ITEM_CATEGORIES.forEach((cat) => {
-        const tab = document.createElement('button');
-        tab.type = 'button';
-        tab.className = `shop-tab-btn ${currentShopCategory === cat.id ? 'active' : ''}`;
-        tab.textContent = cat.label;
-        tab.addEventListener('click', () => {
-          currentShopCategory = cat.id;
-          renderStudentStudio();
-        });
-        shopCategoryTabs.appendChild(tab);
-      });
-    }
-
-    if (shopItemGrid) {
-      shopItemGrid.innerHTML = '';
-      const filteredItems = CLOTHES_CATALOG.filter((item) => {
-        if (!item.comingSoon && item.price <= 0) return false;
-        if (currentShopCategory === 'all') return true;
-        return item.category === currentShopCategory;
-      });
-
-      filteredItems.forEach((item) => {
-        if (item.comingSoon) {
-          const card = document.createElement('div');
-          card.className = 'shop-item-card coming-soon-card';
-          card.innerHTML = `
-            <div>
-              <span class="coming-soon-badge">SEASON LIMITED</span>
-              <div class="coming-soon-title">COMING SOON</div>
-              <div class="coming-soon-sub">NEW SEASON ITEM</div>
-            </div>
-            <button type="button" class="buy-btn owned" disabled>COMING SOON</button>
-          `;
-          shopItemGrid.appendChild(card);
-          return;
-        }
-
-        const alreadyOwned = student.ownedClothes.includes(item.id);
-        const canAfford = student.coins >= item.price;
-        const isPreviewing = previewItem?.id === item.id;
-
-        const card = document.createElement('div');
-        card.className = `shop-item-card ${item.legendary ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
-        const slotLabel = SLOT_LABELS[item.slot] || '악세사리';
-        const effectTag = item.price >= 200 ? ' · ✨특별이펙트' : '';
-        card.innerHTML = `
-          <div class="shop-item-top">
-            <span class="cloth-color-box" style="background:${item.color}">${item.icon || ''}</span>
-            <div>
-              <div class="shop-item-title">${item.name}</div>
-              <div class="shop-item-meta">${slotLabel} · ${item.price} 코인${effectTag}${isPreviewing ? ' · 미리보기 중' : ''}</div>
-            </div>
-          </div>
-        `;
-
-        card.addEventListener('click', async (e) => {
-          if (e.target.closest('button')) return;
-          if (alreadyOwned) {
-            previewItem = null;
-            student.avatar[item.slot] = item.id;
-            if (item.slot === 'dress') {
-              student.avatar.top = '';
-              student.avatar.bottom = '';
-            } else if (item.slot === 'top' || item.slot === 'bottom') {
-              student.avatar.dress = '';
-            }
-            renderStudentStudio();
-            if (saveStatusText) saveStatusText.textContent = '저장 중...';
-            await saveStudentDoc(student);
-            if (saveStatusText) saveStatusText.textContent = `'${item.name}' 착용 완료`;
-          } else {
-            previewItem = isPreviewing ? null : item;
-            if (saveStatusText) {
-              saveStatusText.textContent = previewItem ? `'${item.name}' 미리보기 중` : '미리보기 해제';
-            }
-            renderStudentStudio();
-          }
-        });
-
-        const buyBtn = document.createElement('button');
-        buyBtn.type = 'button';
-        if (alreadyOwned) {
-          buyBtn.className = 'buy-btn owned';
-          buyBtn.textContent = '보유 중';
-          buyBtn.disabled = true;
-        } else {
-          buyBtn.className = 'buy-btn';
-          buyBtn.textContent = canAfford ? `구매하기 (${item.price} 코인)` : `코인 부족 (${item.price} 필요)`;
-          buyBtn.disabled = !canAfford;
-          buyBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            buyBtn.disabled = true;
-            try {
-              const ref = doc(studentsColRef, student.id);
-              await runTransaction(db, async (tx) => {
-                const d = (await tx.get(ref)).data();
-                if (d.coins < item.price || d.ownedClothes.includes(item.id)) throw new Error('구매할 수 없습니다.');
-                const avatar = { ...d.avatar, [item.slot]: item.id };
-                if (item.slot === 'dress') { avatar.top = ''; avatar.bottom = ''; }
-                else if (item.slot === 'top' || item.slot === 'bottom') avatar.dress = '';
-                tx.update(ref, { coins: d.coins - item.price, ownedClothes: [...d.ownedClothes, item.id], avatar });
-              });
-              previewItem = null;
-              if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
-            } catch (err) {
-              alert(`구매 실패: ${err.message}`);
-              buyBtn.disabled = false;
-            }
-          });
-        }
-
-        card.appendChild(buyBtn);
-        shopItemGrid.appendChild(card);
-      });
     }
   }
 
@@ -2446,13 +2511,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return false;
   }
 
-  if (resetPreviewBtn) {
-    resetPreviewBtn.addEventListener('click', () => {
-      previewItem = null;
-      if (saveStatusText) saveStatusText.textContent = '미리보기 해제';
-      renderStudentStudio();
-    });
-  }
+  resetPreviewBtn?.addEventListener('click', () => {
+    previewItem = null;
+    if (saveStatusText) saveStatusText.textContent = '미리보기 해제';
+    renderStudentStudio();
+  });
 
   function enterApp(initialTab) {
     if (loginScreen) loginScreen.classList.add('hidden');
@@ -2461,14 +2524,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentSession.role === 'teacher') {
       previewItem = null;
       if (sessionBadge) sessionBadge.textContent = 'TEACHER MODE';
-      if (studioTabBtn) studioTabBtn.classList.add('hidden');
-      if (teacherTabBtn) teacherTabBtn.classList.remove('hidden');
-      switchTab(initialTab === 'studio' ? 'classroom' : initialTab);
+      wardrobeTabBtn?.classList.add('hidden');
+      shopTabBtn?.classList.add('hidden');
+      teacherTabBtn?.classList.remove('hidden');
+      syncClassNameUI();
+      switchTab(initialTab === 'wardrobe' || initialTab === 'shop' ? 'classroom' : initialTab);
     } else {
       const stu = getLoggedInStudent();
       if (sessionBadge) sessionBadge.textContent = `STUDENT · ${stu?.name || ''}`;
-      if (studioTabBtn) studioTabBtn.classList.remove('hidden');
-      if (teacherTabBtn) teacherTabBtn.classList.add('hidden');
+      wardrobeTabBtn?.classList.remove('hidden');
+      shopTabBtn?.classList.remove('hidden');
+      teacherTabBtn?.classList.add('hidden');
+      syncClassNameUI();
       startPresenceHeartbeat(currentSession.studentId);
       if (stu?.name) showShalomToast(stu.name);
       switchTab(initialTab === 'teacher' ? 'classroom' : initialTab);
@@ -2477,82 +2544,84 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function switchTab(target) {
     if (target === 'teacher' && currentSession?.role !== 'teacher') return;
-    if (target === 'studio' && currentSession?.role !== 'student') return;
-    if (target !== 'studio') {
+    if ((target === 'wardrobe' || target === 'shop') && currentSession?.role !== 'student') return;
+    if (target !== 'shop') {
       previewItem = null;
     }
 
-    if (classroomView) classroomView.classList.add('hidden');
-    if (studioView) studioView.classList.add('hidden');
-    if (teacherView) teacherView.classList.add('hidden');
+    classroomView?.classList.add('hidden');
+    studioView?.classList.add('hidden');
+    teacherView?.classList.add('hidden');
 
-    if (classroomTabBtn) classroomTabBtn.classList.remove('active');
-    if (studioTabBtn) studioTabBtn.classList.remove('active');
-    if (teacherTabBtn) teacherTabBtn.classList.remove('active');
+    classroomTabBtn?.classList.remove('active');
+    wardrobeTabBtn?.classList.remove('active');
+    shopTabBtn?.classList.remove('active');
+    teacherTabBtn?.classList.remove('active');
 
     if (target === 'classroom') {
-      if (classroomView) classroomView.classList.remove('hidden');
-      if (classroomTabBtn) classroomTabBtn.classList.add('active');
+      classroomView?.classList.remove('hidden');
+      classroomTabBtn?.classList.add('active');
       renderClassroom();
       resizeAll3D();
-    } else if (target === 'studio') {
-      if (studioView) studioView.classList.remove('hidden');
-      if (studioTabBtn) studioTabBtn.classList.add('active');
+    } else if (target === 'wardrobe' || target === 'shop') {
+      currentStudioMode = target;
+      studioView?.classList.remove('hidden');
+      if (target === 'wardrobe') wardrobeTabBtn?.classList.add('active');
+      if (target === 'shop') shopTabBtn?.classList.add('active');
       if (saveStatusText) saveStatusText.textContent = '';
       renderStudentStudio();
       resizeAll3D();
     } else if (target === 'teacher') {
-      if (teacherView) teacherView.classList.remove('hidden');
-      if (teacherTabBtn) teacherTabBtn.classList.add('active');
+      teacherView?.classList.remove('hidden');
+      teacherTabBtn?.classList.add('active');
       renderTeacherPanel();
     }
   }
 
-  if (classroomTabBtn) classroomTabBtn.addEventListener('click', () => switchTab('classroom'));
-  if (studioTabBtn) studioTabBtn.addEventListener('click', () => switchTab('studio'));
-  if (teacherTabBtn) teacherTabBtn.addEventListener('click', () => switchTab('teacher'));
+  classroomTabBtn?.addEventListener('click', () => switchTab('classroom'));
+  wardrobeTabBtn?.addEventListener('click', () => switchTab('wardrobe'));
+  shopTabBtn?.addEventListener('click', () => switchTab('shop'));
+  teacherTabBtn?.addEventListener('click', () => switchTab('teacher'));
 
-  if (logoutBtn) {
-    logoutBtn.addEventListener('click', async () => {
-      const leavingRole = currentSession?.role || null;
-      const leavingStudentId = leavingRole === 'student' ? currentSession.studentId : null;
-      const clearedTime = Date.now();
+  logoutBtn?.addEventListener('click', async () => {
+    const leavingRole = currentSession?.role || null;
+    const leavingStudentId = leavingRole === 'student' ? currentSession.studentId : null;
+    const clearedTime = Date.now();
 
-      stopPresenceHeartbeat();
-      currentSession = null;
-      previewItem = null;
-      if (shalomToast) shalomToast.classList.add('hidden');
+    stopPresenceHeartbeat();
+    currentSession = null;
+    previewItem = null;
+    shalomToast?.classList.add('hidden');
 
-      if (leavingStudentId) {
-        setLocalClearedAt(leavingStudentId, clearedTime);
-        students = students.map((s) => (
-          s.id === leavingStudentId ? { ...s, online: false, lastSeen: 0, chatClearedAt: clearedTime } : s
-        ));
-        try {
-          await updateDoc(doc(studentsColRef, leavingStudentId), {
-            online: false,
-            lastSeen: 0,
-            chatClearedAt: clearedTime
-          });
-        } catch (err) {
-          console.error('학생 로그아웃 처리 실패:', err);
-        }
-      } else if (leavingRole === 'teacher') {
-        setLocalClearedAt('teacher', clearedTime);
-        teacherChatClearedAt = clearedTime;
-        try {
-          await setDoc(classroomDocRef, { teacherChatClearedAt: clearedTime }, { merge: true });
-        } catch (err) {
-          console.error('교사 채팅 기준 저장 실패:', err);
-        }
+    if (leavingStudentId) {
+      setLocalClearedAt(leavingStudentId, clearedTime);
+      students = students.map((s) => (
+        s.id === leavingStudentId ? { ...s, online: false, lastSeen: 0, chatClearedAt: clearedTime } : s
+      ));
+      try {
+        await updateDoc(doc(studentsColRef, leavingStudentId), {
+          online: false,
+          lastSeen: 0,
+          chatClearedAt: clearedTime
+        });
+      } catch (err) {
+        console.error('학생 로그아웃 처리 실패:', err);
       }
+    } else if (leavingRole === 'teacher') {
+      setLocalClearedAt('teacher', clearedTime);
+      teacherChatClearedAt = clearedTime;
+      try {
+        await setDoc(classroomDocRef, { teacherChatClearedAt: clearedTime }, { merge: true });
+      } catch (err) {
+        console.error('교사 채팅 기준 저장 실패:', err);
+      }
+    }
 
-      stopSync();
-      await signOut(auth);
-      if (mainApp) mainApp.classList.add('hidden');
-      if (loginScreen) loginScreen.classList.remove('hidden');
-    });
-  }
+    stopSync();
+    await signOut(auth);
+    mainApp?.classList.add('hidden');
+    loginScreen?.classList.remove('hidden');
+  });
 
   async function login(id, password, role) {
     try {
@@ -2570,8 +2639,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  [['teacher', teacherLoginForm, 'teacherIdInput', teacherPinInput],
-   ['student', studentLoginForm, 'studentIdInput', studentPinInput]].forEach(([role, form, idField, pw]) => {
+  [
+    ['teacher', teacherLoginForm, 'teacherIdInput', teacherPinInput],
+    ['student', studentLoginForm, 'studentIdInput', studentPinInput]
+  ].forEach(([role, form, idField, pw]) => {
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const password = pw.value;
@@ -2580,17 +2651,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  if (classNameForm) {
-    classNameForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const nextName = (classNameInput?.value || '').trim();
-      if (!nextName) return;
-      className = nextName;
-      syncClassNameUI();
-      await saveRoomConfig();
-      alert(`부서/반 이름이 '${className}'(으)로 변경되었습니다.`);
-    });
-  }
+  classNameForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nextName = (classNameInput?.value || '').trim();
+    if (!nextName) return;
+    className = nextName;
+    syncClassNameUI();
+    await saveRoomConfig();
+    alert(`부서/반 이름이 '${className}'(으)로 변경되었습니다.`);
+  });
 
   addStudentForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -2608,7 +2677,6 @@ document.addEventListener('DOMContentLoaded', () => {
         created = true;
       } catch (err) {
         if (err.code !== 'auth/email-already-in-use') throw err;
-        // 계정만 남은 경우: 기존 비밀번호가 맞으면 학생 정보를 다시 만듦
         ({ user } = await signInWithEmailAndPassword(signupAuth, toEmail(loginId), newStudentPin.value)
           .catch(() => { throw new Error('이미 있는 아이디입니다. 비밀번호가 다르면 콘솔에서 계정을 삭제해 주세요.'); }));
         if (user.uid === auth.currentUser.uid || students.some((s) => s.id === user.uid)) {
@@ -2617,15 +2685,33 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const spawn = getSeatSpawn(students.length);
       try {
-      await setDoc(doc(studentsColRef, user.uid), {
-        name, gender: female ? 'female' : 'male', coins: 0, x: spawn.x, z: spawn.z, rot: 0,
-        chatClearedAt: 0, online: false, lastSeen: 0, ownedClothes: [...BASE_OWNED_IDS],
-        avatar: {
-          skin: female ? 'white' : 'cream', hair: female ? 'long-female' : 'short-male', hairColor: 'black',
-          top: female ? 'top-rose' : 'top-basic', bottom: 'bottom-basic', dress: '', shoes: 'shoes-basic',
-          neck: '', wrist: '', hand: '', hat: '', back: '', mount: ''
-        }
-      });
+        await setDoc(doc(studentsColRef, user.uid), {
+          name,
+          gender: female ? 'female' : 'male',
+          coins: 0,
+          x: spawn.x,
+          z: spawn.z,
+          rot: 0,
+          chatClearedAt: 0,
+          online: false,
+          lastSeen: 0,
+          ownedClothes: [...BASE_OWNED_IDS],
+          avatar: {
+            skin: female ? 'white' : 'cream',
+            hair: female ? 'long-female' : 'short-male',
+            hairColor: 'black',
+            top: female ? 'top-rose' : 'top-basic',
+            bottom: 'bottom-basic',
+            dress: '',
+            shoes: 'shoes-basic',
+            neck: '',
+            wrist: '',
+            hand: '',
+            hat: '',
+            back: '',
+            mount: ''
+          }
+        });
       } catch (err) {
         if (created) await user.delete();
         throw err;
@@ -2653,7 +2739,7 @@ document.addEventListener('DOMContentLoaded', () => {
       nameEl.textContent = stu.name;
       const genderText = stu.gender === 'female' ? '여' : '남';
       const statusText = isStudentOnline(stu) ? ' · 🟢 온라인' : '';
-      info.append(nameEl, ` (${genderText}) · ${stu.coins} 코인${statusText}`);
+      info.append(nameEl, ` (${genderText}) · 🪙 ${stu.coins} 코인${statusText}`);
 
       const actions = document.createElement('div');
       actions.className = 'coin-actions';
@@ -2715,7 +2801,6 @@ document.addEventListener('DOMContentLoaded', () => {
     hasLoadedInitialStudents = false;
   }
 
-  // 로그인한 뒤에만 구독. 학생 목록을 처음 받으면 완료.
   function startSync() {
     stopSync();
     return new Promise((ready, fail) => {
@@ -2734,7 +2819,6 @@ document.addEventListener('DOMContentLoaded', () => {
         snap.docs.forEach((d, idx) => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
-        // 이동 중 다른 학생의 갱신이 와도 내 위치는 되돌리지 않음
         const mine = getLoggedInStudent();
         const next = mine && list.find((s) => s.id === mine.id);
         if (next) Object.assign(next, { x: mine.x, z: mine.z, rot: mine.rot });
@@ -2767,8 +2851,8 @@ document.addEventListener('DOMContentLoaded', () => {
           signOut(auth);
           currentSession = null;
           previewItem = null;
-          if (mainApp) mainApp.classList.add('hidden');
-          if (loginScreen) loginScreen.classList.remove('hidden');
+          mainApp?.classList.add('hidden');
+          loginScreen?.classList.remove('hidden');
         } else {
           refreshActiveView();
         }
