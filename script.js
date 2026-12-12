@@ -12,8 +12,15 @@ import {
   query,
   orderBy,
   limit,
-  onSnapshot
+  onSnapshot,
+  runTransaction,
+  increment
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+import {
+  initializeAuth, inMemoryPersistence, signInWithEmailAndPassword,
+  createUserWithEmailAndPassword, signOut
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCeLeUZ7zUOEPd3c4EAxDIdVehNypPN9A8',
@@ -26,11 +33,15 @@ const firebaseConfig = {
 };
 
 const MAX_STUDENTS = 30;
-const ONLINE_TIMEOUT_MS = 40000;
-const HEARTBEAT_INTERVAL_MS = 15000;
+const ONLINE_TIMEOUT_MS = 300000;
+const HEARTBEAT_INTERVAL_MS = 120000;
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
+const auth = initializeAuth(app, { persistence: inMemoryPersistence });
+// 교사가 로그아웃되지 않고 학생 계정을 만들기 위한 보조 인스턴스
+const signupAuth = initializeAuth(initializeApp(firebaseConfig, 'signup'), { persistence: inMemoryPersistence });
+const toEmail = (id) => `${id.trim().toLowerCase()}@church.example`;
 const classroomDocRef = doc(db, 'classrooms', 'main');
 const studentsColRef = collection(db, 'classrooms', 'main', 'students');
 const messagesColRef = collection(db, 'classrooms', 'main', 'messages');
@@ -226,7 +237,7 @@ function getSeatSpawn(index) {
 
 function normalizeStudent(raw, idx = 0) {
   const spawn = getSeatSpawn(idx);
-  const rawHair = raw.avatar?.hair || '';
+  const rawHair = String(raw.avatar?.hair || '');
   const inferredGender = raw.gender || (rawHair.includes('female') ? 'female' : 'male');
   const hairId = VALID_HAIR_IDS.has(rawHair)
     ? rawHair
@@ -242,7 +253,6 @@ function normalizeStudent(raw, idx = 0) {
     ...raw,
     gender: inferredGender,
     coins: typeof raw.coins === 'number' ? raw.coins : 0,
-    pin: typeof raw.pin === 'string' && raw.pin.trim() ? raw.pin.trim() : '0000',
     rot: typeof raw.rot === 'number' ? raw.rot : 0,
     chatClearedAt: Math.max(serverCleared, localCleared),
     online: Boolean(raw.online),
@@ -269,7 +279,6 @@ function normalizeStudent(raw, idx = 0) {
 }
 
 let className = '정릉제일교회 유치아동부';
-let teacherPin = '1234';
 let teacherChatClearedAt = getLocalClearedAt('teacher');
 let students = [];
 let messages = [];
@@ -298,7 +307,6 @@ async function saveRoomConfig() {
   try {
     await setDoc(classroomDocRef, {
       className,
-      teacherPin,
       maxStudents: MAX_STUDENTS,
       updatedAt: Date.now()
     }, { merge: true });
@@ -308,10 +316,11 @@ async function saveRoomConfig() {
   }
 }
 
+// 학생 본인의 꾸미기만 저장 (코인·아이템은 여기서 쓰지 않음)
 async function saveStudentDoc(stu) {
   if (!stu?.id) return;
   try {
-    await setDoc(doc(studentsColRef, stu.id), stu, { merge: true });
+    await updateDoc(doc(studentsColRef, stu.id), { avatar: stu.avatar });
   } catch (err) {
     console.error('학생 데이터 저장 실패:', err);
     alert(`학생 저장 실패: ${err.message}`);
@@ -833,22 +842,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       room3D.boardMesh.material.map = makeChurchBannerTexture(className);
       room3D.boardMesh.material.needsUpdate = true;
-    }
-  }
-
-  function populateStudentLoginSelect() {
-    if (!loginStudentSelect) return;
-    const prevId = loginStudentSelect.value;
-    loginStudentSelect.innerHTML = '';
-    students.forEach((stu) => {
-      const opt = document.createElement('option');
-      opt.value = stu.id;
-      const genderText = stu.gender === 'female' ? '여' : '남';
-      opt.textContent = `${stu.name} (${genderText}) · ${stu.coins} 코인`;
-      loginStudentSelect.appendChild(opt);
-    });
-    if (prevId && students.some((s) => s.id === prevId)) {
-      loginStudentSelect.value = prevId;
     }
   }
 
@@ -2042,7 +2035,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     clearTimeout(moveSaveTimer);
-    moveSaveTimer = setTimeout(() => patchStudentTransform(student), 250);
+    moveSaveTimer = setTimeout(() => patchStudentTransform(student), 1000);
   }
 
   window.addEventListener('keydown', (e) => {
@@ -2417,21 +2410,23 @@ document.addEventListener('DOMContentLoaded', () => {
           buyBtn.disabled = !canAfford;
           buyBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
-            if (student.coins < item.price || student.ownedClothes.includes(item.id)) return;
-            student.coins -= item.price;
-            student.ownedClothes.push(item.id);
-            student.avatar[item.slot] = item.id;
-            if (item.slot === 'dress') {
-              student.avatar.top = '';
-              student.avatar.bottom = '';
-            } else if (item.slot === 'top' || item.slot === 'bottom') {
-              student.avatar.dress = '';
+            buyBtn.disabled = true;
+            try {
+              const ref = doc(studentsColRef, student.id);
+              await runTransaction(db, async (tx) => {
+                const d = (await tx.get(ref)).data();
+                if (d.coins < item.price || d.ownedClothes.includes(item.id)) throw new Error('구매할 수 없습니다.');
+                const avatar = { ...d.avatar, [item.slot]: item.id };
+                if (item.slot === 'dress') { avatar.top = ''; avatar.bottom = ''; }
+                else if (item.slot === 'top' || item.slot === 'bottom') avatar.dress = '';
+                tx.update(ref, { coins: d.coins - item.price, ownedClothes: [...d.ownedClothes, item.id], avatar });
+              });
+              previewItem = null;
+              if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
+            } catch (err) {
+              alert(`구매 실패: ${err.message}`);
+              buyBtn.disabled = false;
             }
-            previewItem = null;
-            renderStudentStudio();
-            if (saveStatusText) saveStatusText.textContent = '저장 중...';
-            await saveStudentDoc(student);
-            if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
           });
         }
 
@@ -2552,45 +2547,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
+      stopSync();
+      await signOut(auth);
       if (mainApp) mainApp.classList.add('hidden');
       if (loginScreen) loginScreen.classList.remove('hidden');
-      populateStudentLoginSelect();
     });
   }
 
-  if (teacherLoginForm) {
-    teacherLoginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const inputPin = (teacherPinInput?.value || '').trim();
-      if (inputPin !== teacherPin) {
-        alert('비밀번호가 틀립니다.');
-        return;
-      }
-      if (teacherPinInput) teacherPinInput.value = '';
-      currentSession = { role: 'teacher' };
+  async function login(id, password, role) {
+    try {
+      const { user } = await signInWithEmailAndPassword(auth, toEmail(id), password);
+      const ref = role === 'teacher' ? doc(db, 'teachers', user.uid) : doc(studentsColRef, user.uid);
+      if (!(await getDoc(ref)).exists()) throw new Error('권한 없음');
+      await startSync();
+      currentSession = role === 'teacher' ? { role } : { role, studentId: user.uid };
       enterApp('classroom');
-    });
+    } catch (err) {
+      console.error(err);
+      stopSync();
+      await signOut(auth);
+      alert('로그인할 수 없습니다. 아이디와 비밀번호를 확인해 주세요.');
+    }
   }
 
-  if (studentLoginForm) {
-    studentLoginForm.addEventListener('submit', (e) => {
+  [['teacher', teacherLoginForm, 'teacherIdInput', teacherPinInput],
+   ['student', studentLoginForm, 'studentIdInput', studentPinInput]].forEach(([role, form, idField, pw]) => {
+    form?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const stuId = loginStudentSelect?.value || students[0]?.id;
-      if (!stuId) {
-        alert('등록된 학생이 없습니다.');
-        return;
-      }
-      const stu = students.find((s) => s.id === stuId);
-      const inputPin = (studentPinInput?.value || '').trim();
-      if (!stu || inputPin !== stu.pin) {
-        alert('비밀번호가 틀립니다.');
-        return;
-      }
-      if (studentPinInput) studentPinInput.value = '';
-      currentSession = { role: 'student', studentId: stuId };
-      enterApp('classroom');
+      const password = pw.value;
+      pw.value = '';
+      await login(document.getElementById(idField).value, password, role);
     });
-  }
+  });
 
   if (classNameForm) {
     classNameForm.addEventListener('submit', async (e) => {
@@ -2604,85 +2592,33 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (teacherPinForm) {
-    teacherPinForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const nextPin = (newTeacherPin?.value || '').trim();
-      if (nextPin.length < 4) {
-        alert('교사 비밀번호는 4자리 이상으로 정해 주세요.');
-        return;
-      }
-      teacherPin = nextPin;
-      if (newTeacherPin) newTeacherPin.value = '';
-      await saveRoomConfig();
-      alert('교사 비밀번호가 변경되었습니다.');
-    });
-  }
-
-  if (addStudentForm) {
-    addStudentForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (students.length >= MAX_STUDENTS) {
-        alert(`최대 ${MAX_STUDENTS}명까지만 학생을 등록할 수 있습니다.`);
-        return;
-      }
-
-      const name = (newStudentName?.value || '').trim();
-      const pin = (newStudentPin?.value || '').trim();
-      const selectedGender = addStudentForm.querySelector('input[name="newStudentGender"]:checked')?.value || 'male';
-
-      if (!name) return;
-
-      if (students.some((s) => s.name === name)) {
-        alert(`'${name}' 이름이 이미 있습니다. 다른 이름으로 만들어 주세요.`);
-        return;
-      }
-      if (!/^\d{4}$/.test(pin)) {
-        alert('학생 비밀번호는 숫자 4자리로 입력해 주세요.');
-        return;
-      }
-
-      const isFemale = selectedGender === 'female';
+  addStudentForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (currentSession?.role !== 'teacher') return;
+    if (students.length >= MAX_STUDENTS) return alert(`최대 ${MAX_STUDENTS}명까지 등록할 수 있습니다.`);
+    const name = newStudentName.value.trim();
+    const loginId = document.getElementById('newStudentLogin').value.trim();
+    const female = addStudentForm.querySelector('input[name="newStudentGender"]:checked')?.value === 'female';
+    if (!name || !/^[a-z0-9]{3,20}$/i.test(loginId)) return alert('이름과 아이디(영문·숫자 3~20자)를 확인해 주세요.');
+    try {
+      const { user } = await createUserWithEmailAndPassword(signupAuth, toEmail(loginId), newStudentPin.value);
+      await signOut(signupAuth);
       const spawn = getSeatSpawn(students.length);
-      const newStudent = normalizeStudent({
-        id: `stu-${Date.now()}`,
-        name,
-        gender: isFemale ? 'female' : 'male',
-        coins: 0,
-        pin,
-        x: spawn.x,
-        z: spawn.z,
-        rot: 0,
-        chatClearedAt: 0,
-        online: false,
-        lastSeen: 0,
-        ownedClothes: [...BASE_OWNED_IDS],
+      await setDoc(doc(studentsColRef, user.uid), {
+        name, gender: female ? 'female' : 'male', coins: 0, x: spawn.x, z: spawn.z, rot: 0,
+        chatClearedAt: 0, online: false, lastSeen: 0, ownedClothes: [...BASE_OWNED_IDS],
         avatar: {
-          skin: isFemale ? 'white' : 'cream',
-          hair: isFemale ? 'long-female' : 'short-male',
-          hairColor: 'black',
-          top: isFemale ? 'top-rose' : 'top-basic',
-          bottom: 'bottom-basic',
-          dress: '',
-          shoes: 'shoes-basic',
-          neck: '',
-          wrist: '',
-          hand: '',
-          hat: '',
-          back: '',
-          mount: ''
+          skin: female ? 'white' : 'cream', hair: female ? 'long-female' : 'short-male', hairColor: 'black',
+          top: female ? 'top-rose' : 'top-basic', bottom: 'bottom-basic', dress: '', shoes: 'shoes-basic',
+          neck: '', wrist: '', hand: '', hat: '', back: '', mount: ''
         }
-      }, students.length);
-
-      if (newStudentName) newStudentName.value = '';
-      if (newStudentPin) newStudentPin.value = '';
-      const maleRadio = addStudentForm.querySelector('input[name="newStudentGender"][value="male"]');
-      if (maleRadio) maleRadio.checked = true;
-
-      await saveStudentDoc(newStudent);
-      alert(`${name} (${isFemale ? '여자' : '남자'}) 학생 계정이 생성되었습니다.`);
-    });
-  }
+      });
+      addStudentForm.reset();
+      alert(`${name} 학생 계정이 생성되었습니다.`);
+    } catch (err) {
+      alert(`계정 생성 실패: ${err.message}`);
+    }
+  });
 
   function renderTeacherPanel() {
     if (!teacherStudentList) return;
@@ -2698,7 +2634,7 @@ document.addEventListener('DOMContentLoaded', () => {
       nameEl.textContent = stu.name;
       const genderText = stu.gender === 'female' ? '여' : '남';
       const statusText = isStudentOnline(stu) ? ' · 🟢 온라인' : '';
-      info.append(nameEl, ` (${genderText}) · ${stu.coins} 코인 · PIN ${stu.pin}${statusText}`);
+      info.append(nameEl, ` (${genderText}) · ${stu.coins} 코인${statusText}`);
 
       const actions = document.createElement('div');
       actions.className = 'coin-actions';
@@ -2710,9 +2646,11 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.textContent = amount > 0 ? `+${amount}` : `${amount}`;
         btn.disabled = amount < 0 && stu.coins <= 0;
         btn.addEventListener('click', async () => {
-          stu.coins = Math.max(0, stu.coins + amount);
-          renderTeacherPanel();
-          await saveStudentDoc(stu);
+          try {
+            await updateDoc(doc(studentsColRef, stu.id), { coins: increment(amount) });
+          } catch (err) {
+            alert(`코인 변경 실패: ${err.message}`);
+          }
         });
         actions.appendChild(btn);
       });
@@ -2748,27 +2686,33 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  async function startSync() {
-    try {
-      const roomSnap = await getDoc(classroomDocRef);
-      if (!roomSnap.exists()) {
-        await saveRoomConfig();
-      }
+  let unsubs = [];
+  function stopSync() {
+    unsubs.forEach((off) => off());
+    unsubs = [];
+    students = [];
+    messages = [];
+    knownOnlineIds = new Set();
+    hasLoadedInitialStudents = false;
+  }
 
-      onSnapshot(classroomDocRef, (docSnap) => {
+  // 로그인한 뒤에만 구독. 학생 목록을 처음 받으면 완료.
+  function startSync() {
+    stopSync();
+    return new Promise((ready, fail) => {
+      unsubs.push(onSnapshot(classroomDocRef, (docSnap) => {
         if (!docSnap.exists()) return;
         const data = docSnap.data();
         className = data.className || className;
-        teacherPin = data.teacherPin || teacherPin;
         const serverTeacherCleared = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
         teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         syncClassNameUI();
         renderChat();
-      });
+      }));
 
-      onSnapshot(studentsColRef, (snap) => {
+      unsubs.push(onSnapshot(studentsColRef, (snap) => {
         const list = [];
-        snap.forEach((d, idx) => {
+        snap.docs.forEach((d, idx) => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
         students = list.slice(0, MAX_STUDENTS);
@@ -2793,10 +2737,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         syncClassNameUI();
-        populateStudentLoginSelect();
 
         if (currentSession?.role === 'student' && !getLoggedInStudent()) {
           stopPresenceHeartbeat();
+          stopSync();
+          signOut(auth);
           currentSession = null;
           previewItem = null;
           if (mainApp) mainApp.classList.add('hidden');
@@ -2804,23 +2749,24 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           refreshActiveView();
         }
-      });
+        ready();
+      }, fail));
 
       const msgQuery = query(messagesColRef, orderBy('createdAt', 'desc'), limit(60));
-      onSnapshot(msgQuery, (snap) => {
+      unsubs.push(onSnapshot(msgQuery, (snap) => {
         const list = [];
         snap.forEach((d) => {
           list.push({ id: d.id, ...d.data() });
         });
         messages = list.reverse();
         renderChat();
-      });
-    } catch (err) {
-      console.error('Firestore 연결 오류:', err);
-    }
+      }));
+    });
   }
 
+  window.addEventListener('pagehide', () => {
+    if (currentSession?.role === 'student') setStudentPresence(currentSession.studentId, false);
+  });
+
   syncClassNameUI();
-  populateStudentLoginSelect();
-  startSync();
 });
