@@ -133,6 +133,7 @@ const CLOTHES_CATALOG = [
   { id: 'top-lavender', category: 'top', slot: 'top', name: '평안의 라벤더 로브', color: '#8B7EC8', pattern: 'stripeV', price: 6 },
   { id: 'top-stripe', category: 'top', slot: 'top', name: '갈릴리 바다 튜닉', color: '#2563EB', pattern: 'stripe', price: 7 },
   { id: 'top-royal', category: 'top', slot: 'top', name: '의의 흉배 갑옷', color: '#27272A', pattern: 'armor', price: 9 },
+  { id: 'outfit-disciple', category: 'top', slot: 'top', name: '제자 로브 세트', color: '#8C5A2B', pattern: 'disciple', price: 15 },
   { id: 'top-seraph-200', category: 'top', slot: 'top', name: '스랍의 불꽃 예복', color: '#F59E0B', pattern: 'armor', price: 200, legendary: true, auraEffect: 'flame' },
 
   // 하의
@@ -144,16 +145,20 @@ const CLOTHES_CATALOG = [
   { id: 'bottom-jogger', category: 'bottom', slot: 'bottom', name: '믿음의 경주 팬츠', color: '#4B5563', pattern: 'sideLine', price: 8 },
   { id: 'bottom-celestial-200', category: 'bottom', slot: 'bottom', name: '천국 별빛 하의', color: '#312E81', pattern: 'sideLine', price: 200, legendary: true, auraEffect: 'sparkle' },
 
-  // 한벌옷 (드레스 3종)
+  // 한벌옷 (드레스 & 슈퍼 한정판 예수님 성의)
   { id: 'dress-pure', category: 'dress', slot: 'dress', name: '순백 예배 드레스', color: '#FFFFFF', price: 12 },
   { id: 'dress-sky', category: 'dress', slot: 'dress', name: '하늘빛 찬양 드레스', color: '#7DD3FC', price: 18 },
   { id: 'dress-royal-200', category: 'dress', slot: 'dress', name: '영광의 황금 드레스', color: '#FDE047', price: 200, legendary: true, auraEffect: 'royalAura' },
+  { id: 'outfit-jesus-1000', category: 'dress', slot: 'dress', name: '예수님 성의 (슈퍼 한정판)', color: '#FFFDF7', price: 1000, legendary: true, jesusAura: true, auraEffect: 'jesus3s' },
 
-  // 신발 / 목걸이 / 팔찌·시계
+  // 신발 / 선글라스 / 목걸이 / 팔찌·시계
   { id: 'shoes-basic', category: 'fashion', slot: 'shoes', name: '기본 운동화', color: '#FFFFFF', price: 0 },
   { id: 'shoes-red', category: 'fashion', slot: 'shoes', name: '열정의 레드 스니커즈', color: '#DC2626', price: 6 },
   { id: 'shoes-gold', category: 'fashion', slot: 'shoes', name: '영광의 골드 부츠', color: '#F59E0B', price: 16, legendary: true },
   { id: 'shoes-wing', category: 'fashion', slot: 'shoes', name: '날개 슈즈', color: '#E0F2FE', price: 24, legendary: true },
+
+  { id: 'glasses-cool', category: 'fashion', slot: 'eyewear', name: '스웨그 선글라스', color: '#0F172A', price: 8 },
+  { id: 'glasses-gold', category: 'fashion', slot: 'eyewear', name: '골드 선글라스', color: '#FACC15', price: 22, legendary: true },
 
   { id: 'neck-cross', category: 'fashion', slot: 'neck', name: '은혜 십자가 목걸이', color: '#FBBF24', price: 7 },
   { id: 'neck-pearl', category: 'fashion', slot: 'neck', name: '순결 진주 목걸이', color: '#F8FAFC', price: 10 },
@@ -207,8 +212,9 @@ const CLOTHES_CATALOG = [
 const SLOT_LABELS = {
   top: '상의',
   bottom: '하의',
-  dress: '드레스',
+  dress: '의상/드레스',
   shoes: '신발',
+  eyewear: '선글라스',
   neck: '목걸이',
   wrist: '팔찌/시계',
   hand: '손 / 성물',
@@ -219,21 +225,38 @@ const SLOT_LABELS = {
 
 const ITEM_CATEGORIES = [
   { id: 'all', label: '전체' },
-  { id: 'dress', label: '드레스' },
+  { id: 'dress', label: '성의 & 드레스' },
   { id: 'top', label: '상의' },
   { id: 'bottom', label: '하의' },
-  { id: 'fashion', label: '신발·목걸이·시계' },
-  { id: 'accessory', label: '성물 & 악세사리' },
+  { id: 'fashion', label: '선글라스·신발·목걸이' },
+  { id: 'accessory', label: '성물 & 날개' },
   { id: 'mount', label: '탈것' }
 ];
 
 const BASE_OWNED_IDS = ['top-basic', 'top-rose', 'bottom-basic', 'shoes-basic'];
 
-// 상점 카드용 미니 벡터 썸네일 (이모지 대체)
 function renderShopItemSVG(item) {
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
 
+  if (item.slot === 'eyewear') {
+    return `
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="8" y="23" width="20" height="15" rx="4" fill="${c}" stroke="#FBBF24" stroke-width="2.5"/>
+        <rect x="36" y="23" width="20" height="15" rx="4" fill="${c}" stroke="#FBBF24" stroke-width="2.5"/>
+        <path d="M28 28 H36 M8 27 L4 25 M56 27 L60 25" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
+  if (item.id === 'outfit-jesus-1000') {
+    return `
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="24" fill="none" stroke="#FDE047" stroke-width="2.5" stroke-dasharray="5 3"/>
+        <path d="M21 15 L32 20 L43 15 L51 23 L46 31 L42 29 L42 54 H22 V29 L18 31 L13 23 Z" fill="#FFFDF7" stroke="#D97706" stroke-width="2.4"/>
+        <path d="M32 24v16M26 30h12" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    `;
+  }
   if (item.slot === 'top' || item.slot === 'dress') {
     const isDress = item.slot === 'dress';
     return `
@@ -241,7 +264,7 @@ function renderShopItemSVG(item) {
         <path d="M22 14 L32 19 L42 14 L52 22 L47 31 L42 28 L42 ${isDress ? '54' : '48'} L22 ${isDress ? '54' : '48'} L22 28 L17 31 L12 22 Z"
               fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
         ${isDress ? '<path d="M22 36 H42" stroke="#FBBF24" stroke-width="2.5"/>' : ''}
-        ${item.pattern === 'cross' ? '<path d="M32 25v14M27 30h10" stroke="#FFF" stroke-width="2.5" stroke-linecap="round"/>' : ''}
+        ${item.pattern === 'cross' || item.pattern === 'disciple' ? '<path d="M32 25v14M27 30h10" stroke="#FFF" stroke-width="2.5" stroke-linecap="round"/>' : ''}
         ${item.pattern === 'heart' ? '<circle cx="32" cy="32" r="4.5" fill="#FFF1F2"/>' : ''}
         ${item.pattern === 'star' ? '<circle cx="32" cy="32" r="5" fill="#FEF08A"/>' : ''}
         ${item.pattern === 'armor' ? '<rect x="27" y="24" width="10" height="15" rx="2" fill="none" stroke="#FACC15" stroke-width="2"/>' : ''}
@@ -314,6 +337,7 @@ function normalizeStudent(raw, idx = 0) {
       bottom: raw.avatar?.bottom || 'bottom-basic',
       dress: raw.avatar?.dress || '',
       shoes: raw.avatar?.shoes || 'shoes-basic',
+      eyewear: raw.avatar?.eyewear || '',
       neck: raw.avatar?.neck || '',
       wrist: raw.avatar?.wrist || '',
       hand: raw.avatar?.hand || '',
@@ -671,31 +695,38 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // 3초 주기 자체발광 이펙트 + 고가 날개/오라 애니메이션
   function animateAvatarEffects(effects, timeSec) {
+    const cycle3s = timeSec % 3.0;
+    // 3.0초 중 0.0~0.75초 구간에서 강렬한 자체발광 피크 발생
+    const burstFactor = cycle3s < 0.75
+      ? Math.sin((cycle3s / 0.75) * Math.PI)
+      : 0;
+
     effects.forEach((fx) => {
       if (fx.type === 'flame') {
         const cycle = (timeSec * fx.speed + fx.phase) % 1;
-        const rise = cycle * (fx.riseHeight || 0.36);
+        const rise = cycle * (fx.riseHeight || 0.38);
         const flicker = 0.75 + 0.35 * Math.sin(timeSec * 18 + fx.phase * 2.1);
-        const scaleXZ = (1 - cycle * 0.55) * flicker;
-        const scaleY = (0.85 + cycle * 0.85) * flicker;
+        const scaleXZ = (1 - cycle * 0.52) * flicker;
+        const scaleY = (0.88 + cycle * 0.92) * flicker;
 
-        fx.mesh.position.x = fx.baseX + Math.sin(timeSec * 13 + fx.phase) * 0.045;
+        fx.mesh.position.x = fx.baseX + Math.sin(timeSec * 13 + fx.phase) * 0.05;
         fx.mesh.position.y = fx.baseY + rise;
-        fx.mesh.position.z = fx.baseZ + Math.cos(timeSec * 11 + fx.phase) * 0.03;
+        fx.mesh.position.z = fx.baseZ + Math.cos(timeSec * 11 + fx.phase) * 0.035;
         fx.mesh.rotation.z = (fx.baseRotZ || 0) + Math.sin(timeSec * 16 + fx.phase) * 0.25;
         fx.mesh.scale.set(scaleXZ, scaleY, scaleXZ);
         if (fx.mesh.material) {
           fx.mesh.material.opacity = Math.max(0.1, (1 - cycle) * 0.96);
         }
       } else if (fx.type === 'star') {
-        const pulse = 0.65 + 0.5 * Math.sin(timeSec * fx.speed + fx.phase);
-        fx.mesh.position.y = fx.baseY + Math.sin(timeSec * 2.6 + fx.phase) * 0.08;
-        fx.mesh.rotation.y = timeSec * 2.5 + fx.phase;
-        fx.mesh.rotation.z = timeSec * 1.8;
+        const pulse = 0.65 + 0.55 * Math.sin(timeSec * fx.speed + fx.phase) + burstFactor * 0.45;
+        fx.mesh.position.y = fx.baseY + Math.sin(timeSec * 2.8 + fx.phase) * 0.1;
+        fx.mesh.rotation.y = timeSec * 2.8 + fx.phase;
+        fx.mesh.rotation.z = timeSec * 2.0;
         fx.mesh.scale.setScalar(pulse);
         if (fx.mesh.material) {
-          fx.mesh.material.opacity = 0.45 + 0.55 * Math.abs(Math.sin(timeSec * fx.speed + fx.phase));
+          fx.mesh.material.opacity = Math.min(1, 0.48 + 0.52 * Math.abs(Math.sin(timeSec * fx.speed + fx.phase)) + burstFactor * 0.35);
         }
       } else if (fx.type === 'wingFlap') {
         fx.mesh.rotation.y = fx.baseRotY + Math.sin(timeSec * fx.speed + fx.phase) * fx.amp;
@@ -703,6 +734,26 @@ document.addEventListener('DOMContentLoaded', () => {
         fx.mesh.position.y = fx.baseY + Math.sin(timeSec * fx.speed + fx.phase) * fx.amp;
       } else if (fx.type === 'spinRing') {
         fx.mesh.rotation.z = timeSec * fx.speed + fx.phase;
+        const ringScale = 1 + burstFactor * 0.22;
+        fx.mesh.scale.setScalar(ringScale);
+      } else if (fx.type === 'jesusPulseMat') {
+        // 예수님 성의 자체발광 강도: 평상시 0.35 -> 3초마다 최대 2.4까지 자체발광
+        if (fx.mesh.material) {
+          fx.mesh.material.emissiveIntensity = 0.35 + burstFactor * 2.05;
+        }
+      } else if (fx.type === 'jesusHaloBurst') {
+        const s = 1 + burstFactor * 0.42;
+        fx.mesh.scale.setScalar(s);
+        if (fx.mesh.material) {
+          fx.mesh.material.opacity = Math.min(1, 0.35 + burstFactor * 0.65);
+        }
+      } else if (fx.type === 'jesusRay') {
+        fx.mesh.rotation.z = fx.baseRotZ + timeSec * 0.65;
+        const rayScale = 0.75 + burstFactor * 0.85;
+        fx.mesh.scale.set(rayScale, rayScale, 1);
+        if (fx.mesh.material) {
+          fx.mesh.material.opacity = 0.14 + burstFactor * 0.62;
+        }
       }
     });
   }
@@ -768,7 +819,24 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.fillStyle = baseColor;
     ctx.fillRect(0, 0, 512, 512);
 
-    if (pattern === 'stripe') {
+    if (pattern === 'disciple') {
+      // 갈릴리 제자 로브: 허리띠 + 금실 테두리 + 사선 숄
+      ctx.fillStyle = '#5C3A1E';
+      ctx.fillRect(0, 315, 512, 48);
+      ctx.fillStyle = '#FBBF24';
+      ctx.fillRect(226, 305, 60, 68);
+      ctx.strokeStyle = '#EAB308';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(18, 18, 476, 476);
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.24)';
+      ctx.beginPath();
+      ctx.moveTo(90, 0);
+      ctx.lineTo(190, 0);
+      ctx.lineTo(390, 512);
+      ctx.lineTo(290, 512);
+      ctx.closePath();
+      ctx.fill();
+    } else if (pattern === 'stripe') {
       ctx.fillStyle = 'rgba(255,255,255,0.32)';
       for (let y = 24; y < 512; y += 64) {
         ctx.fillRect(0, y, 512, 20);
@@ -925,10 +993,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function addFlameParticles(parentGroup, outEffects, anchors) {
     const THREE = window.THREE;
     const palette = [
-      { color: '#FFF176', geo: () => new THREE.ConeGeometry(0.1, 0.26, 10) },
-      { color: '#FF9100', geo: () => new THREE.ConeGeometry(0.13, 0.3, 10) },
-      { color: '#FF3D00', geo: () => new THREE.ConeGeometry(0.12, 0.24, 10) },
-      { color: '#FFEA00', geo: () => new THREE.SphereGeometry(0.08, 10, 8) }
+      { color: '#FFF176', geo: () => new THREE.ConeGeometry(0.11, 0.28, 10) },
+      { color: '#FF9100', geo: () => new THREE.ConeGeometry(0.14, 0.34, 10) },
+      { color: '#FF3D00', geo: () => new THREE.ConeGeometry(0.13, 0.26, 10) },
+      { color: '#FFEA00', geo: () => new THREE.SphereGeometry(0.09, 10, 8) }
     ];
 
     anchors.forEach((a, idx) => {
@@ -951,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
           baseY: a.y,
           baseZ: a.z,
           baseRotZ: a.rotZ || 0,
-          riseHeight: a.rise || 0.34,
+          riseHeight: a.rise || 0.36,
           speed: 1.9 + (idx % 4) * 0.32,
           phase: idx * 1.15
         });
@@ -959,47 +1027,133 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // 예수님 성의 (1,000코인) 전용: 3초마다 자체발광 후광·광선·파티클 이펙트
+  function addJesus1000Effect(group, outEffects) {
+    const THREE = window.THREE;
+    if (!Array.isArray(outEffects)) return;
+
+    const haloGroup = new THREE.Group();
+    haloGroup.position.set(0, 2.08, -0.34);
+
+    const haloRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.92, 0.065, 16, 48),
+      new THREE.MeshStandardMaterial({
+        color: '#FEF08A',
+        emissive: '#F59E0B',
+        emissiveIntensity: 1.4,
+        roughness: 0.15
+      })
+    );
+    haloGroup.add(haloRing);
+
+    const rayCount = 8;
+    for (let i = 0; i < rayCount; i++) {
+      const ang = (i / rayCount) * Math.PI * 2;
+      const ray = new THREE.Mesh(
+        new THREE.ConeGeometry(0.075, 0.52, 6),
+        new THREE.MeshBasicMaterial({
+          color: '#FEF9C3',
+          transparent: true,
+          opacity: 0.45
+        })
+      );
+      ray.position.set(Math.cos(ang) * 1.05, Math.sin(ang) * 1.05, -0.02);
+      ray.rotation.z = ang - Math.PI / 2;
+      haloGroup.add(ray);
+      outEffects.push({
+        type: 'jesusRay',
+        mesh: ray,
+        baseRotZ: ang - Math.PI / 2,
+        phase: i * 0.5
+      });
+    }
+
+    group.add(haloGroup);
+    outEffects.push({
+      type: 'jesusHaloBurst',
+      mesh: haloGroup,
+      phase: 0
+    });
+
+    const floorLightRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.75, 1.08, 48),
+      new THREE.MeshBasicMaterial({
+        color: '#FDE047',
+        transparent: true,
+        opacity: 0.65,
+        side: THREE.DoubleSide
+      })
+    );
+    floorLightRing.rotation.x = -Math.PI / 2;
+    floorLightRing.position.y = 0.05;
+    group.add(floorLightRing);
+    outEffects.push({ type: 'spinRing', mesh: floorLightRing, speed: 1.6, phase: 0 });
+
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2;
+      const sx = Math.cos(ang) * 0.92;
+      const sy = 0.7 + (i % 4) * 0.38;
+      const sz = Math.sin(ang) * 0.92;
+      const star = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.11, 0),
+        new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? '#FEF9C3' : '#FBBF24',
+          transparent: true,
+          opacity: 0.95
+        })
+      );
+      star.position.set(sx, sy, sz);
+      group.add(star);
+      outEffects.push({ type: 'star', mesh: star, baseY: sy, speed: 4.6 + i * 0.35, phase: i * 0.8 });
+    }
+  }
+
   function addOutfit200Effect(group, item, outEffects) {
     const THREE = window.THREE;
     if (!item || item.price < 200 || !Array.isArray(outEffects)) return;
 
+    if (item.jesusAura) {
+      addJesus1000Effect(group, outEffects);
+      return;
+    }
+
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.58, 0.78, 32),
+      new THREE.RingGeometry(0.58, 0.82, 36),
       new THREE.MeshBasicMaterial({
         color: item.auraEffect === 'sparkle' ? '#7DD3FC' : '#FDE047',
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.5,
         side: THREE.DoubleSide
       })
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.04;
     group.add(ring);
-    outEffects.push({ type: 'spinRing', mesh: ring, speed: 1.4, phase: 0 });
+    outEffects.push({ type: 'spinRing', mesh: ring, speed: 1.5, phase: 0 });
 
     if (item.auraEffect === 'flame') {
       addFlameParticles(group, outEffects, [
-        { x: -0.45, y: 1.05, z: 0.1, rise: 0.25 },
-        { x: 0.45, y: 1.05, z: 0.1, rise: 0.25 },
-        { x: 0, y: 1.32, z: -0.25, rise: 0.28 }
+        { x: -0.48, y: 1.05, z: 0.12, rise: 0.28 },
+        { x: 0.48, y: 1.05, z: 0.12, rise: 0.28 },
+        { x: 0, y: 1.32, z: -0.26, rise: 0.32 }
       ]);
     } else {
-      for (let i = 0; i < 6; i++) {
-        const ang = (i / 6) * Math.PI * 2;
-        const sx = Math.cos(ang) * 0.72;
-        const sy = 0.75 + (i % 3) * 0.35;
-        const sz = Math.sin(ang) * 0.72;
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const sx = Math.cos(ang) * 0.78;
+        const sy = 0.72 + (i % 3) * 0.36;
+        const sz = Math.sin(ang) * 0.78;
         const star = new THREE.Mesh(
-          new THREE.OctahedronGeometry(0.08, 0),
+          new THREE.OctahedronGeometry(0.09, 0),
           new THREE.MeshBasicMaterial({
             color: i % 2 === 0 ? '#FEF08A' : '#38BDF8',
             transparent: true,
-            opacity: 0.9
+            opacity: 0.92
           })
         );
         star.position.set(sx, sy, sz);
         group.add(star);
-        outEffects.push({ type: 'star', mesh: star, baseY: sy, speed: 4.2 + i * 0.4, phase: i * 1.1 });
+        outEffects.push({ type: 'star', mesh: star, baseY: sy, speed: 4.4 + i * 0.4, phase: i * 1.1 });
       }
     }
   }
@@ -1203,6 +1357,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const dressObj = CLOTHES_CATALOG.find((c) => c.id === avatarData?.dress && !c.comingSoon) || null;
     const shoesObj = CLOTHES_CATALOG.find((c) => c.id === avatarData?.shoes && !c.comingSoon)
       || CLOTHES_CATALOG.find((c) => c.id === 'shoes-basic');
+    const eyewearId = avatarData?.eyewear || '';
     const neckId = avatarData?.neck || '';
     const wristId = avatarData?.wrist || '';
     const hairId = avatarData?.hair || 'short-male';
@@ -1216,7 +1371,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const topTex = makeClothesTexture(topObj.color, topObj.pattern);
     const topMat = topTex
-      ? new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.6 })
+      ? new THREE.MeshStandardMaterial({
+          map: topTex,
+          roughness: topObj.legendary ? 0.25 : 0.6,
+          metalness: topObj.legendary ? 0.35 : 0.05,
+          emissive: topObj.legendary ? '#F59E0B' : '#000000',
+          emissiveIntensity: topObj.legendary ? 0.35 : 0
+        })
       : mat(topObj.color);
 
     const isSkirt = bottomObj.pattern === 'pleat';
@@ -1249,7 +1410,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return mesh;
     };
 
-    // 다리 & 신발 (피벗 기반 걷기 애니메이션 지원)
+    // 다리 & 신발
     const legPivots = [];
     [-0.17, 0.17].forEach((lx) => {
       const legPivot = new THREE.Group();
@@ -1276,25 +1437,36 @@ document.addEventListener('DOMContentLoaded', () => {
       legPivots.push(legPivot);
     });
 
-    // 상의 / 드레스 / 하의
+    // 상의 / 드레스(예수님 성의 포함) / 하의
     if (dressObj) {
-      const dressMat = mat(dressObj.color, {
-        roughness: dressObj.legendary ? 0.25 : 0.55,
-        metalness: dressObj.legendary ? 0.35 : 0.05,
-        emissive: dressObj.legendary ? '#F59E0B' : '#000000',
-        emissiveIntensity: dressObj.legendary ? 0.25 : 0,
+      const isJesus = Boolean(dressObj.jesusAura);
+      const dressMat = new THREE.MeshStandardMaterial({
+        color: dressObj.color,
+        roughness: dressObj.legendary ? 0.2 : 0.55,
+        metalness: dressObj.legendary ? 0.4 : 0.05,
+        emissive: isJesus ? '#FDE047' : (dressObj.legendary ? '#F59E0B' : '#000000'),
+        emissiveIntensity: isJesus ? 0.55 : (dressObj.legendary ? 0.25 : 0),
         side: THREE.DoubleSide
       });
-      add(new THREE.CapsuleGeometry(0.35, 0.24, 8, 20), dressMat, 0, 1.02, 0);
-      const skirtFlare = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.62, 0.56, 28, 1, true), dressMat);
-      skirtFlare.position.set(0, 0.52, 0);
+
+      const torsoMesh = add(new THREE.CapsuleGeometry(0.36, 0.28, 8, 20), dressMat, 0, 1.02, 0);
+      const skirtFlare = new THREE.Mesh(new THREE.CylinderGeometry(0.31, isJesus ? 0.68 : 0.62, 0.6, 28, 1, true), dressMat);
+      skirtFlare.position.set(0, 0.5, 0);
       skirtFlare.castShadow = true;
       group.add(skirtFlare);
 
-      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 10, 24), mat('#FBBF24'));
+      // 자주색 성의 띠 (예수님 성의 디테일) + 골드 허리띠
+      const sashColor = isJesus ? '#7E22CE' : '#FBBF24';
+      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.33, isJesus ? 0.042 : 0.03, 10, 24), mat(sashColor, { metalness: 0.4 }));
       sash.rotation.x = Math.PI / 2;
       sash.position.set(0, 0.78, 0);
       group.add(sash);
+
+      if (isJesus && Array.isArray(outEffects)) {
+        outEffects.push({ type: 'jesusPulseMat', mesh: torsoMesh, phase: 0 });
+        outEffects.push({ type: 'jesusPulseMat', mesh: skirtFlare, phase: 0.2 });
+      }
+
       addOutfit200Effect(group, dressObj, outEffects);
     } else {
       if (isSkirt) {
@@ -1310,9 +1482,9 @@ document.addEventListener('DOMContentLoaded', () => {
       addOutfit200Effect(group, bottomObj, outEffects);
     }
 
-    const sleeveMat = dressObj ? mat(dressObj.color, { roughness: 0.55 }) : topMat;
+    const sleeveMat = dressObj ? mat(dressObj.color, { roughness: 0.5 }) : topMat;
 
-    // 팔 (피벗 기반 걷기 애니메이션 지원)
+    // 팔
     const armPivots = [];
     [-1, 1].forEach((side) => {
       const armPivot = new THREE.Group();
@@ -1388,6 +1560,34 @@ document.addEventListener('DOMContentLoaded', () => {
     const smile = add(new THREE.TorusGeometry(0.07, 0.018, 8, 16, Math.PI), eyeMat, 0, headY - 0.14, 0.57);
     smile.rotation.z = Math.PI;
 
+    // 선글라스 (eyewear 슬롯)
+    if (eyewearId) {
+      const gItem = CLOTHES_CATALOG.find((c) => c.id === eyewearId);
+      const isGoldGlasses = eyewearId === 'glasses-gold';
+      const frameMat = mat(isGoldGlasses ? '#FACC15' : '#1E293B', { metalness: 0.7, roughness: 0.2 });
+      const lensMat = new THREE.MeshStandardMaterial({
+        color: isGoldGlasses ? '#FEF08A' : '#090D16',
+        emissive: isGoldGlasses ? '#F59E0B' : '#1E3A8A',
+        emissiveIntensity: 0.35,
+        roughness: 0.1,
+        metalness: 0.5
+      });
+
+      [-0.21, 0.21].forEach((lx) => {
+        const lens = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.15, 0.04), lensMat);
+        lens.position.set(lx, headY + 0.02, 0.61);
+        group.add(lens);
+
+        const rim = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.18, 0.03), frameMat);
+        rim.position.set(lx, headY + 0.02, 0.6);
+        group.add(rim);
+      });
+
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.04), frameMat);
+      bridge.position.set(0, headY + 0.04, 0.61);
+      group.add(bridge);
+    }
+
     // 헤어스타일 4종
     const cap = add(new THREE.SphereGeometry(0.64, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat, 0, headY, 0);
     cap.rotation.x = -0.35;
@@ -1448,7 +1648,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 손 / 성물 (왼팔 피벗에 부착)
+    // 손 / 성물
     if (handId) {
       const handGroup = new THREE.Group();
       handGroup.position.set(-0.14, -0.44, 0.15);
@@ -1570,26 +1770,26 @@ document.addEventListener('DOMContentLoaded', () => {
       armPivots[0].add(handGroup);
     }
 
-    // 날개 / 망토
+    // 고화력 날개 / 망토
     if (backId === 'back-cape-red' || backId === 'back-cape-glow') {
       const isGlow = backId === 'back-cape-glow';
       const capeMat = isGlow
         ? new THREE.MeshStandardMaterial({
             color: '#FDE047',
             emissive: '#F59E0B',
-            emissiveIntensity: 0.75,
-            roughness: 0.25,
+            emissiveIntensity: 0.85,
+            roughness: 0.22,
             side: THREE.DoubleSide
           })
         : mat('#DC2626', { roughness: 0.65, side: THREE.DoubleSide });
 
-      const cape = add(new THREE.BoxGeometry(0.76, 0.96, 0.05), capeMat, 0, 0.84, -0.37);
+      const cape = add(new THREE.BoxGeometry(0.78, 0.98, 0.05), capeMat, 0, 0.84, -0.37);
       cape.rotation.x = 0.22;
 
       if (isGlow) {
         const aura = new THREE.Mesh(
-          new THREE.RingGeometry(0.55, 0.95, 32),
-          new THREE.MeshBasicMaterial({ color: '#FEF08A', transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+          new THREE.RingGeometry(0.55, 0.98, 32),
+          new THREE.MeshBasicMaterial({ color: '#FEF08A', transparent: true, opacity: 0.5, side: THREE.DoubleSide })
         );
         aura.position.set(0, 0.95, -0.44);
         group.add(aura);
@@ -1597,24 +1797,29 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (backId === 'back-wing-angel') {
       const wingMat = new THREE.MeshStandardMaterial({
         color: '#FFFFFF',
-        emissive: '#E0F2FE',
-        emissiveIntensity: 0.35,
-        roughness: 0.4
+        emissive: '#BAE6FD',
+        emissiveIntensity: 0.55,
+        roughness: 0.3
       });
+      const featherGold = mat('#FDE047', { emissive: '#F59E0B', emissiveIntensity: 0.45 });
       [-1, 1].forEach((side, idx) => {
         const wingPivot = new THREE.Group();
         wingPivot.position.set(side * 0.22, 1.1, -0.35);
         wingPivot.rotation.y = -side * 0.22;
 
-        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.28, 0.06), wingMat);
-        upper.position.set(side * 0.34, 0.08, 0);
-        upper.rotation.z = side * 0.4;
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.32, 0.06), wingMat);
+        upper.position.set(side * 0.4, 0.1, 0);
+        upper.rotation.z = side * 0.42;
 
-        const lower = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.2, 0.05), wingMat);
-        lower.position.set(side * 0.25, -0.16, 0);
+        const mid = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 0.055), featherGold);
+        mid.position.set(side * 0.33, -0.04, -0.01);
+        mid.rotation.z = side * 0.25;
+
+        const lower = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.05), wingMat);
+        lower.position.set(side * 0.27, -0.18, 0);
         lower.rotation.z = side * 0.14;
 
-        wingPivot.add(upper, lower);
+        wingPivot.add(upper, mid, lower);
         group.add(wingPivot);
 
         if (Array.isArray(outEffects)) {
@@ -1622,8 +1827,8 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'wingFlap',
             mesh: wingPivot,
             baseRotY: wingPivot.rotation.y,
-            speed: 3.2,
-            amp: 0.14,
+            speed: 3.4,
+            amp: 0.18,
             phase: idx * 0.4
           });
         }
@@ -1631,18 +1836,18 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (backId === 'back-wing-fairy') {
       const upperMat = new THREE.MeshStandardMaterial({
         color: '#E879F9',
-        emissive: '#A855F7',
-        emissiveIntensity: 0.55,
+        emissive: '#C026D3',
+        emissiveIntensity: 0.75,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.88,
         roughness: 0.2
       });
       const lowerMat = new THREE.MeshStandardMaterial({
         color: '#F472B6',
-        emissive: '#EC4899',
-        emissiveIntensity: 0.45,
+        emissive: '#DB2777',
+        emissiveIntensity: 0.65,
         transparent: true,
-        opacity: 0.85,
+        opacity: 0.88,
         roughness: 0.2
       });
 
@@ -1651,15 +1856,15 @@ document.addEventListener('DOMContentLoaded', () => {
         pivot.position.set(side * 0.18, 1.08, -0.35);
         pivot.rotation.y = -side * 0.28;
 
-        const topWing = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.24, 0.04, 20), upperMat);
+        const topWing = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.26, 0.04, 20), upperMat);
         topWing.rotation.x = Math.PI / 2;
-        topWing.scale.set(1.25, 1, 0.85);
-        topWing.position.set(side * 0.44, 0.22, 0);
+        topWing.scale.set(1.3, 1, 0.88);
+        topWing.position.set(side * 0.48, 0.24, 0);
         topWing.rotation.z = side * 0.35;
 
-        const botWing = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.18, 0.04, 20), lowerMat);
+        const botWing = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.2, 0.04, 20), lowerMat);
         botWing.rotation.x = Math.PI / 2;
-        botWing.position.set(side * 0.34, -0.2, 0);
+        botWing.position.set(side * 0.36, -0.22, 0);
         botWing.rotation.z = -side * 0.25;
 
         pivot.add(topWing, botWing);
@@ -1670,19 +1875,19 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'wingFlap',
             mesh: pivot,
             baseRotY: pivot.rotation.y,
-            speed: 5.5,
-            amp: 0.22,
+            speed: 5.8,
+            amp: 0.25,
             phase: idx * 0.25
           });
         }
       });
     } else if (backId === 'back-wing-dragon') {
-      const boneMat = mat('#1E1B4B', { roughness: 0.35, metalness: 0.3 });
+      const boneMat = mat('#1E1B4B', { roughness: 0.3, metalness: 0.4 });
       const membraneMat = new THREE.MeshStandardMaterial({
-        color: '#6D28D9',
-        emissive: '#4C1D95',
-        emissiveIntensity: 0.65,
-        roughness: 0.35
+        color: '#7C3AED',
+        emissive: '#5B21B6',
+        emissiveIntensity: 0.85,
+        roughness: 0.3
       });
 
       [-1, 1].forEach((side, idx) => {
@@ -1690,20 +1895,20 @@ document.addEventListener('DOMContentLoaded', () => {
         pivot.position.set(side * 0.2, 1.12, -0.36);
         pivot.rotation.y = -side * 0.24;
 
-        const topBone = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.09, 0.07), boneMat);
-        topBone.position.set(side * 0.45, 0.24, 0);
+        const topBone = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.1, 0.07), boneMat);
+        topBone.position.set(side * 0.5, 0.26, 0);
         topBone.rotation.z = side * 0.48;
 
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.2, 8), mat('#E2E8F0'));
-        claw.position.set(side * 0.85, 0.46, 0);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), mat('#FDE047', { emissive: '#F59E0B', emissiveIntensity: 0.5 }));
+        claw.position.set(side * 0.94, 0.5, 0);
         claw.rotation.z = -side * 0.5;
 
-        const web1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.34, 0.04), membraneMat);
-        web1.position.set(side * 0.42, 0.05, 0);
+        const web1 = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.36, 0.04), membraneMat);
+        web1.position.set(side * 0.46, 0.05, 0);
         web1.rotation.z = side * 0.32;
 
-        const web2 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.28, 0.04), membraneMat);
-        web2.position.set(side * 0.3, -0.2, 0);
+        const web2 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.3, 0.04), membraneMat);
+        web2.position.set(side * 0.34, -0.22, 0);
         web2.rotation.z = side * 0.1;
 
         pivot.add(topBone, claw, web1, web2);
@@ -1714,8 +1919,8 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'wingFlap',
             mesh: pivot,
             baseRotY: pivot.rotation.y,
-            speed: 2.8,
-            amp: 0.16,
+            speed: 3.0,
+            amp: 0.18,
             phase: idx * 0.3
           });
         }
@@ -1723,15 +1928,15 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (backId === 'back-wing-galaxy') {
       const cosmicOuter = new THREE.MeshStandardMaterial({
         color: '#312E81',
-        emissive: '#4F46E5',
-        emissiveIntensity: 0.75,
-        roughness: 0.25
+        emissive: '#6366F1',
+        emissiveIntensity: 0.95,
+        roughness: 0.22
       });
       const cosmicInner = new THREE.MeshStandardMaterial({
         color: '#38BDF8',
-        emissive: '#0284C7',
-        emissiveIntensity: 0.85,
-        roughness: 0.2
+        emissive: '#0EA5E9',
+        emissiveIntensity: 1.05,
+        roughness: 0.18
       });
 
       [-1, 1].forEach((side, sideIdx) => {
@@ -1739,16 +1944,16 @@ document.addEventListener('DOMContentLoaded', () => {
         pivot.position.set(side * 0.2, 1.12, -0.36);
         pivot.rotation.y = -side * 0.25;
 
-        const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.3, 0.06), cosmicOuter);
-        w1.position.set(side * 0.44, 0.18, 0);
+        const w1 = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.34, 0.06), cosmicOuter);
+        w1.position.set(side * 0.48, 0.2, 0);
         w1.rotation.z = side * 0.46;
 
-        const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.22, 0.065), cosmicInner);
-        w2.position.set(side * 0.36, -0.04, 0.01);
+        const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.25, 0.065), cosmicInner);
+        w2.position.set(side * 0.4, -0.04, 0.01);
         w2.rotation.z = side * 0.26;
 
-        const w3 = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.05), cosmicOuter);
-        w3.position.set(side * 0.26, -0.24, 0);
+        const w3 = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.2, 0.05), cosmicOuter);
+        w3.position.set(side * 0.3, -0.26, 0);
         w3.rotation.z = side * 0.06;
 
         pivot.add(w1, w2, w3);
@@ -1759,19 +1964,19 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'wingFlap',
             mesh: pivot,
             baseRotY: pivot.rotation.y,
-            speed: 3.0,
-            amp: 0.15,
+            speed: 3.2,
+            amp: 0.17,
             phase: sideIdx * 0.35
           });
 
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < 5; i++) {
             const starMesh = new THREE.Mesh(
-              new THREE.OctahedronGeometry(0.085, 0),
-              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#FEF08A' : '#7DD3FC', transparent: true, opacity: 0.9 })
+              new THREE.OctahedronGeometry(0.095, 0),
+              new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? '#FEF08A' : '#7DD3FC', transparent: true, opacity: 0.95 })
             );
-            const sx = side * (0.35 + i * 0.16);
-            const sy = 0.92 + (i % 3) * 0.18;
-            const sz = -0.44;
+            const sx = side * (0.34 + i * 0.16);
+            const sy = 0.92 + (i % 3) * 0.2;
+            const sz = -0.45;
             starMesh.position.set(sx, sy, sz);
             group.add(starMesh);
 
@@ -1779,7 +1984,7 @@ document.addEventListener('DOMContentLoaded', () => {
               type: 'star',
               mesh: starMesh,
               baseY: sy,
-              speed: 4.5 + i * 0.7,
+              speed: 4.8 + i * 0.7,
               phase: sideIdx * 1.9 + i * 1.3
             });
           }
@@ -1789,27 +1994,27 @@ document.addEventListener('DOMContentLoaded', () => {
       const wingMat = new THREE.MeshStandardMaterial({
         color: '#FF5722',
         emissive: '#FF3D00',
-        emissiveIntensity: 0.95,
-        roughness: 0.2
+        emissiveIntensity: 1.15,
+        roughness: 0.18
       });
 
       [-1, 1].forEach((side) => {
-        const upper = add(new THREE.BoxGeometry(0.76, 0.3, 0.06), wingMat, side * 0.52, 1.16, -0.36);
+        const upper = add(new THREE.BoxGeometry(0.86, 0.34, 0.06), wingMat, side * 0.56, 1.18, -0.36);
         upper.rotation.z = side * 0.44;
         upper.rotation.y = -side * 0.25;
 
-        const lower = add(new THREE.BoxGeometry(0.54, 0.22, 0.05), wingMat, side * 0.42, 0.92, -0.36);
+        const lower = add(new THREE.BoxGeometry(0.62, 0.25, 0.05), wingMat, side * 0.45, 0.92, -0.36);
         lower.rotation.z = side * 0.16;
         lower.rotation.y = -side * 0.25;
 
         const anchors = [];
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < 8; i++) {
           anchors.push({
-            x: side * (0.28 + i * 0.13),
-            y: 0.94 + (i % 3) * 0.14,
-            z: -0.43 - (i % 2) * 0.03,
+            x: side * (0.28 + i * 0.12),
+            y: 0.94 + (i % 3) * 0.15,
+            z: -0.44 - (i % 2) * 0.03,
             rotZ: -side * (0.12 + (i % 3) * 0.08),
-            rise: 0.38
+            rise: 0.44
           });
         }
         addFlameParticles(group, outEffects, anchors);
@@ -1818,29 +2023,29 @@ document.addEventListener('DOMContentLoaded', () => {
       const boltMat = new THREE.MeshStandardMaterial({
         color: '#E0F2FE',
         emissive: '#0284C7',
-        emissiveIntensity: 1.0,
+        emissiveIntensity: 1.2,
         roughness: 0.15
       });
-      const goldTrim = mat('#FACC15', { metalness: 0.7, roughness: 0.2 });
+      const goldTrim = mat('#FACC15', { metalness: 0.75, roughness: 0.2, emissive: '#F59E0B', emissiveIntensity: 0.4 });
 
       [-1, 1].forEach((side, sideIdx) => {
         const pivot = new THREE.Group();
         pivot.position.set(side * 0.2, 1.14, -0.36);
         pivot.rotation.y = -side * 0.24;
 
-        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldTrim);
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), goldTrim);
         core.position.set(side * 0.14, 0.04, 0);
 
-        const blade1 = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.05, 4), boltMat);
-        blade1.position.set(side * 0.56, 0.32, 0);
+        const blade1 = new THREE.Mesh(new THREE.ConeGeometry(0.15, 1.15, 4), boltMat);
+        blade1.position.set(side * 0.6, 0.34, 0);
         blade1.rotation.z = -side * 1.05;
 
-        const blade2 = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.85, 4), boltMat);
-        blade2.position.set(side * 0.5, 0.04, 0);
+        const blade2 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.92, 4), boltMat);
+        blade2.position.set(side * 0.52, 0.04, 0);
         blade2.rotation.z = -side * 1.32;
 
-        const blade3 = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.68, 4), boltMat);
-        blade3.position.set(side * 0.4, -0.22, 0);
+        const blade3 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.74, 4), boltMat);
+        blade3.position.set(side * 0.42, -0.22, 0);
         blade3.rotation.z = -side * 1.55;
 
         pivot.add(core, blade1, blade2, blade3);
@@ -1851,8 +2056,8 @@ document.addEventListener('DOMContentLoaded', () => {
             type: 'wingFlap',
             mesh: pivot,
             baseRotY: pivot.rotation.y,
-            speed: 4.2,
-            amp: 0.14,
+            speed: 4.5,
+            amp: 0.16,
             phase: sideIdx * 0.3
           });
         }
@@ -1902,7 +2107,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const carpetMat = new THREE.MeshStandardMaterial({ color: '#B91C1C', roughness: 0.85 });
       const pewMat = new THREE.MeshStandardMaterial({ color: '#9A5B2C', roughness: 0.65 });
 
-      // 바닥 & 중앙 레드 카펫 통로
       const floor = new THREE.Mesh(new THREE.BoxGeometry(25, 0.3, 18), woodMat);
       floor.position.set(0, -0.15, 2.5);
       floor.receiveShadow = true;
@@ -1913,7 +2117,6 @@ document.addEventListener('DOMContentLoaded', () => {
       carpet.receiveShadow = true;
       scene.add(carpet);
 
-      // 뒷벽 & 기둥
       const backWall = new THREE.Mesh(new THREE.BoxGeometry(25, 6.6, 0.3), wallMat);
       backWall.position.set(0, 3.15, -6.2);
       scene.add(backWall);
@@ -1924,7 +2127,6 @@ document.addEventListener('DOMContentLoaded', () => {
         scene.add(pillar);
       });
 
-      // 스테인드글라스 창문 2개
       [-8.8, 8.8].forEach((wx) => {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.1, 0.16), beamMat);
         frame.position.set(wx, 3.2, -6.02);
@@ -1936,7 +2138,6 @@ document.addEventListener('DOMContentLoaded', () => {
         scene.add(frame, glass);
       });
 
-      // 십자가 & 강단 & 강대상
       const crossGroup = new THREE.Group();
       const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.65, 0.14), new THREE.MeshStandardMaterial({ color: '#F59E0B', metalness: 0.5, roughness: 0.3 }));
       vBar.position.set(0, 3.9, -5.96);
@@ -1962,7 +2163,6 @@ document.addEventListener('DOMContentLoaded', () => {
       boardMesh.position.set(-5.8, 2.7, -5.96);
       scene.add(boardMesh);
 
-      // 로블록스 스타일 나무 예배당 벤치 (좌우 3열)
       [[-6.4, 0.4], [6.4, 0.4], [-6.4, 3.4], [6.4, 3.4], [-6.4, 6.4], [6.4, 6.4]].forEach(([bx, bz]) => {
         const seat = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 0.85), pewMat);
         seat.position.set(bx, 0.48, bz);
@@ -2005,7 +2205,6 @@ document.addEventListener('DOMContentLoaded', () => {
             entry.group.position.z += dz * lerpAlpha;
             entry.group.rotation.y += (entry.targetRot - entry.group.rotation.y) * lerpAlpha;
 
-            // 이동 중일 때 팔다리 스윙 애니메이션
             const pivots = entry.group.userData?.limbPivots;
             if (pivots) {
               const swing = dist > 0.02 ? Math.sin(sec * 16) * 0.55 : 0;
@@ -2203,7 +2402,7 @@ document.addEventListener('DOMContentLoaded', () => {
       scene.background = new THREE.Color('#1E293B');
 
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-      camera.position.set(0, 1.75, 5.4);
+      camera.position.set(0, 1.75, 5.6);
       camera.lookAt(0, 1.35, 0);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -2212,8 +2411,8 @@ document.addEventListener('DOMContentLoaded', () => {
       studio3dCanvasWrap.innerHTML = '';
       studio3dCanvasWrap.appendChild(renderer.domElement);
 
-      scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.8));
-      const light = new THREE.DirectionalLight(0xfffaf0, 1.6);
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x334155, 1.85));
+      const light = new THREE.DirectionalLight(0xfffaf0, 1.65);
       light.position.set(3, 6, 4);
       scene.add(light);
 
@@ -2299,7 +2498,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const equippedNames = ['dress', 'top', 'bottom', 'shoes', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount']
+    const equippedNames = ['dress', 'top', 'bottom', 'shoes', 'eyewear', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount']
       .map((slot) => {
         const id = activeAvatar[slot];
         if (!id) return null;
@@ -2395,7 +2594,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const itemRow = document.createElement('div');
         itemRow.className = 'chip-group';
 
-        const removableSlots = ['dress', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount'];
+        const removableSlots = ['dress', 'eyewear', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount'];
         removableSlots.forEach((slot) => {
           if (student.avatar[slot] && (currentWardrobeCategory === 'all' || itemSlotMatchesCategory(slot, currentWardrobeCategory))) {
             const unequipBtn = document.createElement('button');
@@ -2508,7 +2707,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const card = document.createElement('div');
           card.className = `shop-item-card ${item.legendary ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
           const slotLabel = SLOT_LABELS[item.slot] || '악세사리';
-          const effectTag = item.price >= 200 ? ' · 특별이펙트' : '';
+          const effectTag = item.jesusAura
+            ? ' · 3초 자체발광'
+            : (item.price >= 200 ? ' · 특별이펙트' : '');
           card.innerHTML = `
             <div class="shop-item-top">
               <span class="cloth-art-box">${renderShopItemSVG(item)}</span>
@@ -2596,7 +2797,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (catId === 'dress') return slot === 'dress';
     if (catId === 'top') return slot === 'top';
     if (catId === 'bottom') return slot === 'bottom';
-    if (catId === 'fashion') return ['shoes', 'neck', 'wrist'].includes(slot);
+    if (catId === 'fashion') return ['shoes', 'eyewear', 'neck', 'wrist'].includes(slot);
     if (catId === 'mount') return slot === 'mount';
     if (catId === 'accessory') return ['hat', 'hand', 'back'].includes(slot);
     return false;
@@ -2795,6 +2996,7 @@ document.addEventListener('DOMContentLoaded', () => {
             bottom: 'bottom-basic',
             dress: '',
             shoes: 'shoes-basic',
+            eyewear: '',
             neck: '',
             wrist: '',
             hand: '',
