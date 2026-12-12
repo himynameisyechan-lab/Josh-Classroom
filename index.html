@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D 교회 &amp; 아바타 스튜디오</title>
+  <title>2D 교회 &amp; 아바타 스튜디오</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -11,7 +11,6 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="./style.css" />
-  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
 </head>
 <body>
   <!-- 로그인 화면 (중앙 단일 카드 + 역할 전환 버튼) -->
@@ -19,13 +18,17 @@
     <div class="login-backdrop-glow"></div>
     <div class="login-wrapper">
       <div class="login-hero">
-        <div class="brand-badge">⛪ CHURCH 3D STUDIO · MAX 30 PLAYERS</div>
+        <div class="brand-badge">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 2v4M10 4h4M6 10l6-4 6 4v10H6V10zm4 10v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>CHURCH 2D STUDIO · MAX 30 PLAYERS</span>
+        </div>
         <h1 id="loginClassTitle" class="login-title">정릉제일교회 유치아동부</h1>
         <p id="loginCapacityNotice" class="capacity-notice">최대 30명까지 함께 접속할 수 있습니다.</p>
       </div>
 
       <div class="login-card">
-        <!-- 역할 전환 스위치 -->
         <div class="role-switch" role="tablist" aria-label="로그인 역할 선택">
           <button
             id="selectStudentRoleBtn"
@@ -34,7 +37,11 @@
             role="tab"
             aria-selected="true"
           >
-            🧒 학생 로그인
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/>
+              <path d="M5 20c1.5-4 12.5-4 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>학생 로그인</span>
           </button>
           <button
             id="selectTeacherRoleBtn"
@@ -43,17 +50,25 @@
             role="tab"
             aria-selected="false"
           >
-            📖 교사 로그인
+            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5zm4 3h8M8 12h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <span>교사 로그인</span>
           </button>
         </div>
 
-        <!-- 학생 로그인 폼 (기본 표시) -->
+        <!-- 학생 로그인 폼 -->
         <form id="studentLoginForm" class="login-form-single">
           <div class="login-role-emblem student">
-            <span class="emblem-icon">🪙</span>
+            <span class="emblem-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="#FBBF24" stroke="#B45309" stroke-width="2"/>
+                <path d="M12 7v10M9 10h6" stroke="#78350F" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </span>
             <div>
               <strong>STUDENT 입장</strong>
-              <p>내 3D 아바타로 예배당에 입장하세요</p>
+              <p>내 2D 아바타로 예배당에 입장하세요</p>
             </div>
           </div>
 
@@ -75,13 +90,17 @@
             required
           />
 
-          <button type="submit" class="game-btn gold-btn full-btn">학생으로 입장하기 ▶</button>
+          <button type="submit" class="game-btn gold-btn full-btn">학생으로 입장하기</button>
         </form>
 
-        <!-- 교사 로그인 폼 (전환 시 표시) -->
+        <!-- 교사 로그인 폼 -->
         <form id="teacherLoginForm" class="login-form-single hidden">
           <div class="login-role-emblem teacher">
-            <span class="emblem-icon">✝️</span>
+            <span class="emblem-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v18M6 9h12" stroke="#60A5FA" stroke-width="2.6" stroke-linecap="round"/>
+              </svg>
+            </span>
             <div>
               <strong>TEACHER 관리자 입장</strong>
               <p>예배당 관전 및 학생·달란트 코인을 관리합니다</p>
@@ -106,7 +125,7 @@
             required
           />
 
-          <button type="submit" class="game-btn blue-btn full-btn">교사로 입장하기 ▶</button>
+          <button type="submit" class="game-btn blue-btn full-btn">교사로 입장하기</button>
         </form>
       </div>
     </div>
@@ -116,21 +135,52 @@
   <div id="mainApp" class="app-shell hidden">
     <header class="topbar">
       <div class="topbar-left">
-        <div class="church-emblem">⛪</div>
+        <div class="church-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2v4M10 4h4M5 11l7-5 7 5v9H5v-9zm5 9v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
         <div>
-          <h1 id="headerClassTitle" class="header-title">정릉제일교회 유치아동부 3D 공간</h1>
+          <h1 id="headerClassTitle" class="header-title">정릉제일교회 유치아동부 공간</h1>
           <div class="topbar-meta">
             <span id="sessionBadge" class="session-badge">SESSION</span>
-            <span id="headerCoinBadge" class="header-coin-pill hidden">🪙 0 코인</span>
+            <span id="headerCoinBadge" class="header-coin-pill hidden">
+              <svg class="coin-svg" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="10" cy="10" r="8" fill="#FBBF24" stroke="#B45309" stroke-width="1.8"/>
+                <path d="M10 6v8M7.5 8.5h5" stroke="#78350F" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span id="headerCoinText">0 코인</span>
+            </span>
           </div>
         </div>
       </div>
 
       <nav class="tab-nav" aria-label="메인 메뉴">
-        <button id="classroomTabBtn" type="button" class="tab-btn active">🏛️ 3D 교회실</button>
-        <button id="wardrobeTabBtn" type="button" class="tab-btn">👕 내 옷장</button>
-        <button id="shopTabBtn" type="button" class="tab-btn">🛍️ 달란트 상점</button>
-        <button id="teacherTabBtn" type="button" class="tab-btn hidden">⚙️ 교사 관리</button>
+        <button id="classroomTabBtn" type="button" class="tab-btn active">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 11l9-7 9 7v9H3v-9zm6 9v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>2D 예배당</span>
+        </button>
+        <button id="wardrobeTabBtn" type="button" class="tab-btn">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 4l4 2 4-2 4 3-2 4-2-1v10H8V10l-2 1-2-4 4-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          </svg>
+          <span>내 옷장</span>
+        </button>
+        <button id="shopTabBtn" type="button" class="tab-btn">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 7h12l1 13H5L6 7zm3 0V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>달란트 상점</span>
+        </button>
+        <button id="teacherTabBtn" type="button" class="tab-btn hidden">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>교사 관리</span>
+        </button>
       </nav>
 
       <div class="topbar-right">
@@ -139,12 +189,12 @@
     </header>
 
     <main class="main-content">
-      <!-- 1. 3D 교회실 뷰 -->
+      <!-- 1. 2D 예배당 뷰 -->
       <section id="classroomView" class="view-panel">
         <div class="panel-header">
           <div>
-            <h2>🏛️ 3D 교회실 보기</h2>
-            <p class="panel-desc">조종 대상: <strong id="controlTargetName">교사 관전 모드</strong></p>
+            <h2>예배당 광장</h2>
+            <p class="panel-desc">조종 대상: <strong id="controlTargetName">교사 관전 모드</strong> · 방향키 또는 화면 패드로 이동</p>
           </div>
           <span id="classroomCountBadge" class="count-badge">0명 온라인</span>
         </div>
@@ -153,14 +203,129 @@
 
         <div class="classroom-stage-wrap">
           <div id="shalomToast" class="shalom-toast hidden" aria-live="polite"></div>
-          <div id="classroom3dCanvasWrap" class="canvas-wrap classroom-canvas"></div>
+
+          <!-- 2D 일러스트 예배당 스테이지 -->
+          <div id="classroom2dStage" class="stage-2d-wrap" role="application" aria-label="2D 예배당 공간">
+            <svg class="chapel-bg-svg" viewBox="0 0 1200 620" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="wallGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#1E293B"/>
+                  <stop offset="100%" stop-color="#334155"/>
+                </linearGradient>
+                <linearGradient id="floorGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#D6B082"/>
+                  <stop offset="100%" stop-color="#B98E5B"/>
+                </linearGradient>
+                <linearGradient id="carpetGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#B91C1C"/>
+                  <stop offset="100%" stop-color="#7F1D1D"/>
+                </linearGradient>
+                <linearGradient id="glassWarm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FDE047"/>
+                  <stop offset="50%" stop-color="#38BDF8"/>
+                  <stop offset="100%" stop-color="#A78BFA"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 벽면 & 천장 서까래 -->
+              <rect x="0" y="0" width="1200" height="235" fill="url(#wallGrad)"/>
+              <rect x="0" y="0" width="1200" height="18" fill="#451A03"/>
+              <rect x="0" y="218" width="1200" height="20" fill="#78350F"/>
+
+              <!-- 나무 기둥 -->
+              <rect x="30" y="0" width="26" height="235" fill="#5C2D16"/>
+              <rect x="360" y="0" width="22" height="235" fill="#5C2D16"/>
+              <rect x="818" y="0" width="22" height="235" fill="#5C2D16"/>
+              <rect x="1144" y="0" width="26" height="235" fill="#5C2D16"/>
+
+              <!-- 스테인드글라스 아치 창문 4개 -->
+              <g>
+                <path d="M135 175 V82 A62 62 0 0 1 259 82 V175 Z" fill="url(#glassWarm)" stroke="#451A03" stroke-width="7"/>
+                <line x1="197" y1="22" x2="197" y2="175" stroke="#451A03" stroke-width="4"/>
+                <line x1="135" y1="108" x2="259" y2="108" stroke="#451A03" stroke-width="4"/>
+
+                <path d="M430 165 V88 A48 48 0 0 1 526 88 V165 Z" fill="url(#glassWarm)" stroke="#451A03" stroke-width="6"/>
+                <line x1="478" y1="42" x2="478" y2="165" stroke="#451A03" stroke-width="3.5"/>
+
+                <path d="M674 165 V88 A48 48 0 0 1 770 88 V165 Z" fill="url(#glassWarm)" stroke="#451A03" stroke-width="6"/>
+                <line x1="722" y1="42" x2="722" y2="165" stroke="#451A03" stroke-width="3.5"/>
+
+                <path d="M941 175 V82 A62 62 0 0 1 1065 82 V175 Z" fill="url(#glassWarm)" stroke="#451A03" stroke-width="7"/>
+                <line x1="1003" y1="22" x2="1003" y2="175" stroke="#451A03" stroke-width="4"/>
+                <line x1="941" y1="108" x2="1065" y2="108" stroke="#451A03" stroke-width="4"/>
+              </g>
+
+              <!-- 벽면 십자가 & 빛 후광 -->
+              <circle cx="600" cy="88" r="56" fill="#FDE047" opacity="0.14"/>
+              <rect x="593" y="34" width="14" height="106" rx="3" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+              <rect x="562" y="64" width="76" height="14" rx="3" fill="#FBBF24" stroke="#92400E" stroke-width="2"/>
+
+              <!-- 마룻바닥 -->
+              <rect x="0" y="238" width="1200" height="382" fill="url(#floorGrad)"/>
+              <line x1="0" y1="305" x2="1200" y2="305" stroke="#A47846" stroke-width="2" opacity="0.5"/>
+              <line x1="0" y1="380" x2="1200" y2="380" stroke="#A47846" stroke-width="2" opacity="0.5"/>
+              <line x1="0" y1="460" x2="1200" y2="460" stroke="#A47846" stroke-width="2" opacity="0.5"/>
+              <line x1="0" y1="545" x2="1200" y2="545" stroke="#A47846" stroke-width="2" opacity="0.5"/>
+
+              <!-- 강단 단상 -->
+              <rect x="370" y="220" width="460" height="58" rx="8" fill="#854D0E" stroke="#451A03" stroke-width="3"/>
+              <rect x="370" y="220" width="460" height="12" rx="4" fill="#A16207"/>
+
+              <!-- 강대상 -->
+              <rect x="556" y="164" width="88" height="72" rx="6" fill="#78350F" stroke="#451A03" stroke-width="3"/>
+              <rect x="548" y="156" width="104" height="14" rx="4" fill="#92400E"/>
+              <rect x="596" y="178" width="8" height="34" rx="2" fill="#FBBF24"/>
+              <rect x="586" y="188" width="28" height="8" rx="2" fill="#FBBF24"/>
+
+              <!-- 중앙 레드 카펫 통로 -->
+              <polygon points="535,278 665,278 710,620 490,620" fill="url(#carpetGrad)"/>
+              <line x1="545" y1="278" x2="504" y2="620" stroke="#FBBF24" stroke-width="3"/>
+              <line x1="655" y1="278" x2="696" y2="620" stroke="#FBBF24" stroke-width="3"/>
+
+              <!-- 좌우 예배당 벤치 (장의자) -->
+              <g fill="#7C3F1D" stroke="#451A03" stroke-width="2.5">
+                <!-- 왼쪽 1열 -->
+                <rect x="110" y="320" width="330" height="24" rx="6"/>
+                <rect x="118" y="344" width="314" height="16" rx="4" fill="#9A5328"/>
+                <!-- 오른쪽 1열 -->
+                <rect x="760" y="320" width="330" height="24" rx="6"/>
+                <rect x="768" y="344" width="314" height="16" rx="4" fill="#9A5328"/>
+
+                <!-- 왼쪽 2열 -->
+                <rect x="90" y="435" width="350" height="26" rx="6"/>
+                <rect x="98" y="461" width="334" height="18" rx="4" fill="#9A5328"/>
+                <!-- 오른쪽 2열 -->
+                <rect x="760" y="435" width="350" height="26" rx="6"/>
+                <rect x="768" y="461" width="334" height="18" rx="4" fill="#9A5328"/>
+
+                <!-- 왼쪽 3열 -->
+                <rect x="70" y="550" width="365" height="28" rx="6"/>
+                <!-- 오른쪽 3열 -->
+                <rect x="765" y="550" width="365" height="28" rx="6"/>
+              </g>
+            </svg>
+
+            <!-- 부서명 현판 배너 -->
+            <div id="chapelBannerSign" class="chapel-banner-sign">정릉제일교회 유치아동부</div>
+
+            <!-- 아바타들이 배치되는 동적 2D 레이어 -->
+            <div id="classroomAvatarLayer" class="avatar-layer-2d"></div>
+          </div>
 
           <div id="classroomDpad" class="dpad-pad hidden" aria-label="아바타 이동 패드">
-            <button type="button" class="dpad-btn up" data-dir="up" aria-label="위로 이동">▲</button>
+            <button type="button" class="dpad-btn up" data-dir="up" aria-label="위로 이동">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l-7 9h14z" fill="currentColor"/></svg>
+            </button>
             <div class="dpad-middle">
-              <button type="button" class="dpad-btn left" data-dir="left" aria-label="왼쪽 이동">◀</button>
-              <button type="button" class="dpad-btn down" data-dir="down" aria-label="아래로 이동">▼</button>
-              <button type="button" class="dpad-btn right" data-dir="right" aria-label="오른쪽 이동">▶</button>
+              <button type="button" class="dpad-btn left" data-dir="left" aria-label="왼쪽 이동">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l9-7v14z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="dpad-btn down" data-dir="down" aria-label="아래로 이동">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18l7-9H5z" fill="currentColor"/></svg>
+              </button>
+              <button type="button" class="dpad-btn right" data-dir="right" aria-label="오른쪽 이동">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12l-9 7V5z" fill="currentColor"/></svg>
+              </button>
             </div>
           </div>
         </div>
@@ -168,7 +333,7 @@
         <!-- 실시간 교실 채팅 -->
         <div id="chatPanel" class="chat-panel">
           <div class="chat-header">
-            <strong>💬 실시간 모임 채팅</strong>
+            <strong>실시간 모임 채팅</strong>
             <button id="clearChatBtn" type="button" class="small-btn danger-btn hidden">채팅 비우기</button>
           </div>
           <div id="chatMessageList" class="chat-messages" aria-live="polite"></div>
@@ -184,30 +349,32 @@
             <button id="chatSendBtn" type="button" class="game-btn blue-btn">전송</button>
           </form>
         </div>
-        <div id="popularPanel" class="popular-panel hidden">
-          <strong>🏪 달란트 상점 인기 아이템</strong>
-          <div id="popularList" class="popular-list"></div>
-        </div>
       </section>
 
-      <!-- 2. 내 옷장 & 달란트 상점 공유 스튜디오 뷰 (좌측 아바타 고정 + 우측 탭별 패널) -->
+      <!-- 2. 내 옷장 & 달란트 상점 스튜디오 뷰 -->
       <section id="studioView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2 id="studioPanelTitle">👕 내 옷장 &amp; 아바타 꾸미기</h2>
+            <h2 id="studioPanelTitle">내 옷장 &amp; 아바타 꾸미기</h2>
             <p class="panel-desc">학생: <strong id="studioStudentLabel">학생</strong></p>
           </div>
-          <div class="coin-pill">🪙 보유 달란트: <strong id="studentCoinDisplay">0 코인</strong></div>
+          <div class="coin-pill">
+            <svg class="coin-svg" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="#FBBF24" stroke="#B45309" stroke-width="1.8"/>
+              <path d="M10 6v8M7.5 8.5h5" stroke="#78350F" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span>보유 달란트: <strong id="studentCoinDisplay">0 코인</strong></span>
+          </div>
         </div>
 
         <div class="studio-layout">
-          <!-- 스크롤 시 따라다니는 고정 3D 쇼케이스 카드 -->
+          <!-- 고정 2D 아바타 쇼케이스 카드 -->
           <aside class="studio-preview-card sticky-preview">
             <div class="preview-top">
-              <strong id="previewStudentName">내 3D 아바타</strong>
+              <strong id="previewStudentName">내 2D 아바타</strong>
               <span id="saveStatusText" class="save-status"></span>
             </div>
-            <div id="studio3dCanvasWrap" class="canvas-wrap studio-canvas"></div>
+            <div id="studio2dStage" class="studio-2d-stage"></div>
             <div id="previewBanner" class="preview-banner hidden">
               <span id="previewBannerText">미리보기 중</span>
               <button id="resetPreviewBtn" type="button" class="small-btn">원래대로</button>
@@ -215,13 +382,13 @@
             <p id="equippedSummary" class="equipped-summary">착용 중: 기본 두루마기 · 기본 바지</p>
           </aside>
 
-          <!-- 우측 영역: 내 옷장 패널 / 달란트 상점 패널 분리 전환 -->
+          <!-- 우측 영역: 내 옷장 / 달란트 상점 분리 -->
           <div class="studio-controls">
-            <!-- [탭 A] 내 옷장 전용 영역 -->
+            <!-- [탭 A] 내 옷장 -->
             <div id="wardrobeSectionGroup" class="studio-tab-section">
               <div class="custom-block section-card">
                 <div class="section-title-row">
-                  <h3>🎨 1. 헤어 · 염색 · 피부</h3>
+                  <h3>1. 헤어 · 염색 · 피부</h3>
                   <span class="hint-inline">기본 스타일과 4가지 염색 컬러</span>
                 </div>
 
@@ -243,19 +410,19 @@
 
               <div class="custom-block section-card">
                 <div class="section-title-row">
-                  <h3>🧥 2. 보유 아이템 옷장</h3>
+                  <h3>2. 보유 아이템 옷장</h3>
                   <span class="hint-inline">보유한 옷·드레스·성물·탈것 착용 및 해제</span>
                 </div>
                 <div id="wardrobeOptions" class="chip-group"></div>
               </div>
             </div>
 
-            <!-- [탭 B] 달란트 상점 전용 영역 -->
+            <!-- [탭 B] 달란트 상점 -->
             <div id="shopSectionGroup" class="studio-tab-section hidden">
               <div class="custom-block section-card">
                 <div class="section-title-row">
-                  <h3>🛍️ 달란트 상점 (TALENT STORE)</h3>
-                  <span class="hint-inline">카드를 누르면 왼쪽 3D 아바타에 미리 입혀봅니다</span>
+                  <h3>달란트 상점 (TALENT STORE)</h3>
+                  <span class="hint-inline">카드를 누르면 왼쪽 아바타에 미리 입혀봅니다</span>
                 </div>
                 <div id="shopCategoryTabs" class="shop-tabs"></div>
                 <div id="shopItemGrid" class="shop-grid"></div>
@@ -269,14 +436,14 @@
       <section id="teacherView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2>⚙️ 교사 관리 패널</h2>
+            <h2>교사 관리 패널</h2>
             <p class="panel-desc">부서/반 이름, 학생 계정(최대 30명) 및 달란트 코인을 관리합니다.</p>
           </div>
         </div>
 
         <div class="teacher-grid">
           <div class="teacher-card full-span">
-            <h3>⛪ 부서/반 이름 변경</h3>
+            <h3>부서/반 이름 변경</h3>
             <form id="classNameForm" class="inline-form">
               <input
                 id="classNameInput"
@@ -291,7 +458,7 @@
         </div>
 
         <div class="teacher-card full-card">
-          <h3>➕ 새 학생 추가 <span id="teacherQuotaText" class="hint-inline"></span></h3>
+          <h3>새 학생 추가 <span id="teacherQuotaText" class="hint-inline"></span></h3>
           <form id="addStudentForm" class="add-student-form">
             <input
               id="newStudentName"
@@ -324,7 +491,7 @@
         </div>
 
         <div class="teacher-card full-card">
-          <h3>📋 학생 목록 &amp; 달란트 코인 지급</h3>
+          <h3>학생 목록 &amp; 달란트 코인 지급</h3>
           <ul id="teacherStudentList" class="student-list"></ul>
         </div>
       </section>

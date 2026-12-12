@@ -19,7 +19,6 @@
   --gold-glow: rgba(245, 158, 11, 0.32);
 
   --emerald: #10b981;
-  --purple: #8b5cf6;
   --danger: #ef4444;
 
   --radius-lg: 20px;
@@ -45,6 +44,19 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+.ui-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.coin-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  vertical-align: -2px;
 }
 
 /* ========================
@@ -88,7 +100,9 @@ body {
 }
 
 .brand-badge {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -126,7 +140,6 @@ body {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* 역할 전환 버튼 바 */
 .role-switch {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -148,6 +161,10 @@ body {
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   transition: all 0.16s ease;
 }
 
@@ -196,12 +213,17 @@ body {
   width: 42px;
   height: 42px;
   border-radius: 12px;
-  background: rgba(15, 23, 42, 0.7);
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid var(--border-bright);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
   flex-shrink: 0;
+}
+
+.emblem-icon svg {
+  width: 24px;
+  height: 24px;
 }
 
 .login-role-emblem strong {
@@ -249,7 +271,7 @@ body {
 }
 
 /* ========================
-   게임 HUD 3D 입체 버튼
+   게임 HUD 입체 버튼
    ======================== */
 .game-btn,
 .ghost-btn,
@@ -361,11 +383,16 @@ body {
   border-radius: 12px;
   background: linear-gradient(180deg, #2563eb 0%, #1e3a8a 100%);
   border: 1px solid #60a5fa;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
   box-shadow: 0 4px 12px var(--blue-glow);
+}
+
+.church-emblem svg {
+  width: 22px;
+  height: 22px;
 }
 
 .header-title {
@@ -393,6 +420,9 @@ body {
 }
 
 .header-coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
   font-weight: 800;
   padding: 2px 9px;
@@ -410,6 +440,9 @@ body {
 }
 
 .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   background: var(--surface-elevated);
   color: var(--text-muted);
   border: 1px solid var(--border);
@@ -477,6 +510,9 @@ body {
 }
 
 .count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font-size: 13px;
   font-weight: 700;
   padding: 6px 14px;
@@ -486,7 +522,19 @@ body {
   color: #6ee7b7;
 }
 
+.count-badge::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px #34d399;
+}
+
 .coin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 13px;
   font-weight: 700;
   padding: 7px 14px;
@@ -497,7 +545,7 @@ body {
 }
 
 /* ========================
-   출석 스트립 & 3D 교회실
+   출석 스트립 & 2D 예배당 스테이지
    ======================== */
 .roster-strip {
   display: flex;
@@ -527,33 +575,171 @@ body {
   position: relative;
 }
 
-.canvas-wrap {
+.stage-2d-wrap {
+  position: relative;
   width: 100%;
+  height: 540px;
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 2px solid var(--border-bright);
   background: #1e293b;
-  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.4);
+  user-select: none;
 }
 
-.classroom-canvas {
-  height: 520px;
+.chapel-bg-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
-.studio-canvas {
-  height: 330px;
+.chapel-banner-sign {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 18px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1.5px solid #fbbf24;
+  color: #fef08a;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  z-index: 4;
+  white-space: nowrap;
+}
+
+.avatar-layer-2d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.avatar-2d-entity {
+  position: absolute;
+  width: 118px;
+  transform: translate(-50%, -92%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: left 0.14s linear, top 0.14s linear;
+  will-change: left, top;
+}
+
+.avatar-2d-nametag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1.5px solid #64748b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-bottom: 2px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.avatar-2d-entity.mine .avatar-2d-nametag {
+  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  border-color: #bae6fd;
+}
+
+.avatar-2d-figure {
+  width: 112px;
+  height: 136px;
+  transition: transform 0.12s ease;
+}
+
+.avatar-2d-entity.facing-left .avatar-2d-figure {
+  transform: scaleX(-1);
+}
+
+.avatar-2d-entity.walking .avatar-2d-figure {
+  animation: avatarHop 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes avatarHop {
+  from {
+    transform: translateY(0px);
+  }
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+.avatar-2d-entity.facing-left.walking .avatar-2d-figure {
+  animation: avatarHopFlip 0.28s ease-in-out infinite alternate;
+}
+
+@keyframes avatarHopFlip {
+  from {
+    transform: scaleX(-1) translateY(0px);
+  }
+  to {
+    transform: scaleX(-1) translateY(-6px);
+  }
+}
+
+.avatar-2d-shadow {
+  width: 56px;
+  height: 14px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.32);
+}
+
+.avatar-2d-entity.mine .avatar-2d-shadow {
+  background: rgba(59, 130, 246, 0.35);
+  box-shadow: 0 0 0 2px #60a5fa;
+}
+
+/* 2D 특수 이펙트 애니메이션 */
+@keyframes pulseAura {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes flickerFlame {
+  0%, 100% {
+    transform: translateY(0) scaleY(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-4px) scaleY(1.12);
+    opacity: 1;
+  }
+}
+
+.fx-aura-ring {
+  transform-origin: 100px 210px;
+  animation: pulseAura 2s ease-in-out infinite;
+}
+
+.fx-flame {
+  transform-origin: center bottom;
+  animation: flickerFlame 0.75s ease-in-out infinite;
 }
 
 .shalom-toast {
   position: absolute;
-  top: 20px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 15;
   padding: 8px 18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.9);
-  border: 1px solid #fbbf24;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1.5px solid #fbbf24;
   color: #fde047;
   font-size: 13px;
   font-weight: 700;
@@ -570,7 +756,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  z-index: 10;
+  z-index: 25;
   touch-action: none;
 }
 
@@ -586,11 +772,17 @@ body {
   border: 1.5px solid #93c5fd;
   background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
   color: #ffffff;
-  font-size: 15px;
-  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 0 #1e3a8a, 0 6px 14px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 0 #1e3a8a, 0 6px 14px rgba(0, 0, 0, 0.45);
   user-select: none;
+}
+
+.dpad-btn svg {
+  width: 20px;
+  height: 20px;
 }
 
 .dpad-btn:active {
@@ -694,6 +886,25 @@ body {
 .save-status {
   font-size: 12px;
   color: #6ee7b7;
+}
+
+.studio-2d-stage {
+  width: 100%;
+  height: 330px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-bright);
+  background: radial-gradient(circle at 50% 38%, #263654 0%, #0f172a 85%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+
+.studio-2d-stage svg {
+  width: 240px;
+  height: 295px;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
 }
 
 .preview-banner {
@@ -926,17 +1137,22 @@ body {
   gap: 10px;
 }
 
-.cloth-color-box {
-  width: 40px;
-  height: 40px;
-  border-radius: 11px;
-  border: 1.5px solid rgba(255, 255, 255, 0.25);
+.cloth-art-box {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #0f172a;
+  border: 1.5px solid rgba(255, 255, 255, 0.18);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 19px;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.25);
+  padding: 4px;
+}
+
+.cloth-art-box svg {
+  width: 34px;
+  height: 34px;
 }
 
 .shop-item-title {
@@ -1056,12 +1272,37 @@ body {
 }
 
 .student-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
   color: #e2e8f0;
+  flex-wrap: wrap;
 }
 
 .student-meta strong {
   color: #ffffff;
+}
+
+.online-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #6ee7b7;
+}
+
+.online-pill::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #34d399;
 }
 
 .coin-actions {
@@ -1146,7 +1387,12 @@ body {
     font-size: 13px;
   }
 
-  .sticky-preview .studio-canvas {
+  .sticky-preview .studio-2d-stage {
+    height: 195px;
+  }
+
+  .sticky-preview .studio-2d-stage svg {
+    width: 150px;
     height: 185px;
   }
 
@@ -1176,31 +1422,16 @@ body {
     grid-template-columns: 1fr;
   }
 
-  .classroom-canvas {
-    height: 360px;
+  .stage-2d-wrap {
+    height: 380px;
+  }
+
+  .avatar-2d-entity {
+    width: 92px;
+  }
+
+  .avatar-2d-figure {
+    width: 86px;
+    height: 105px;
   }
 }
-/* v3 게임풍 화면 */
-.tab-btn { font-size: 16px; font-weight: 800; border-radius: 14px; padding: 10px 18px; box-shadow: 0 4px 0 rgba(0,0,0,.35); }
-#classroomTabBtn { background: #2457b8; color: #fff; }
-#wardrobeTabBtn { background: #0f766e; color: #fff; }
-#shopTabBtn { background: #d98a0b; color: #fff; }
-#teacherTabBtn { background: #4c2f86; color: #fff; }
-.tab-btn.active { outline: 3px solid #fde68a; box-shadow: 0 0 18px rgba(253,230,138,.55); }
-.classroom-stage-wrap { position: relative; border: 3px solid var(--border-bright); border-radius: 22px; overflow: hidden; }
-.classroom-canvas { height: min(68vh, 620px); min-height: 360px; }
-#classroomView .shalom-toast { position: absolute; left: 18px; bottom: 18px; top: auto; right: auto; transform: none; z-index: 3; background: #fff; color: #1e293b; font-weight: 800; border: 3px solid #a78bfa; border-radius: 14px; padding: 10px 18px; }
-#classroomDpad { position: absolute; right: 18px; bottom: 18px; z-index: 3; }
-#classroomDpad .dpad-btn { width: 52px; height: 52px; border: 0; border-radius: 12px; background: #fbbf24; color: #3b2a05; box-shadow: 0 5px 0 #a16207; font-size: 18px; touch-action: none; }
-#classroomDpad .dpad-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a16207; }
-.popular-panel { margin-top: 14px; padding: 16px; border: 2px solid var(--border); border-radius: 18px; background: var(--surface); }
-.popular-panel.hidden { display: none; }
-.popular-list { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
-.popular-item { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; text-align: left; background: var(--surface-elevated); color: var(--text); border: 2px solid var(--border-bright); border-radius: 14px; padding: 8px 12px; cursor: pointer; font-family: inherit; }
-.popular-item b, .popular-item em { display: block; font-style: normal; }
-.popular-item em { color: var(--gold-light); font-weight: 700; }
-.item-thumb { width: 56px; height: 56px; vertical-align: middle; }
-.shop-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
-.shop-item-top { flex-direction: column; text-align: center; }
-.cloth-color-box { width: 96px; height: 96px; display: grid; place-items: center; background: radial-gradient(circle, #334a73, #1a2540) !important; border-radius: 14px; }
-.cloth-color-box .item-thumb { width: 92px; height: 92px; }
