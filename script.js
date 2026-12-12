@@ -224,6 +224,7 @@ function normalizeStudent(raw, idx = 0) {
     coins: typeof raw.coins === 'number' ? raw.coins : 0,
     pin: typeof raw.pin === 'string' && raw.pin.trim() ? raw.pin.trim() : '0000',
     rot: typeof raw.rot === 'number' ? raw.rot : 0,
+    chatClearedAt: typeof raw.chatClearedAt === 'number' ? raw.chatClearedAt : 0,
     online: Boolean(raw.online),
     lastSeen: typeof raw.lastSeen === 'number' ? raw.lastSeen : 0,
     ownedClothes: Array.from(new Set([...baseOwned, ...BASE_OWNED_IDS])),
@@ -249,6 +250,7 @@ function normalizeStudent(raw, idx = 0) {
 
 let className = '정릉제일교회 유치아동부';
 let teacherPin = '1234';
+let teacherChatClearedAt = 0;
 let students = [];
 let messages = [];
 let currentSession = null;
@@ -459,8 +461,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const isTeacher = currentSession?.role === 'teacher';
     if (clearChatBtn) clearChatBtn.classList.toggle('hidden', !isTeacher);
 
+    const clearedAt = isTeacher
+      ? teacherChatClearedAt
+      : (getLoggedInStudent()?.chatClearedAt || 0);
+    const visibleMessages = messages.filter((msg) => (msg.createdAt || 0) > clearedAt);
+
     chatMessageList.innerHTML = '';
-    if (messages.length === 0) {
+    if (visibleMessages.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'chat-item';
       empty.style.color = 'var(--text-muted)';
@@ -469,7 +476,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    messages.forEach((msg) => {
+    visibleMessages.forEach((msg) => {
       const row = document.createElement('div');
       row.className = 'chat-item';
 
@@ -2490,14 +2497,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (logoutBtn) {
     logoutBtn.addEventListener('click', async () => {
-      const leavingStudentId = currentSession?.role === 'student' ? currentSession.studentId : null;
+      const leavingRole = currentSession?.role || null;
+      const leavingStudentId = leavingRole === 'student' ? currentSession.studentId : null;
+      const clearedTime = Date.now();
+
       stopPresenceHeartbeat();
       currentSession = null;
       previewItem = null;
       if (shalomToast) shalomToast.classList.add('hidden');
 
       if (leavingStudentId) {
-        await setStudentPresence(leavingStudentId, false);
+        const targetStu = students.find((s) => s.id === leavingStudentId);
+        if (targetStu) targetStu.chatClearedAt = clearedTime;
+        try {
+          await updateDoc(doc(studentsColRef, leavingStudentId), {
+            online: false,
+            lastSeen: 0,
+            chatClearedAt: clearedTime
+          });
+        } catch (err) {
+          console.error('학생 로그아웃 처리 실패:', err);
+        }
+      } else if (leavingRole === 'teacher') {
+        teacherChatClearedAt = clearedTime;
+        try {
+          await setDoc(classroomDocRef, { teacherChatClearedAt: clearedTime }, { merge: true });
+        } catch (err) {
+          console.error('교사 채팅 기준 저장 실패:', err);
+        }
       }
 
       if (mainApp) mainApp.classList.add('hidden');
@@ -2601,6 +2628,7 @@ document.addEventListener('DOMContentLoaded', () => {
         x: spawn.x,
         z: spawn.z,
         rot: 0,
+        chatClearedAt: 0,
         online: false,
         lastSeen: 0,
         ownedClothes: [...BASE_OWNED_IDS],
@@ -2707,6 +2735,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = docSnap.data();
         className = data.className || className;
         teacherPin = data.teacherPin || teacherPin;
+        teacherChatClearedAt = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
         syncClassNameUI();
       });
 
