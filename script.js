@@ -100,11 +100,11 @@ function setLocalClearedAt(userKey, ts) {
 }
 
 const SKIN_OPTIONS = [
-  { id: 'cream', label: '크림', color: '#F5E6CC', shade: '#E5CFA8' },
-  { id: 'white', label: '화이트', color: '#FFE8D6', shade: '#F3D1B8' },
-  { id: 'brown', label: '브라운', color: '#9C6130', shade: '#7C481E' },
-  { id: 'green', label: '초록', color: '#58B368', shade: '#3F924D' },
-  { id: 'ghost-blue', label: '블루', color: '#9CC5E8', shade: '#79A9D4' }
+  { id: 'cream', label: '크림', color: '#F5E6CC' },
+  { id: 'white', label: '화이트', color: '#FFE8D6' },
+  { id: 'brown', label: '브라운', color: '#9C6130' },
+  { id: 'green', label: '초록', color: '#58B368' },
+  { id: 'ghost-blue', label: '블루', color: '#9CC5E8' }
 ];
 
 const HAIR_COLOR_OPTIONS = [
@@ -230,15 +230,17 @@ const ITEM_CATEGORIES = [
 const BASE_OWNED_IDS = ['top-basic', 'top-rose', 'bottom-basic', 'shoes-basic'];
 
 // ========================
-// 2D 벡터 일러스트 렌더링 엔진 (SVG)
+// 2D 일러스트 레이어 합성 엔진
+// (assets/parts/*.png 파일이 있으면 자동 오버레이, 없으면 벡터 일러스트 폴백)
 // ========================
-function renderItemThumbnailSVG(item) {
+function renderItemThumbnailHTML(item) {
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
+  let fallbackSvg = '';
 
   if (item.slot === 'top' || item.slot === 'dress') {
     const isDress = item.slot === 'dress';
-    return `
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M22 14 L32 19 L42 14 L52 22 L47 31 L42 28 L42 ${isDress ? '54' : '48'} L22 ${isDress ? '54' : '48'} L22 28 L17 31 L12 22 Z"
               fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
@@ -249,90 +251,75 @@ function renderItemThumbnailSVG(item) {
         ${item.pattern === 'armor' ? '<rect x="27" y="24" width="10" height="15" rx="2" fill="none" stroke="#FACC15" stroke-width="2"/>' : ''}
       </svg>
     `;
-  }
-
-  if (item.slot === 'bottom') {
+  } else if (item.slot === 'bottom') {
     const isSkirt = item.pattern === 'pleat';
-    return isSkirt ? `
+    fallbackSvg = isSkirt ? `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <polygon points="20,18 44,18 52,48 12,48" fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-        <line x1="27" y1="18" x2="24" y2="48" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
-        <line x1="37" y1="18" x2="40" y2="48" stroke="rgba(255,255,255,0.4)" stroke-width="2"/>
       </svg>
     ` : `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M20 16 H44 L47 50 H35 L32 32 L29 50 H17 Z" fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
       </svg>
     `;
-  }
-
-  if (item.slot === 'shoes') {
-    return `
+  } else if (item.slot === 'shoes') {
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M16 28 H32 L38 36 H50 A5 5 0 0 1 55 41 V46 H14 V32 A4 4 0 0 1 18 28 Z" fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-        <line x1="14" y1="42" x2="55" y2="42" stroke="#94A3B8" stroke-width="2.5"/>
       </svg>
     `;
-  }
-
-  if (item.slot === 'neck') {
-    return `
+  } else if (item.slot === 'neck') {
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M18 16 Q32 42 46 16" fill="none" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/>
         <circle cx="32" cy="39" r="7" fill="${c}" stroke="${stroke}" stroke-width="2"/>
       </svg>
     `;
-  }
-
-  if (item.slot === 'wrist') {
-    return `
+  } else if (item.slot === 'wrist') {
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <rect x="25" y="12" width="14" height="40" rx="4" fill="${c}" stroke="${stroke}" stroke-width="2.2"/>
         <rect x="21" y="22" width="22" height="20" rx="5" fill="#FBBF24" stroke="${stroke}" stroke-width="2.2"/>
-        <circle cx="32" cy="32" r="5" fill="#0F172A"/>
       </svg>
     `;
-  }
-
-  if (item.slot === 'hat') {
-    return `
+  } else if (item.slot === 'hat') {
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M16 38 A16 16 0 0 1 48 38 Z" fill="${c}" stroke="${stroke}" stroke-width="2.5"/>
         <rect x="12" y="37" width="42" height="6" rx="3" fill="${c}" stroke="${stroke}" stroke-width="2.2"/>
-        ${item.id === 'hat-crown' ? '<polygon points="16,38 18,22 26,31 32,20 38,31 46,22 48,38" fill="#FBBF24" stroke="#78350F" stroke-width="2"/>' : ''}
       </svg>
     `;
-  }
-
-  if (item.slot === 'hand') {
-    return `
+  } else if (item.slot === 'hand') {
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <line x1="20" y1="48" x2="44" y2="16" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
         <circle cx="44" cy="16" r="6" fill="#FEF08A" stroke="${stroke}" stroke-width="2"/>
       </svg>
     `;
-  }
-
-  if (item.slot === 'back') {
-    return `
+  } else if (item.slot === 'back') {
+    fallbackSvg = `
       <svg viewBox="0 0 64 64" aria-hidden="true">
         <path d="M30 32 C16 14 8 22 14 38 C18 46 26 42 30 36 Z" fill="${c}" stroke="${stroke}" stroke-width="2.2"/>
         <path d="M34 32 C48 14 56 22 50 38 C46 46 38 42 34 36 Z" fill="${c}" stroke="${stroke}" stroke-width="2.2"/>
       </svg>
     `;
+  } else {
+    fallbackSvg = `
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <ellipse cx="32" cy="34" rx="20" ry="12" fill="${c}" stroke="${stroke}" stroke-width="2.5"/>
+        <circle cx="22" cy="46" r="4" fill="#334155"/>
+        <circle cx="42" cy="46" r="4" fill="#334155"/>
+      </svg>
+    `;
   }
 
-  // mount
   return `
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <ellipse cx="32" cy="34" rx="20" ry="12" fill="${c}" stroke="${stroke}" stroke-width="2.5"/>
-      <circle cx="22" cy="46" r="4" fill="#334155"/>
-      <circle cx="42" cy="46" r="4" fill="#334155"/>
-    </svg>
+    ${fallbackSvg}
+    <img src="./assets/parts/${item.id}.png" alt="" onerror="this.remove()" />
   `;
 }
 
-function build2DAvatarSVG(avatarData) {
+function build2DAvatarHTML(avatarData) {
   const skinObj = SKIN_OPTIONS.find((s) => s.id === avatarData?.skin) || SKIN_OPTIONS[0];
   const hairColorObj = HAIR_COLOR_OPTIONS.find((c) => c.id === avatarData?.hairColor) || HAIR_COLOR_OPTIONS[0];
   const topObj = CLOTHES_CATALOG.find((c) => c.id === avatarData?.top && !c.comingSoon) || CLOTHES_CATALOG[0];
@@ -362,7 +349,7 @@ function build2DAvatarSVG(avatarData) {
   const isFlameAura = topObj?.auraEffect === 'flame';
 
   const riderOffsetY = mountId ? -16 : 0;
-  const line = '#18181B';
+  const line = '#2B1B12';
 
   // 1. 뒤 레이어: 날개 / 망토 & 뒷머리
   let backLayer = '';
@@ -454,14 +441,13 @@ function build2DAvatarSVG(avatarData) {
     <circle cx="100" cy="72" r="36" fill="${skinObj.color}" stroke="${line}" stroke-width="3"/>
     <ellipse cx="83" cy="80" rx="5.5" ry="3.2" fill="#FF8FA3" opacity="0.55"/>
     <ellipse cx="117" cy="80" rx="5.5" ry="3.2" fill="#FF8FA3" opacity="0.55"/>
-    <ellipse cx="88" cy="72" rx="4" ry="5" fill="#18181B"/>
+    <ellipse cx="88" cy="72" rx="4" ry="5" fill="#2B1B12"/>
     <circle cx="89.5" cy="70" r="1.5" fill="#FFFFFF"/>
-    <ellipse cx="112" cy="72" rx="4" ry="5" fill="#18181B"/>
+    <ellipse cx="112" cy="72" rx="4" ry="5" fill="#2B1B12"/>
     <circle cx="113.5" cy="70" r="1.5" fill="#FFFFFF"/>
-    <path d="M94 82 Q100 88 106 82" fill="none" stroke="#18181B" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M94 82 Q100 88 106 82" fill="none" stroke="#2B1B12" stroke-width="2.6" stroke-linecap="round"/>
   `;
 
-  // 앞머리 스타일
   if (hairId === 'mid-male') {
     headLayer += `<path d="M64 68 C64 38 136 38 136 68 C126 54 114 62 104 54 C92 64 78 54 64 68 Z" fill="${hairColorObj.color}" stroke="${line}" stroke-width="2.8" stroke-linejoin="round"/>`;
   } else if (hairId === 'long-female' || hairId === 'short-female') {
@@ -556,7 +542,7 @@ function build2DAvatarSVG(avatarData) {
       <rect x="120" y="184" width="10" height="22" rx="4" fill="${bodyFill}" stroke="${line}" stroke-width="2.4"/>
       <ellipse cx="100" cy="172" rx="42" ry="20" fill="${bodyFill}" stroke="${line}" stroke-width="2.8"/>
       <circle cx="138" cy="154" r="15" fill="${bodyFill}" stroke="${line}" stroke-width="2.8"/>
-      <circle cx="143" cy="151" r="2.5" fill="#18181B"/>
+      <circle cx="143" cy="151" r="2.5" fill="#2B1B12"/>
     `;
   } else if (mountId === 'mount-cloud') {
     mountLayer = `
@@ -594,20 +580,42 @@ function build2DAvatarSVG(avatarData) {
     `;
   }
 
+  // 장착된 파츠별 투명 PNG 이미지 오버레이 (assets/parts/*.png)
+  const equippedPngIds = [
+    backId,
+    mountId,
+    `head-${hairId}-${hairColorObj.id}`,
+    dressObj?.id,
+    !dressObj ? bottomObj?.id : '',
+    !dressObj ? topObj?.id : '',
+    shoesObj?.id,
+    neckId,
+    wristId,
+    hatId,
+    handId
+  ].filter(Boolean);
+
+  const pngOverlays = equippedPngIds
+    .map((partId) => `<img class="part-img-layer" src="./assets/parts/${partId}.png" alt="" onerror="this.remove()" />`)
+    .join('');
+
   return `
-    <svg viewBox="0 0 200 220" aria-hidden="true">
-      ${auraLayer}
-      <g transform="translate(0, ${riderOffsetY})">
-        ${backLayer}
-        ${legsLayer}
-        ${outfitLayer}
-        ${armsLayer}
-        ${headLayer}
-        ${hatLayer}
-        ${handLayer}
-      </g>
-      ${mountLayer}
-    </svg>
+    <div class="avatar-composite">
+      <svg class="avatar-base-svg" viewBox="0 0 200 220" aria-hidden="true">
+        ${auraLayer}
+        <g transform="translate(0, ${riderOffsetY})">
+          ${backLayer}
+          ${legsLayer}
+          ${outfitLayer}
+          ${armsLayer}
+          ${headLayer}
+          ${hatLayer}
+          ${handLayer}
+        </g>
+        ${mountLayer}
+      </svg>
+      ${pngOverlays}
+    </div>
   `;
 }
 
@@ -1015,13 +1023,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // 2D 예배당 렌더링
   // ========================
   function worldToStagePercent(x, z) {
-    // x: [-10.8, 10.8] -> [7%, 93%]
-    // z: [-3.2, 9.5]   -> [44%, 95%] (예배당 바닥 영역)
     const nx = Math.max(0, Math.min(1, (x + 10.8) / 21.6));
     const nz = Math.max(0, Math.min(1, (z + 3.2) / 12.7));
     return {
       leftPct: 7 + nx * 86,
-      topPct: 44 + nz * 51,
+      topPct: 48 + nz * 47,
       zIndex: Math.round(10 + nz * 100)
     };
   }
@@ -1087,7 +1093,7 @@ document.addEventListener('DOMContentLoaded', () => {
         entity.className = `avatar-2d-entity ${isMine ? 'mine' : ''}`;
         entity.innerHTML = `
           <div class="avatar-2d-nametag">${stu.name}</div>
-          <div class="avatar-2d-figure">${build2DAvatarSVG(stu.avatar)}</div>
+          <div class="avatar-2d-figure">${build2DAvatarHTML(stu.avatar)}</div>
           <div class="avatar-2d-shadow"></div>
         `;
       }
@@ -1195,7 +1201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (studio2dStage) {
-      studio2dStage.innerHTML = build2DAvatarSVG(activeAvatar);
+      studio2dStage.innerHTML = build2DAvatarHTML(activeAvatar);
     }
 
     const equippedNames = ['dress', 'top', 'bottom', 'shoes', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount']
@@ -1410,7 +1416,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const effectTag = item.price >= 200 ? ' · 특별이펙트' : '';
           card.innerHTML = `
             <div class="shop-item-top">
-              <span class="cloth-art-box">${renderItemThumbnailSVG(item)}</span>
+              <span class="cloth-art-box">${renderItemThumbnailHTML(item)}</span>
               <div>
                 <div class="shop-item-title">${item.name}</div>
                 <div class="shop-item-meta">${item.price} 코인 · ${slotLabel}${effectTag}${isPreviewing ? ' · 미리보기' : ''}</div>

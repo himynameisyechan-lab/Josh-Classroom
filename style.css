@@ -59,9 +59,7 @@ body {
   vertical-align: -2px;
 }
 
-/* ========================
-   로그인 화면 (단일 중앙 카드)
-   ======================== */
+/* 로그인 화면 */
 .login-screen {
   min-height: 100vh;
   display: flex;
@@ -118,8 +116,10 @@ body {
   font-size: 30px;
   font-weight: 800;
   letter-spacing: -0.02em;
+  color: #fde68a;
   background: linear-gradient(180deg, #ffffff 20%, #fde68a 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
 }
@@ -270,9 +270,7 @@ body {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
 }
 
-/* ========================
-   게임 HUD 입체 버튼
-   ======================== */
+/* 게임 HUD 버튼 */
 .game-btn,
 .ghost-btn,
 .small-btn,
@@ -347,9 +345,7 @@ body {
   margin-top: 6px;
 }
 
-/* ========================
-   메인 앱 상단바 & 탭 네비게이션
-   ======================== */
+/* 메인 앱 상단바 */
 .app-shell {
   min-height: 100vh;
   display: flex;
@@ -361,6 +357,7 @@ body {
   top: 0;
   z-index: 30;
   background: rgba(11, 17, 32, 0.92);
+  -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
   padding: 12px 24px;
@@ -544,9 +541,7 @@ body {
   color: #fde047;
 }
 
-/* ========================
-   출석 스트립 & 2D 예배당 스테이지
-   ======================== */
+/* 출석 스트립 & 2D 예배당 */
 .roster-strip {
   display: flex;
   flex-wrap: wrap;
@@ -578,21 +573,28 @@ body {
 .stage-2d-wrap {
   position: relative;
   width: 100%;
-  height: 540px;
+  height: 560px;
   border-radius: var(--radius-md);
   overflow: hidden;
   border: 2px solid var(--border-bright);
-  background: #1e293b;
-  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.4);
+  background: #2b2118;
+  box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.45);
   user-select: none;
 }
 
-.chapel-bg-svg {
+.chapel-bg-svg,
+.chapel-bg-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.chapel-bg-img {
+  object-fit: cover;
+  object-position: center;
+  z-index: 1;
 }
 
 .chapel-banner-sign {
@@ -602,26 +604,27 @@ body {
   transform: translateX(-50%);
   padding: 5px 18px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.85);
+  background: rgba(15, 23, 42, 0.86);
   border: 1.5px solid #fbbf24;
   color: #fef08a;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
-  z-index: 4;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  z-index: 5;
   white-space: nowrap;
 }
 
 .avatar-layer-2d {
   position: absolute;
   inset: 0;
+  z-index: 3;
   pointer-events: none;
 }
 
 .avatar-2d-entity {
   position: absolute;
-  width: 118px;
+  width: 124px;
   transform: translate(-50%, -92%);
   display: flex;
   flex-direction: column;
@@ -649,8 +652,9 @@ body {
 }
 
 .avatar-2d-figure {
-  width: 112px;
-  height: 136px;
+  position: relative;
+  width: 118px;
+  height: 144px;
   transition: transform 0.12s ease;
 }
 
@@ -685,19 +689,39 @@ body {
 }
 
 .avatar-2d-shadow {
-  width: 56px;
+  width: 58px;
   height: 14px;
   margin-top: -12px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.32);
+  background: rgba(0, 0, 0, 0.36);
 }
 
 .avatar-2d-entity.mine .avatar-2d-shadow {
-  background: rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.4);
   box-shadow: 0 0 0 2px #60a5fa;
 }
 
-/* 2D 특수 이펙트 애니메이션 */
+.avatar-composite {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.avatar-composite .avatar-base-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.avatar-composite .part-img-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 @keyframes pulseAura {
   0%, 100% {
     opacity: 0.55;
@@ -747,7 +771,7 @@ body {
   pointer-events: none;
 }
 
-/* 게임 D-Pad 방향 패드 */
+/* 방향 패드 */
 .dpad-pad {
   position: absolute;
   right: 18px;
@@ -850,9 +874,7 @@ body {
   gap: 8px;
 }
 
-/* ========================
-   학생 옷장 & 달란트 상점
-   ======================== */
+/* 옷장 & 상점 */
 .studio-layout {
   display: grid;
   grid-template-columns: 350px minmax(0, 1fr);
@@ -901,9 +923,9 @@ body {
   position: relative;
 }
 
-.studio-2d-stage svg {
-  width: 240px;
-  height: 295px;
+.studio-2d-stage .avatar-composite {
+  width: 245px;
+  height: 300px;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
 }
 
@@ -1138,8 +1160,9 @@ body {
 }
 
 .cloth-art-box {
-  width: 46px;
-  height: 46px;
+  position: relative;
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
   background: #0f172a;
   border: 1.5px solid rgba(255, 255, 255, 0.18);
@@ -1148,11 +1171,20 @@ body {
   align-items: center;
   justify-content: center;
   padding: 4px;
+  overflow: hidden;
 }
 
-.cloth-art-box svg {
-  width: 34px;
-  height: 34px;
+.cloth-art-box svg,
+.cloth-art-box img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.cloth-art-box img {
+  position: absolute;
+  inset: 4px;
+  background: #0f172a;
 }
 
 .shop-item-title {
@@ -1194,9 +1226,7 @@ body {
   opacity: 1;
 }
 
-/* ========================
-   교사 관리 패널
-   ======================== */
+/* 교사 관리 패널 */
 .teacher-grid {
   display: grid;
   grid-template-columns: 1fr;
@@ -1342,9 +1372,7 @@ body {
   color: #ffffff;
 }
 
-/* ========================
-   모바일 반응형
-   ======================== */
+/* 모바일 반응형 */
 @media (max-width: 820px) {
   .topbar {
     padding: 10px 14px;
@@ -1379,6 +1407,7 @@ body {
     z-index: 20;
     padding: 10px 12px;
     background: rgba(19, 28, 46, 0.96);
+    -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
 
@@ -1391,7 +1420,7 @@ body {
     height: 195px;
   }
 
-  .sticky-preview .studio-2d-stage svg {
+  .sticky-preview .studio-2d-stage .avatar-composite {
     width: 150px;
     height: 185px;
   }
