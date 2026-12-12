@@ -70,6 +70,23 @@ function filterBadWords(rawText) {
   return clean;
 }
 
+// 브라우저 자체에도 유저별 로그아웃 시간 저장 (이중 안전장치)
+function getLocalClearedAt(userKey) {
+  try {
+    return Number(localStorage.getItem(`chat_cleared_${userKey}`) || 0);
+  } catch {
+    return 0;
+  }
+}
+
+function setLocalClearedAt(userKey, ts) {
+  try {
+    localStorage.setItem(`chat_cleared_${userKey}`, String(ts));
+  } catch {
+    // 무시
+  }
+}
+
 const SKIN_OPTIONS = [
   { id: 'cream', label: '크림', color: '#F5E6CC' },
   { id: 'white', label: '화이트', color: '#FFE8D6' },
@@ -218,13 +235,16 @@ function normalizeStudent(raw, idx = 0) {
     ? raw.ownedClothes
     : [...BASE_OWNED_IDS];
 
+  const serverCleared = typeof raw.chatClearedAt === 'number' ? raw.chatClearedAt : 0;
+  const localCleared = getLocalClearedAt(raw.id);
+
   return {
     ...raw,
     gender: inferredGender,
     coins: typeof raw.coins === 'number' ? raw.coins : 0,
     pin: typeof raw.pin === 'string' && raw.pin.trim() ? raw.pin.trim() : '0000',
     rot: typeof raw.rot === 'number' ? raw.rot : 0,
-    chatClearedAt: typeof raw.chatClearedAt === 'number' ? raw.chatClearedAt : 0,
+    chatClearedAt: Math.max(serverCleared, localCleared),
     online: Boolean(raw.online),
     lastSeen: typeof raw.lastSeen === 'number' ? raw.lastSeen : 0,
     ownedClothes: Array.from(new Set([...baseOwned, ...BASE_OWNED_IDS])),
@@ -250,7 +270,7 @@ function normalizeStudent(raw, idx = 0) {
 
 let className = '정릉제일교회 유치아동부';
 let teacherPin = '1234';
-let teacherChatClearedAt = 0;
+let teacherChatClearedAt = getLocalClearedAt('teacher');
 let students = [];
 let messages = [];
 let currentSession = null;
@@ -461,10 +481,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const isTeacher = currentSession?.role === 'teacher';
     if (clearChatBtn) clearChatBtn.classList.toggle('hidden', !isTeacher);
 
+    const loggedStudent = getLoggedInStudent();
     const clearedAt = isTeacher
-      ? teacherChatClearedAt
-      : (getLoggedInStudent()?.chatClearedAt || 0);
-    const visibleMessages = messages.filter((msg) => (msg.createdAt || 0) > clearedAt);
+      ? Math.max(Number(teacherChatClearedAt || 0), getLocalClearedAt('teacher'))
+      : Math.max(Number(loggedStudent?.chatClearedAt || 0), getLocalClearedAt(loggedStudent?.id || ''));
+
+    const visibleMessages = messages.filter((msg) => Number(msg.createdAt || 0) > clearedAt);
 
     chatMessageList.innerHTML = '';
     if (visibleMessages.length === 0) {
@@ -2507,8 +2529,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (shalomToast) shalomToast.classList.add('hidden');
 
       if (leavingStudentId) {
-        const targetStu = students.find((s) => s.id === leavingStudentId);
-        if (targetStu) targetStu.chatClearedAt = clearedTime;
+        setLocalClearedAt(leavingStudentId, clearedTime);
+        students = students.map((s) => (
+          s.id === leavingStudentId ? { ...s, online: false, lastSeen: 0, chatClearedAt: clearedTime } : s
+        ));
         try {
           await updateDoc(doc(studentsColRef, leavingStudentId), {
             online: false,
@@ -2519,6 +2543,7 @@ document.addEventListener('DOMContentLoaded', () => {
           console.error('학생 로그아웃 처리 실패:', err);
         }
       } else if (leavingRole === 'teacher') {
+        setLocalClearedAt('teacher', clearedTime);
         teacherChatClearedAt = clearedTime;
         try {
           await setDoc(classroomDocRef, { teacherChatClearedAt: clearedTime }, { merge: true });
@@ -2735,8 +2760,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const data = docSnap.data();
         className = data.className || className;
         teacherPin = data.teacherPin || teacherPin;
-        teacherChatClearedAt = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
+        const serverTeacherCleared = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
+        teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         syncClassNameUI();
+        renderChat();
       });
 
       onSnapshot(studentsColRef, (snap) => {
