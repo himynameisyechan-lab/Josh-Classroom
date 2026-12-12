@@ -26,8 +26,8 @@ const firebaseConfig = {
 };
 
 const MAX_STUDENTS = 30;
-const ONLINE_TIMEOUT_MS = 40000; // 40초 이내 활동이 있어야 온라인 판정
-const HEARTBEAT_INTERVAL_MS = 15000; // 15초마다 접속 상태 갱신
+const ONLINE_TIMEOUT_MS = 40000;
+const HEARTBEAT_INTERVAL_MS = 15000;
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -88,7 +88,6 @@ const HAIR_OPTIONS = [
 
 // 성경적 아이템 카탈로그 + COMING SOON 시즌 한정판 슬롯
 const CLOTHES_CATALOG = [
-  // 상의
   { id: 'top-basic', category: 'top', slot: 'top', name: '기본 두루마기', color: '#4A77B5', price: 0, icon: '👕' },
   { id: 'top-rose', category: 'top', slot: 'top', name: '로즈 튜닉', color: '#E06D84', price: 0, icon: '👚' },
   { id: 'top-red', category: 'top', slot: 'top', name: '사랑의 붉은 겉옷', color: '#D9534F', price: 3, icon: '🧥' },
@@ -98,7 +97,6 @@ const CLOTHES_CATALOG = [
   { id: 'top-stripe', category: 'top', slot: 'top', name: '갈릴리 바다 튜닉', color: '#2563EB', price: 7, icon: '🌊' },
   { id: 'top-royal', category: 'top', slot: 'top', name: '의의 흉배 갑옷', color: '#27272A', price: 9, icon: '🛡️' },
 
-  // 하의
   { id: 'bottom-basic', category: 'bottom', slot: 'bottom', name: '기본 바지', color: '#2C3E50', price: 0, icon: '🩳' },
   { id: 'bottom-denim', category: 'bottom', slot: 'bottom', name: '광야 데님 바지', color: '#3B6998', price: 3, icon: '👖' },
   { id: 'bottom-berry', category: 'bottom', slot: 'bottom', name: '석류빛 바지', color: '#7A2E4D', price: 4, icon: '🩳' },
@@ -106,14 +104,12 @@ const CLOTHES_CATALOG = [
   { id: 'bottom-skirt', category: 'bottom', slot: 'bottom', name: '은혜 플리츠 스커트', color: '#EC4899', price: 7, icon: '👗' },
   { id: 'bottom-jogger', category: 'bottom', slot: 'bottom', name: '믿음의 경주 팬츠', color: '#4B5563', price: 8, icon: '🏃' },
 
-  // 머리 악세사리 (hat)
   { id: 'hat-cap', category: 'accessory', slot: 'hat', name: '순례자 캡', color: '#1E3A8A', price: 5, icon: '🧢' },
   { id: 'hat-beanie', category: 'accessory', slot: 'hat', name: '헐몬산 니트 비니', color: '#DC2626', price: 6, icon: '🧶' },
   { id: 'hat-bunny', category: 'accessory', slot: 'hat', name: '어린양 귀 머리띠', color: '#F9A8D4', price: 8, icon: '🐑' },
   { id: 'hat-bear', category: 'accessory', slot: 'hat', name: '사자 갈기 머리띠', color: '#92400E', price: 8, icon: '🦁' },
   { id: 'hat-crown', category: 'accessory', slot: 'hat', name: '생명의 금 면류관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
 
-  // 손 / 성물 (hand)
   { id: 'hand-bat', category: 'accessory', slot: 'hand', name: '목자의 지팡이', color: '#C68B59', price: 6, icon: '🪵' },
   { id: 'hand-carrot', category: 'accessory', slot: 'hand', name: '만나 횃불', color: '#F97316', price: 8, icon: '🔥' },
   { id: 'hand-sword', category: 'accessory', slot: 'hand', name: '말씀의 목검', color: '#94A3B8', price: 9, icon: '🗡️' },
@@ -123,7 +119,6 @@ const CLOTHES_CATALOG = [
   { id: 'hand-mjolnir', category: 'accessory', slot: 'hand', name: '반석을 치는 망치', color: '#60A5FA', price: 40, icon: '🔨', legendary: true },
   { id: 'hand-dragonsword', category: 'accessory', slot: 'hand', name: '불기둥 대검', color: '#EF4444', price: 55, icon: '🔥', legendary: true },
 
-  // 등 / 망토 & 날개 (back)
   { id: 'back-cape-red', category: 'accessory', slot: 'back', name: '다윗의 붉은 망토', color: '#DC2626', price: 12, icon: '🦸' },
   { id: 'back-wing-fairy', category: 'accessory', slot: 'back', name: '에덴의 빛나비 날개', color: '#C084FC', price: 28, icon: '🦋', legendary: true },
   { id: 'back-wing-angel', category: 'accessory', slot: 'back', name: '스랍의 순백 날개', color: '#F8FAFC', price: 35, icon: '🪽', legendary: true },
@@ -133,7 +128,6 @@ const CLOTHES_CATALOG = [
   { id: 'back-wing-phoenix', category: 'accessory', slot: 'back', name: '부활의 불꽃 날개', color: '#FB7185', price: 80, icon: '🔥', legendary: true },
   { id: 'back-wing-thunder', category: 'accessory', slot: 'back', name: '시내산 천둥 날개', color: '#0284C7', price: 95, icon: '⚡', legendary: true },
 
-  // 시즌 한정판 (정보 비공개, COMING SOON으로 노출)
   { id: 'season-coming-1', category: 'accessory', slot: 'hat', name: '시즌 한정 머리', color: '#CBD5E1', price: 999, icon: '🔒', comingSoon: true },
   { id: 'season-coming-2', category: 'accessory', slot: 'hand', name: '시즌 한정 손', color: '#CBD5E1', price: 999, icon: '🔒', comingSoon: true },
   { id: 'season-coming-3', category: 'accessory', slot: 'back', name: '시즌 한정 날개', color: '#CBD5E1', price: 999, icon: '🔒', comingSoon: true },
@@ -226,7 +220,7 @@ function normalizeStudent(raw, idx = 0) {
   };
 }
 
-let className = '은혜교회 주일학교';
+let className = '정릉제일교회 유치아동부';
 let teacherPin = '1234';
 let students = [
   createDefaultStudent('stu-1', '민준', 5, 0, 'male', 'cream', 'short-male'),
@@ -627,7 +621,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
     ctx.fillStyle = '#1E293B';
-    ctx.font = '700 62px "Noto Sans KR", sans-serif';
+    ctx.font = '700 58px "Noto Sans KR", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(titleText, canvas.width / 2, canvas.height / 2 - 22);
@@ -841,7 +835,6 @@ document.addEventListener('DOMContentLoaded', () => {
       add(new THREE.ConeGeometry(0.09, 0.22, 12), hairMat, 0, headY + 0.72, 0);
     }
 
-    // 1. 머리 악세사리 (hat)
     if (hatId === 'hat-cap') {
       const capMat = mat('#1E3A8A', { roughness: 0.5 });
       const dome = add(new THREE.SphereGeometry(0.66, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.46), capMat, 0, headY + 0.03, 0);
@@ -881,7 +874,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 2. 손 악세사리 & 성물 (hand)
     if (handId) {
       const handGroup = new THREE.Group();
       handGroup.position.set(-0.6, 0.78, 0.15);
@@ -1006,7 +998,6 @@ document.addEventListener('DOMContentLoaded', () => {
       group.add(handGroup);
     }
 
-    // 3. 등 악세사리: 망토 & 날개 (back)
     if (backId === 'back-cape-red' || backId === 'back-cape-glow') {
       const isGlow = backId === 'back-cape-glow';
       const capeMat = isGlow
@@ -1591,7 +1582,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // 주기적으로 오프라인 전환된 학생 정리 (창을 그냥 닫은 경우 대비)
   setInterval(() => {
     const onlineIds = new Set(getOnlineStudents().map((s) => s.id));
     knownOnlineIds = onlineIds;
@@ -2074,7 +2064,7 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const inputPin = (teacherPinInput?.value || '').trim();
       if (inputPin !== teacherPin) {
-        alert(`교사 비밀번호가 올바르지 않습니다. (현재 설정: ${teacherPin})`);
+        alert('비밀번호가 틀립니다.');
         return;
       }
       if (teacherPinInput) teacherPinInput.value = '';
@@ -2094,7 +2084,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const stu = students.find((s) => s.id === stuId);
       const inputPin = (studentPinInput?.value || '').trim();
       if (!stu || inputPin !== stu.pin) {
-        alert(`비밀번호가 맞지 않습니다. (기본 비밀번호: ${stu?.pin || '0000'})`);
+        alert('비밀번호가 틀립니다.');
         return;
       }
       if (studentPinInput) studentPinInput.value = '';
@@ -2267,7 +2257,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         students = list.slice(0, MAX_STUDENTS);
 
-        // 새로 온라인이 된 친구 감지 -> 3D 예배실 화면에 "샬롬 (이름)" 2초 표시
         const now = Date.now();
         const nextOnlineIds = new Set();
         let newlyJoinedName = null;
