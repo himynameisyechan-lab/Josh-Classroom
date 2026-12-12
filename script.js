@@ -222,10 +222,7 @@ function normalizeStudent(raw, idx = 0) {
 
 let className = '정릉제일교회 유치아동부';
 let teacherPin = '1234';
-let students = [
-  createDefaultStudent('stu-1', '민준', 5, 0, 'male', 'cream', 'short-male'),
-  createDefaultStudent('stu-2', '서연', 6, 1, 'female', 'white', 'long-female')
-];
+let students = [];
 let messages = [];
 let currentSession = null;
 let isApplyingRemote = false;
@@ -2232,11 +2229,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const roomSnap = await getDoc(classroomDocRef);
       if (!roomSnap.exists()) {
         await saveRoomConfig();
-      }
-
-      const stuSnap = await getDocs(studentsColRef);
-      if (stuSnap.empty) {
-        await Promise.all(students.map((s) => saveStudentDoc(s)));
       }
 
       onSnapshot(classroomDocRef, (docSnap) => {
