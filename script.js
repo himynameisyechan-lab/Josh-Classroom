@@ -1146,8 +1146,87 @@ document.addEventListener('DOMContentLoaded', () => {
     return { group: null, riderY: 0 };
   }
 
+  // 모서리를 둥글린 상자
+  function RoundedBox(w, h, d) {
+    const T = window.THREE;
+    const geo = new T.BoxGeometry(w, h, d, 6, 6, 6);
+    const pos = geo.attributes.position;
+    const nor = geo.attributes.normal;
+    const r = Math.min(w, h, d) * 0.3;
+    const lim = new T.Vector3(w / 2 - r, h / 2 - r, d / 2 - r);
+    const min = lim.clone().negate();
+    const v = new T.Vector3();
+    for (let k = 0; k < pos.count; k++) {
+      v.fromBufferAttribute(pos, k);
+      const inner = v.clone().clamp(min, lim);
+      const n = v.sub(inner).normalize();
+      nor.setXYZ(k, n.x, n.y, n.z);
+      inner.addScaledVector(n, r);
+      pos.setXYZ(k, inner.x, inner.y, inner.z);
+    }
+    return geo;
+  }
+
+  // 아이템을 3D로 한 번 찍어 작은 그림으로 사용
+  const thumbs = new Map();
+  let thumbRenderer = null;
+  function itemThumb(item) {
+    if (thumbs.has(item.id)) return thumbs.get(item.id);
+    let html = item.icon || '';
+    try {
+      const T = window.THREE;
+      if (!thumbRenderer) {
+        thumbRenderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+        thumbRenderer.setSize(128, 128);
+      }
+      const scene = new T.Scene();
+      scene.add(new T.HemisphereLight(0xffffff, 0x8899aa, 2.4));
+      const avatar = { skin: 'cream', hair: 'short-male', hairColor: 'brown', top: 'top-basic', bottom: 'bottom-basic', shoes: 'shoes-basic', [item.slot]: item.id };
+      if (item.slot === 'dress') { avatar.top = ''; avatar.bottom = ''; }
+      const group = buildRoblox3DCharacter(avatar, []);
+      scene.add(group);
+      const [y, dist] = { hat: [2.25, 2.6], neck: [1.65, 2.2], wrist: [1.15, 3], shoes: [0.25, 2.2], top: [1.35, 3], bottom: [0.65, 2.8], hand: [1.3, 4], back: [1.35, 5], dress: [1.1, 4.6] }[item.slot] || [1.2, 7];
+      group.rotation.y = item.slot === 'back' ? Math.PI - 0.4 : 0.35;
+      const camera = new T.PerspectiveCamera(35, 1, 0.1, 50);
+      camera.position.set(0, y + dist * 0.15, dist);
+      camera.lookAt(0, y, 0);
+      thumbRenderer.render(scene, camera);
+      html = `<img class="item-thumb" alt="" src="${thumbRenderer.domElement.toDataURL()}">`;
+      disposeGroup(group);
+    } catch (err) {
+      console.warn('아이템 그림 생성 실패:', err);
+    }
+    thumbs.set(item.id, html);
+    return html;
+  }
+
+  function renderPopular() {
+    const panel = document.getElementById('popularPanel');
+    const list = document.getElementById('popularList');
+    const me = getLoggedInStudent();
+    if (!panel || !list) return;
+    panel.classList.toggle('hidden', !me);
+    if (!me) return;
+    const picks = ['hand-bat', 'dress-pure', 'back-cape-red', 'hat-crown', 'mount-donkey', 'hat-bunny']
+      .filter((id) => !me.ownedClothes.includes(id)).slice(0, 3);
+    list.innerHTML = '';
+    picks.forEach((id) => {
+      const item = CLOTHES_CATALOG.find((x) => x.id === id);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'popular-item';
+      btn.innerHTML = `${itemThumb(item)}<span><b>${item.name}</b><em>🪙 ${item.price} 코인</em></span>`;
+      btn.addEventListener('click', () => {
+        document.getElementById('shopTabBtn').click();
+        previewItem = item;
+        renderStudentStudio();
+      });
+      list.appendChild(btn);
+    });
+  }
+
   function buildRoblox3DCharacter(avatarData, outEffects = null) {
-    const THREE = window.THREE;
+    const THREE = { ...window.THREE, BoxGeometry: RoundedBox };
     if (!THREE) return null;
 
     const skinObj = SKIN_OPTIONS.find((s) => s.id === avatarData?.skin) || SKIN_OPTIONS[0];
@@ -1819,84 +1898,123 @@ document.addEventListener('DOMContentLoaded', () => {
       dirLight.castShadow = true;
       scene.add(dirLight);
 
-      const woodMat = new THREE.MeshStandardMaterial({ color: '#C8A97E', roughness: 0.78 });
-      const wallMat = new THREE.MeshStandardMaterial({ color: '#F8FAFC', roughness: 0.9 });
-      const limeChairMat = new THREE.MeshStandardMaterial({ color: '#84CC16', roughness: 0.55 });
-      const tableTopMat = new THREE.MeshStandardMaterial({ color: '#DEB887', roughness: 0.65 });
-      const metalLegMat = new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.4, metalness: 0.3 });
+      const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o });
+      const box = (w, hh, d, m, x, y, z, shadow = true) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = shadow;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        return mesh;
+      };
+      const canvasTex = (w, hh, draw) => {
+        const cv = document.createElement('canvas');
+        cv.width = w; cv.height = hh;
+        draw(cv.getContext('2d'));
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      scene.background = new THREE.Color('#1b2438');
+      Object.assign(dirLight.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 });
+      dirLight.shadow.camera.updateProjectionMatrix();
+      dirLight.shadow.mapSize.set(2048, 2048);
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      scene.children.find((o) => o.isHemisphereLight).intensity = 1.25;
 
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(25, 0.3, 18), woodMat);
-      floor.position.set(0, -0.15, 2.5);
-      floor.receiveShadow = true;
-      scene.add(floor);
+      const planks = canvasTex(512, 512, (g) => {
+        for (let i = 0; i < 16; i++) {
+          g.fillStyle = ['#c9965f', '#bd8a55', '#d2a26b'][i % 3];
+          g.fillRect(i * 32, 0, 31, 512);
+          g.fillStyle = '#8a6038';
+          g.fillRect(i * 32, (i * 137) % 512, 31, 3);
+        }
+      });
+      const wood = M('#8b5a33'), darkWood = M('#5f3b22'), wall = M('#efe2c6');
+      box(25, 0.3, 18, M('#ffffff', { map: planks }), 0, -0.15, 2.5, false);
+      box(3, 0.02, 14, M('#8f2d3b'), 0, 0.01, 3.6, false);
+      box(25, 7.4, 0.3, wall, 0, 3.55, -6.2, false);
+      [-12.4, 12.4].forEach((x) => {
+        box(0.3, 7.4, 18, wall, x, 3.55, 2.5, false);
+        box(0.36, 1.3, 18, wood, x * 0.995, 0.65, 2.5, false);
+      });
+      box(25, 1.3, 0.36, wood, 0, 0.65, -6.18, false);
+      [-12, -3.3, 3.3, 12].forEach((x) => box(0.45, 7.4, 0.45, darkWood, x, 3.7, -5.95));
+      box(25, 0.4, 0.5, darkWood, 0, 6.9, -5.9);
 
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(25, 6.2, 0.3), wallMat);
-      backWall.position.set(0, 2.95, -6.2);
-      scene.add(backWall);
-
-      const wainscot = new THREE.Mesh(
-        new THREE.BoxGeometry(25, 1.0, 0.34),
-        new THREE.MeshStandardMaterial({ color: '#E2E8F0', roughness: 0.85 })
-      );
-      wainscot.position.set(0, 0.35, -6.18);
-      scene.add(wainscot);
-
-      const crossGroup = new THREE.Group();
-      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.45, 0.12), new THREE.MeshStandardMaterial({ color: '#854D0E', roughness: 0.7 }));
-      vBar.position.set(0, 3.65, -5.98);
-      const hBar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.12), new THREE.MeshStandardMaterial({ color: '#854D0E', roughness: 0.7 }));
-      hBar.position.set(0, 3.85, -5.98);
-      crossGroup.add(vBar, hBar);
-      scene.add(crossGroup);
-
-      const pulpit = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.15, 0.9), new THREE.MeshStandardMaterial({ color: '#9A6B3E', roughness: 0.65 }));
-      pulpit.position.set(0, 0.58, -4.4);
-      pulpit.castShadow = true;
-      scene.add(pulpit);
-
-      const boardMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(5.6, 1.95, 0.14),
-        new THREE.MeshStandardMaterial({ map: makeChurchBannerTexture(className), roughness: 0.6 })
-      );
-      boardMesh.position.set(-5.8, 2.5, -5.98);
-      scene.add(boardMesh);
-
-      const bulletinBoard = new THREE.Mesh(
-        new THREE.BoxGeometry(5.0, 1.95, 0.14),
-        new THREE.MeshStandardMaterial({ color: '#D6B48C', roughness: 0.75 })
-      );
-      bulletinBoard.position.set(5.8, 2.5, -5.98);
-      scene.add(bulletinBoard);
-
-      [-2.8, 2.8].forEach((sx) => {
-        const spk = new THREE.Mesh(
-          new THREE.BoxGeometry(0.48, 0.78, 0.42),
-          new THREE.MeshStandardMaterial({ color: '#27272A', roughness: 0.5 })
-        );
-        spk.position.set(sx, 1.35, -5.1);
-        scene.add(spk);
+      const glass = canvasTex(256, 384, (g) => {
+        g.beginPath();
+        g.moveTo(8, 376); g.lineTo(8, 130); g.quadraticCurveTo(16, 20, 128, 6);
+        g.quadraticCurveTo(240, 20, 248, 130); g.lineTo(248, 376); g.closePath();
+        g.save(); g.clip();
+        const colors = ['#f6c453', '#e8697a', '#5fb3e8', '#7ed3a0', '#a98be0', '#ffe8a3'];
+        for (let y = 0; y < 12; y++) {
+          for (let x = 0; x < 6; x++) {
+            g.fillStyle = colors[(x * 2 + y * 5) % 6];
+            g.fillRect(x * 44, y * 34, 44, 34);
+            g.strokeStyle = '#4a3424'; g.lineWidth = 4;
+            g.strokeRect(x * 44, y * 34, 44, 34);
+          }
+        }
+        g.restore(); g.lineWidth = 14; g.strokeStyle = '#5f3b22'; g.stroke();
+      });
+      const glassMat = new THREE.MeshBasicMaterial({ map: glass, transparent: true });
+      const windowAt = (w, hh, x, y, z, ry = 0) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), glassMat);
+        m.position.set(x, y, z); m.rotation.y = ry;
+        scene.add(m);
+      };
+      windowAt(4.4, 5.4, 0, 3.9, -6.02);
+      [-3.5, 1.5, 6.5].forEach((z) => {
+        windowAt(2, 3.6, -12.2, 3.5, z, Math.PI / 2);
+        windowAt(2, 3.6, 12.2, 3.5, z, -Math.PI / 2);
       });
 
-      [[-7.8, 1.4], [7.8, 1.4], [-7.8, 5.2], [7.8, 5.2]].forEach(([tx, tz]) => {
-        const top = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.1, 1.2), tableTopMat);
-        top.position.set(tx, 0.72, tz);
-        top.castShadow = true;
-        scene.add(top);
+      // 강단, 십자가, 강대상
+      box(9, 0.25, 2.4, wood, 0, 0.12, -4.9);
+      box(0.2, 1.5, 0.14, darkWood, 0, 4.9, -5.9);
+      box(0.95, 0.2, 0.14, darkWood, 0, 5.15, -5.9);
+      box(1.3, 1.2, 0.7, wood, 0, 0.85, -4.6);
+      box(1.5, 0.14, 0.85, darkWood, 0, 1.5, -4.6);
+      const gold = M('#f4c453', { metalness: 0.4, roughness: 0.4 });
+      box(0.12, 0.6, 0.04, gold, 0, 0.9, -4.23);
+      box(0.4, 0.11, 0.04, gold, 0, 1.0, -4.23);
 
-        [[-1.15, -0.48], [1.15, -0.48], [-1.15, 0.48], [1.15, 0.48]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.7, 8), metalLegMat);
-          leg.position.set(tx + lx, 0.35, tz + lz);
-          scene.add(leg);
-        });
+      const boardMesh = box(5.0, 1.75, 0.14, M('#ffffff', { map: makeChurchBannerTexture(className) }), -7.6, 3.6, -5.95);
 
-        [-0.7, 0.7].forEach((cx) => {
-          const seat = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), limeChairMat);
-          seat.position.set(tx + cx, 0.44, tz + 0.82);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.08), limeChairMat);
-          back.position.set(tx + cx, 0.68, tz + 1.04);
-          scene.add(seat, back);
-        });
+      // 피아노
+      const black = M('#16161a', { roughness: 0.25 });
+      box(2.6, 1.3, 1.0, black, 7.6, 0.95, -4.9);
+      box(2.4, 0.12, 0.45, black, 7.6, 1.0, -4.2);
+      box(2.2, 0.05, 0.3, M('#ffffff'), 7.6, 1.09, -4.18);
+
+      // 화분
+      [-4.8, 4.8].forEach((x) => {
+        box(0.5, 0.55, 0.5, M('#e8e2d6'), x, 0.52, -4.8);
+        for (let i = 0; i < 5; i++) {
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), M('#3f8f55'));
+          leaf.position.set(x + Math.sin(i * 2.4) * 0.22, 1.05 + i * 0.13, -4.8 + Math.cos(i * 2.4) * 0.18);
+          leaf.castShadow = true;
+          scene.add(leaf);
+        }
       });
+
+      // 긴 의자 (양옆, 가운데는 통로)
+      [-7, 7].forEach((x) => [0.4, 2.7, 5.0, 7.3].forEach((z) => {
+        box(5.6, 0.14, 0.7, wood, x, 0.55, z);
+        box(5.6, 0.75, 0.12, wood, x, 0.98, z + 0.36);
+        [-2.85, 2.85].forEach((dx) => box(0.14, 1.3, 0.85, darkWood, x + dx, 0.65, z + 0.05));
+      }));
+
+      // 선생님 캐릭터
+      const teacher = buildRoblox3DCharacter({
+        skin: 'cream', hair: 'short-female', hairColor: 'brown', top: 'top-lavender',
+        bottom: 'bottom-basic', shoes: 'shoes-basic'
+      }, []);
+      teacher.position.set(2.6, 0.25, -4.4);
+      const tag = makeNameSprite('선생님', false);
+      if (tag) teacher.add(tag);
+      scene.add(teacher);
 
       room3D.scene = scene;
       room3D.camera = camera;
@@ -1936,6 +2054,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderClassroom() {
     initRoom3D();
     renderChat();
+    renderPopular();
 
     const onlineStudents = getOnlineStudents();
     const loggedStudent = getLoggedInStudent();
@@ -2341,7 +2460,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
-            btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.icon || ''} ${item.name}`;
+            btn.innerHTML = `${itemThumb(item)} ${item.name}`;
             btn.addEventListener('click', async () => {
               previewItem = null;
               if (isEquipped && removableSlots.includes(item.slot)) {
@@ -2420,7 +2539,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const effectTag = item.price >= 200 ? ' · ✨특별이펙트' : '';
           card.innerHTML = `
             <div class="shop-item-top">
-              <span class="cloth-color-box" style="background:${item.color}">${item.icon || ''}</span>
+              <span class="cloth-color-box" style="background:${item.color}">${itemThumb(item)}</span>
               <div>
                 <div class="shop-item-title">${item.name}</div>
                 <div class="shop-item-meta">🪙 ${item.price} 코인 · ${slotLabel}${effectTag}${isPreviewing ? ' · 미리보기 중' : ''}</div>
