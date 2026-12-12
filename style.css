@@ -372,6 +372,36 @@ body {
   height: 320px;
 }
 
+/* 샬롬 중앙 알림 토스트 */
+.shalom-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.84);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  pointer-events: none;
+  animation: shalomPop 0.2s ease-out;
+}
+
+@keyframes shalomPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -44%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
 /* 방향 패드 */
 .dpad-pad {
   position: absolute;

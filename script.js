@@ -26,12 +26,50 @@ const firebaseConfig = {
 };
 
 const MAX_STUDENTS = 30;
+const ONLINE_TIMEOUT_MS = 40000; // 40초 이내 활동이 있어야 온라인 판정
+const HEARTBEAT_INTERVAL_MS = 15000; // 15초마다 접속 상태 갱신
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const classroomDocRef = doc(db, 'classrooms', 'main');
 const studentsColRef = collection(db, 'classrooms', 'main', 'students');
 const messagesColRef = collection(db, 'classrooms', 'main', 'messages');
+
+// 욕설·비방 필터링 패턴
+const PROFANITY_PATTERNS = [
+  /시[발빨팔]/gi,
+  /씨[발빨팔바]/gi,
+  /ㅅㅂ/g,
+  /ㅆㅂ/g,
+  /병[신쉰]/gi,
+  /ㅂㅅ/g,
+  /개새끼/gi,
+  /새끼/gi,
+  /존나/gi,
+  /ㅈㄴ/g,
+  /지랄/gi,
+  /ㅈㄹ/g,
+  /미친[놈년]/gi,
+  /꺼져/gi,
+  /닥쳐/gi,
+  /뒤져/gi,
+  /죽어라/gi,
+  /바보/gi,
+  /멍청이/gi,
+  /찐따/gi,
+  /fuck/gi,
+  /shit/gi,
+  /bitch/gi,
+  /asshole/gi
+];
+
+function filterBadWords(rawText) {
+  let clean = String(rawText || '');
+  PROFANITY_PATTERNS.forEach((regex) => {
+    clean = clean.replace(regex, (match) => '*'.repeat(match.length));
+  });
+  return clean;
+}
 
 const SKIN_OPTIONS = [
   { id: 'cream', label: '크림', color: '#F5E6CC' },
@@ -49,8 +87,6 @@ const HAIR_OPTIONS = [
 ];
 
 // 성경적 아이템 카탈로그 + COMING SOON 시즌 한정판 슬롯
-// category: 'top' | 'bottom' | 'accessory'
-// slot: 'top' | 'bottom' | 'hand' | 'hat' | 'back'
 const CLOTHES_CATALOG = [
   // 상의
   { id: 'top-basic', category: 'top', slot: 'top', name: '기본 두루마기', color: '#4A77B5', price: 0, icon: '👕' },
@@ -77,7 +113,7 @@ const CLOTHES_CATALOG = [
   { id: 'hat-bear', category: 'accessory', slot: 'hat', name: '사자 갈기 머리띠', color: '#92400E', price: 8, icon: '🦁' },
   { id: 'hat-crown', category: 'accessory', slot: 'hat', name: '생명의 금 면류관', color: '#FBBF24', price: 18, icon: '👑', legendary: true },
 
-  // 손 / 무기 (hand)
+  // 손 / 성물 (hand)
   { id: 'hand-bat', category: 'accessory', slot: 'hand', name: '목자의 지팡이', color: '#C68B59', price: 6, icon: '🪵' },
   { id: 'hand-carrot', category: 'accessory', slot: 'hand', name: '만나 횃불', color: '#F97316', price: 8, icon: '🔥' },
   { id: 'hand-sword', category: 'accessory', slot: 'hand', name: '말씀의 목검', color: '#94A3B8', price: 9, icon: '🗡️' },
@@ -120,7 +156,6 @@ const ITEM_CATEGORIES = [
 ];
 
 function getSeatSpawn(index) {
-  // 최대 30명(6열 x 5행)이 겹치지 않도록 교회실 바닥 좌석 구역에 배치
   const cols = 6;
   const col = index % cols;
   const row = Math.floor(index / cols);
@@ -145,6 +180,8 @@ function createDefaultStudent(id, name, coins, index = 0, gender = 'male', skin 
     x: spawn.x,
     z: spawn.z,
     rot: spawn.rot,
+    online: false,
+    lastSeen: 0,
     ownedClothes: ['top-basic', 'top-rose', 'bottom-basic'],
     avatar: {
       skin: defaultSkin,
@@ -172,6 +209,8 @@ function normalizeStudent(raw, idx = 0) {
     coins: typeof raw.coins === 'number' ? raw.coins : 0,
     pin: typeof raw.pin === 'string' && raw.pin.trim() ? raw.pin.trim() : '0000',
     rot: typeof raw.rot === 'number' ? raw.rot : 0,
+    online: Boolean(raw.online),
+    lastSeen: typeof raw.lastSeen === 'number' ? raw.lastSeen : 0,
     ownedClothes: Array.from(new Set([...baseOwned, 'top-basic', 'top-rose', 'bottom-basic'])),
     x: typeof raw.x === 'number' ? raw.x : spawn.x,
     z: typeof raw.z === 'number' ? raw.z : spawn.z,
@@ -199,6 +238,22 @@ let isApplyingRemote = false;
 let currentWardrobeCategory = 'all';
 let currentShopCategory = 'all';
 let previewItem = null;
+let heartbeatTimer = null;
+let knownOnlineIds = new Set();
+let hasLoadedInitialStudents = false;
+
+function isStudentOnline(stu, now = Date.now()) {
+  if (!stu) return false;
+  if (currentSession?.role === 'student' && currentSession.studentId === stu.id) {
+    return true;
+  }
+  return Boolean(stu.online) && (now - (stu.lastSeen || 0)) < ONLINE_TIMEOUT_MS;
+}
+
+function getOnlineStudents() {
+  const now = Date.now();
+  return students.filter((s) => isStudentOnline(s, now));
+}
 
 async function saveRoomConfig() {
   if (isApplyingRemote) return;
@@ -225,13 +280,50 @@ async function saveStudentDoc(stu) {
   }
 }
 
+async function setStudentPresence(studentId, isOnline) {
+  if (!studentId) return;
+  const target = students.find((s) => s.id === studentId);
+  const now = isOnline ? Date.now() : 0;
+  if (target) {
+    target.online = isOnline;
+    target.lastSeen = now;
+  }
+  try {
+    await updateDoc(doc(studentsColRef, studentId), {
+      online: isOnline,
+      lastSeen: now
+    });
+  } catch (err) {
+    console.error('온라인 상태 갱신 실패:', err);
+  }
+}
+
+function startPresenceHeartbeat(studentId) {
+  stopPresenceHeartbeat();
+  setStudentPresence(studentId, true);
+  heartbeatTimer = setInterval(() => {
+    if (currentSession?.role === 'student' && currentSession.studentId === studentId) {
+      setStudentPresence(studentId, true);
+    }
+  }, HEARTBEAT_INTERVAL_MS);
+}
+
+function stopPresenceHeartbeat() {
+  if (heartbeatTimer) {
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  }
+}
+
 async function patchStudentTransform(stu) {
   if (isApplyingRemote || !stu?.id) return;
   try {
     await updateDoc(doc(studentsColRef, stu.id), {
       x: stu.x,
       z: stu.z,
-      rot: stu.rot
+      rot: stu.rot,
+      online: true,
+      lastSeen: Date.now()
     });
   } catch (err) {
     console.error('위치 동기화 실패:', err);
@@ -263,6 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const controlTargetName = document.getElementById('controlTargetName');
   const classroomCountBadge = document.getElementById('classroomCountBadge');
   const classroom3dCanvasWrap = document.getElementById('classroom3dCanvasWrap');
+  const shalomToast = document.getElementById('shalomToast');
   const nametagOverlay = document.getElementById('nametagOverlay');
   const classroomDpad = document.getElementById('classroomDpad');
 
@@ -298,12 +391,23 @@ document.addEventListener('DOMContentLoaded', () => {
   const teacherPinForm = document.getElementById('teacherPinForm');
   const newTeacherPin = document.getElementById('newTeacherPin');
 
+  let shalomTimer = null;
+  function showShalomToast(nickname) {
+    if (!shalomToast || !nickname) return;
+    shalomToast.textContent = `샬롬 ${nickname}`;
+    shalomToast.classList.remove('hidden');
+    clearTimeout(shalomTimer);
+    shalomTimer = setTimeout(() => {
+      shalomToast.classList.add('hidden');
+    }, 2000);
+  }
+
   const room3D = {
     scene: null,
     camera: null,
     renderer: null,
     boardMesh: null,
-    studentEntries: new Map(), // id -> { group, targetX, targetZ, targetRot, signature }
+    studentEntries: new Map(),
     effects: [],
     initialized: false
   };
@@ -360,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sender.textContent = `${msg.sender}:`;
 
       const text = document.createElement('span');
-      text.textContent = msg.text;
+      text.textContent = filterBadWords(msg.text);
 
       const time = document.createElement('span');
       time.className = 'chat-time';
@@ -375,9 +479,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function sendChatMessage() {
     if (!currentSession) return;
-    const text = (chatInput?.value || '').trim();
-    if (!text) return;
+    const rawText = (chatInput?.value || '').trim();
+    if (!rawText) return;
 
+    const filteredText = filterBadWords(rawText).slice(0, 120);
     const senderName = currentSession.role === 'teacher'
       ? '교사'
       : (getLoggedInStudent()?.name || '학생');
@@ -388,7 +493,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sender: senderName,
         senderId: currentSession.role === 'teacher' ? 'teacher' : currentSession.studentId,
         role: currentSession.role,
-        text: text.slice(0, 120),
+        text: filteredText,
         createdAt: Date.now()
       });
     } catch (err) {
@@ -580,12 +685,13 @@ document.addEventListener('DOMContentLoaded', () => {
       classNameInput.value = className;
     }
 
-    const countText = `${students.length} / ${MAX_STUDENTS}명 등록`;
+    const onlineCount = getOnlineStudents().length;
+    const countText = `${students.length} / ${MAX_STUDENTS}명 등록 · ${onlineCount}명 온라인`;
     if (loginCapacityNotice) {
       loginCapacityNotice.textContent = `현재 ${countText} · 최대 ${MAX_STUDENTS}명까지 함께 접속할 수 있습니다.`;
     }
     if (teacherQuotaText) {
-      teacherQuotaText.textContent = `(${countText})`;
+      teacherQuotaText.textContent = `(${students.length} / ${MAX_STUDENTS}명)`;
     }
     if (addStudentSubmitBtn) {
       const isFull = students.length >= MAX_STUDENTS;
@@ -775,7 +881,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 2. 손 악세사리 & 무기 (hand)
+    // 2. 손 악세사리 & 성물 (hand)
     if (handId) {
       const handGroup = new THREE.Group();
       handGroup.position.set(-0.6, 0.78, 0.15);
@@ -1231,7 +1337,6 @@ document.addEventListener('DOMContentLoaded', () => {
       const scene = new THREE.Scene();
       scene.background = new THREE.Color('#F1F5F9');
 
-      // 30명 수용 공간이 한눈에 보이도록 카메라 시점 확보
       const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 120);
       camera.position.set(0, 7.2, 13.8);
       camera.lookAt(0, 1.4, 1.2);
@@ -1255,13 +1360,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const tableTopMat = new THREE.MeshStandardMaterial({ color: '#DEB887', roughness: 0.65 });
       const metalLegMat = new THREE.MeshStandardMaterial({ color: '#CBD5E1', roughness: 0.4, metalness: 0.3 });
 
-      // 확장된 원목 마루 바닥 (30명 수용)
       const floor = new THREE.Mesh(new THREE.BoxGeometry(19, 0.3, 14), woodMat);
       floor.position.set(0, -0.15, 2.2);
       floor.receiveShadow = true;
       scene.add(floor);
 
-      // 뒷벽 & 걸레받이
       const backWall = new THREE.Mesh(new THREE.BoxGeometry(19, 5.6, 0.3), wallMat);
       backWall.position.set(0, 2.65, -4.7);
       scene.add(backWall);
@@ -1273,7 +1376,6 @@ document.addEventListener('DOMContentLoaded', () => {
       wainscot.position.set(0, 0.35, -4.68);
       scene.add(wainscot);
 
-      // 사진 속 특징 반영: 전면 십자가, 원목 강대상, 스크린/안내보드, 좌/우 스피커
       const crossGroup = new THREE.Group();
       const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.35, 0.12), new THREE.MeshStandardMaterial({ color: '#854D0E', roughness: 0.7 }));
       vBar.position.set(0, 3.35, -4.48);
@@ -1282,13 +1384,11 @@ document.addEventListener('DOMContentLoaded', () => {
       crossGroup.add(vBar, hBar);
       scene.add(crossGroup);
 
-      // 원목 강대상
       const pulpit = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 0.85), new THREE.MeshStandardMaterial({ color: '#9A6B3E', roughness: 0.65 }));
       pulpit.position.set(0, 0.58, -3.4);
       pulpit.castShadow = true;
       scene.add(pulpit);
 
-      // 부서명 안내 스크린/보드
       const boardMesh = new THREE.Mesh(
         new THREE.BoxGeometry(5.2, 1.85, 0.14),
         new THREE.MeshStandardMaterial({ map: makeChurchBannerTexture(className), roughness: 0.6 })
@@ -1296,7 +1396,6 @@ document.addEventListener('DOMContentLoaded', () => {
       boardMesh.position.set(-4.3, 2.4, -4.48);
       scene.add(boardMesh);
 
-      // 우측 벽면 게시판
       const bulletinBoard = new THREE.Mesh(
         new THREE.BoxGeometry(4.6, 1.9, 0.14),
         new THREE.MeshStandardMaterial({ color: '#D6B48C', roughness: 0.75 })
@@ -1304,7 +1403,6 @@ document.addEventListener('DOMContentLoaded', () => {
       bulletinBoard.position.set(4.5, 2.4, -4.48);
       scene.add(bulletinBoard);
 
-      // 양쪽 스피커
       [-2.2, 2.2].forEach((sx) => {
         const spk = new THREE.Mesh(
           new THREE.BoxGeometry(0.45, 0.75, 0.4),
@@ -1314,7 +1412,6 @@ document.addEventListener('DOMContentLoaded', () => {
         scene.add(spk);
       });
 
-      // 사진 속 특징 반영: 그룹 테이블 & 연두색 의자 (이동 동선 방해 없도록 가장자리/열 사이 배치)
       [[-5.6, 1.3], [5.6, 1.3], [-5.6, 4.5], [5.6, 4.5]].forEach(([tx, tz]) => {
         const top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.1, 1.15), tableTopMat);
         top.position.set(tx, 0.72, tz);
@@ -1371,18 +1468,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function rebuildRoomEffects() {
-    room3D.effects = [];
-    // 필요한 경우 캐릭터 빌드 시 효과를 다시 수집하도록 재생성
-  }
-
   function renderClassroom() {
     initRoom3D();
     renderChat();
 
+    const onlineStudents = getOnlineStudents();
     const loggedStudent = getLoggedInStudent();
     if (classroomCountBadge) {
-      classroomCountBadge.textContent = `${students.length} / ${MAX_STUDENTS}명 출석`;
+      classroomCountBadge.textContent = `${onlineStudents.length}명 온라인`;
     }
     if (controlTargetName) {
       controlTargetName.textContent = loggedStudent
@@ -1392,20 +1485,27 @@ document.addEventListener('DOMContentLoaded', () => {
     if (classroomDpad) classroomDpad.classList.toggle('hidden', !loggedStudent);
     if (nametagOverlay) nametagOverlay.innerHTML = '';
 
-    students.forEach((stu) => {
-      const isMine = loggedStudent && loggedStudent.id === stu.id;
-      if (nametagOverlay) {
-        const chip = document.createElement('span');
-        chip.className = `roster-chip ${isMine ? 'active' : ''}`;
-        chip.textContent = `${stu.name} · ${stu.coins} 코인`;
-        nametagOverlay.appendChild(chip);
-      }
-    });
+    if (onlineStudents.length === 0 && nametagOverlay) {
+      const emptyChip = document.createElement('span');
+      emptyChip.className = 'roster-chip';
+      emptyChip.textContent = '현재 온라인인 학생이 없습니다.';
+      nametagOverlay.appendChild(emptyChip);
+    } else {
+      onlineStudents.forEach((stu) => {
+        const isMine = loggedStudent && loggedStudent.id === stu.id;
+        if (nametagOverlay) {
+          const chip = document.createElement('span');
+          chip.className = `roster-chip ${isMine ? 'active' : ''}`;
+          chip.textContent = `${stu.name} · ${stu.coins} 코인`;
+          nametagOverlay.appendChild(chip);
+        }
+      });
+    }
 
     if (!room3D.initialized || !window.THREE) return;
     const THREE = window.THREE;
 
-    const activeIds = new Set(students.map((s) => s.id));
+    const activeIds = new Set(onlineStudents.map((s) => s.id));
     for (const [id, entry] of room3D.studentEntries.entries()) {
       if (!activeIds.has(id)) {
         room3D.scene.remove(entry.group);
@@ -1416,7 +1516,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let needsEffectRefresh = false;
 
-    students.forEach((stu) => {
+    onlineStudents.forEach((stu) => {
       const isMine = Boolean(loggedStudent && loggedStudent.id === stu.id);
       const nextSig = `${JSON.stringify(stu.avatar)}|${isMine ? '1' : '0'}|${stu.name}`;
       let entry = room3D.studentEntries.get(stu.id);
@@ -1463,12 +1563,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     if (needsEffectRefresh) {
-      rebuildRoomEffects();
       room3D.effects = [];
-      students.forEach((stu) => {
+      onlineStudents.forEach((stu) => {
         const entry = room3D.studentEntries.get(stu.id);
         if (entry) {
-          // 기존 메시와 별도로 애니메이션 이펙트만 수집하려면 재빌드
           room3D.scene.remove(entry.group);
           disposeGroup(entry.group);
           const fresh = buildRoblox3DCharacter(stu.avatar, room3D.effects);
@@ -1492,6 +1590,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   }
+
+  // 주기적으로 오프라인 전환된 학생 정리 (창을 그냥 닫은 경우 대비)
+  setInterval(() => {
+    const onlineIds = new Set(getOnlineStudents().map((s) => s.id));
+    knownOnlineIds = onlineIds;
+    syncClassNameUI();
+    if (mainApp && !mainApp.classList.contains('hidden') && classroomView && !classroomView.classList.contains('hidden')) {
+      renderClassroom();
+    }
+  }, 10000);
 
   const DIR_KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   const DIR_ROT = { up: Math.PI, down: 0, left: -Math.PI / 2, right: Math.PI / 2 };
@@ -1829,7 +1937,6 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         `;
 
-        // 카드 클릭 시 미리 입어보기 (이미 보유한 아이템은 바로 착용)
         card.addEventListener('click', async (e) => {
           if (e.target.closest('button')) return;
           if (alreadyOwned) {
@@ -1901,6 +2008,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (sessionBadge) sessionBadge.textContent = `STUDENT · ${stu?.name || ''}`;
       if (studioTabBtn) studioTabBtn.classList.remove('hidden');
       if (teacherTabBtn) teacherTabBtn.classList.add('hidden');
+      startPresenceHeartbeat(currentSession.studentId);
+      if (stu?.name) showShalomToast(stu.name);
       switchTab(initialTab === 'teacher' ? 'classroom' : initialTab);
     }
   }
@@ -1942,11 +2051,18 @@ document.addEventListener('DOMContentLoaded', () => {
   if (studioTabBtn) studioTabBtn.addEventListener('click', () => switchTab('studio'));
   if (teacherTabBtn) teacherTabBtn.addEventListener('click', () => switchTab('teacher'));
 
-  // 로그아웃 시 로컬 세션만 종료 (서버 채팅은 유지)
   if (logoutBtn) {
-    logoutBtn.addEventListener('click', () => {
+    logoutBtn.addEventListener('click', async () => {
+      const leavingStudentId = currentSession?.role === 'student' ? currentSession.studentId : null;
+      stopPresenceHeartbeat();
       currentSession = null;
       previewItem = null;
+      if (shalomToast) shalomToast.classList.add('hidden');
+
+      if (leavingStudentId) {
+        await setStudentPresence(leavingStudentId, false);
+      }
+
       if (mainApp) mainApp.classList.add('hidden');
       if (loginScreen) loginScreen.classList.remove('hidden');
       populateStudentLoginSelect();
@@ -2070,7 +2186,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const nameEl = document.createElement('strong');
       nameEl.textContent = stu.name;
       const genderText = stu.gender === 'female' ? '여' : '남';
-      info.append(nameEl, ` (${genderText}) · ${stu.coins} 코인 · PIN ${stu.pin}`);
+      const statusText = isStudentOnline(stu) ? ' · 🟢 온라인' : '';
+      info.append(nameEl, ` (${genderText}) · ${stu.coins} 코인 · PIN ${stu.pin}${statusText}`);
 
       const actions = document.createElement('div');
       actions.className = 'coin-actions';
@@ -2149,10 +2266,32 @@ document.addEventListener('DOMContentLoaded', () => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
         students = list.slice(0, MAX_STUDENTS);
+
+        // 새로 온라인이 된 친구 감지 -> 3D 예배실 화면에 "샬롬 (이름)" 2초 표시
+        const now = Date.now();
+        const nextOnlineIds = new Set();
+        let newlyJoinedName = null;
+
+        students.forEach((stu) => {
+          if (isStudentOnline(stu, now)) {
+            nextOnlineIds.add(stu.id);
+            if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) {
+              newlyJoinedName = stu.name;
+            }
+          }
+        });
+        knownOnlineIds = nextOnlineIds;
+        hasLoadedInitialStudents = true;
+
+        if (newlyJoinedName && currentSession && classroomView && !classroomView.classList.contains('hidden')) {
+          showShalomToast(newlyJoinedName);
+        }
+
         syncClassNameUI();
         populateStudentLoginSelect();
 
         if (currentSession?.role === 'student' && !getLoggedInStudent()) {
+          stopPresenceHeartbeat();
           currentSession = null;
           previewItem = null;
           if (mainApp) mainApp.classList.add('hidden');
