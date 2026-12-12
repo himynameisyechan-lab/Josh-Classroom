@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>3D 교실 &amp; 아바타 스튜디오</title>
+  <title>3D 교회 &amp; 아바타 스튜디오</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -17,14 +17,15 @@
   <!-- 로그인 화면 -->
   <section id="loginScreen" class="login-screen">
     <div class="login-card">
-      <div class="brand-badge">CLASSROOM STUDIO</div>
-      <h1 id="loginClassTitle" class="login-title">햇살영어반</h1>
-      <p class="login-subtitle">역할을 선택하고 4자리 비밀번호로 접속하세요.</p>
+      <div class="brand-badge">CHURCH 3D STUDIO · MAX 30</div>
+      <h1 id="loginClassTitle" class="login-title">은혜교회 주일학교</h1>
+      <p class="login-subtitle">역할을 선택하고 4자리 비밀번호로 접속하세요. (최대 30명 동시 접속)</p>
+      <p id="loginCapacityNotice" class="capacity-notice"></p>
 
       <div class="login-grid">
         <form id="teacherLoginForm" class="login-box">
           <div class="login-box-header">
-            <h2>선생님 로그인</h2>
+            <h2>교사 로그인</h2>
             <span class="role-tag teacher-tag">TEACHER</span>
           </div>
           <label class="field-label" for="teacherPinInput">비밀번호 (PIN)</label>
@@ -37,7 +38,7 @@
             class="text-input"
             required
           />
-          <button type="submit" class="primary-btn full-btn">선생님으로 입장</button>
+          <button type="submit" class="primary-btn full-btn">교사로 입장</button>
         </form>
 
         <form id="studentLoginForm" class="login-box">
@@ -69,13 +70,13 @@
     <header class="topbar">
       <div class="topbar-left">
         <span id="sessionBadge" class="session-badge">SESSION</span>
-        <h1 id="headerClassTitle" class="header-title">햇살영어반 3D 교실</h1>
+        <h1 id="headerClassTitle" class="header-title">은혜교회 주일학교 3D 공간</h1>
       </div>
 
       <nav class="tab-nav" aria-label="메인 메뉴">
-        <button id="classroomTabBtn" type="button" class="tab-btn active">3D 교실</button>
+        <button id="classroomTabBtn" type="button" class="tab-btn active">3D 교회실</button>
         <button id="studioTabBtn" type="button" class="tab-btn">아바타 &amp; 상점</button>
-        <button id="teacherTabBtn" type="button" class="tab-btn hidden">선생님 관리</button>
+        <button id="teacherTabBtn" type="button" class="tab-btn hidden">교사 관리</button>
       </nav>
 
       <div class="topbar-right">
@@ -84,14 +85,14 @@
     </header>
 
     <main class="main-content">
-      <!-- 1. 3D 교실 뷰 -->
+      <!-- 1. 3D 교회실 뷰 -->
       <section id="classroomView" class="view-panel">
         <div class="panel-header">
           <div>
-            <h2>3D 교실 보기</h2>
-            <p class="panel-desc">조종 대상: <strong id="controlTargetName">선생님 관전 모드</strong></p>
+            <h2>3D 교회실 보기</h2>
+            <p class="panel-desc">조종 대상: <strong id="controlTargetName">교사 관전 모드</strong></p>
           </div>
-          <span id="classroomCountBadge" class="count-badge">0명 출석</span>
+          <span id="classroomCountBadge" class="count-badge">0 / 30명 등록</span>
         </div>
 
         <div id="nametagOverlay" class="roster-strip"></div>
@@ -112,7 +113,7 @@
         <!-- 실시간 교실 채팅 -->
         <div id="chatPanel" class="chat-panel">
           <div class="chat-header">
-            <strong>실시간 교실 채팅</strong>
+            <strong>실시간 모임 채팅</strong>
             <button id="clearChatBtn" type="button" class="small-btn danger-btn hidden">채팅 비우기</button>
           </div>
           <div id="chatMessageList" class="chat-messages" aria-live="polite"></div>
@@ -134,7 +135,7 @@
       <section id="studioView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2>아바타 꾸미기 &amp; 상점</h2>
+            <h2>아바타 꾸미기 &amp; 달란트 상점</h2>
             <p class="panel-desc">학생: <strong id="studioStudentLabel">학생</strong></p>
           </div>
           <div class="coin-pill">보유 코인: <strong id="studentCoinDisplay">0 코인</strong></div>
@@ -147,7 +148,11 @@
               <span id="saveStatusText" class="save-status"></span>
             </div>
             <div id="studio3dCanvasWrap" class="canvas-wrap studio-canvas"></div>
-            <p id="equippedSummary" class="equipped-summary">착용 중: 기본 윗도리 + 기본 반바지</p>
+            <div id="previewBanner" class="preview-banner hidden">
+              <span id="previewBannerText">미리보기 중</span>
+              <button id="resetPreviewBtn" type="button" class="small-btn">원래대로</button>
+            </div>
+            <p id="equippedSummary" class="equipped-summary">착용 중: 기본 두루마기 · 기본 바지</p>
           </div>
 
           <div class="studio-controls">
@@ -162,12 +167,12 @@
             </div>
 
             <div class="custom-block">
-              <h3>내 옷장 &amp; 악세사리 (보유 아이템 착용)</h3>
+              <h3>내 옷장 &amp; 성경 아이템 (보유 아이템 착용)</h3>
               <div id="wardrobeOptions" class="chip-group"></div>
             </div>
 
             <div class="custom-block">
-              <h3>코인 상점</h3>
+              <h3>성경 아이템 상점 <span class="hint-inline">(아이템을 누르면 먼저 미리 입어볼 수 있어요)</span></h3>
               <div id="shopCategoryTabs" class="shop-tabs"></div>
               <div id="shopItemGrid" class="shop-grid"></div>
             </div>
@@ -175,24 +180,24 @@
         </div>
       </section>
 
-      <!-- 3. 선생님 관리 뷰 -->
+      <!-- 3. 교사 관리 뷰 -->
       <section id="teacherView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2>선생님 관리 패널</h2>
-            <p class="panel-desc">반 이름, 비밀번호, 학생 계정 및 코인을 관리합니다.</p>
+            <h2>교사 관리 패널</h2>
+            <p class="panel-desc">부서/반 이름, 비밀번호, 학생 계정(최대 30명) 및 코인을 관리합니다.</p>
           </div>
         </div>
 
         <div class="teacher-grid">
           <div class="teacher-card">
-            <h3>반 이름 변경</h3>
+            <h3>부서/반 이름 변경</h3>
             <form id="classNameForm" class="inline-form">
               <input
                 id="classNameInput"
                 type="text"
                 class="text-input"
-                placeholder="예: 햇살영어반"
+                placeholder="예: 은혜교회 주일학교"
                 required
               />
               <button type="submit" class="primary-btn">저장</button>
@@ -200,7 +205,7 @@
           </div>
 
           <div class="teacher-card">
-            <h3>선생님 비밀번호 변경</h3>
+            <h3>교사 비밀번호 변경</h3>
             <form id="teacherPinForm" class="inline-form">
               <input
                 id="newTeacherPin"
@@ -218,7 +223,7 @@
         </div>
 
         <div class="teacher-card full-card">
-          <h3>새 학생 추가</h3>
+          <h3>새 학생 추가 <span id="teacherQuotaText" class="hint-inline"></span></h3>
           <form id="addStudentForm" class="add-student-form">
             <input
               id="newStudentName"
@@ -247,7 +252,7 @@
                 여자
               </label>
             </div>
-            <button type="submit" class="primary-btn">학생 추가</button>
+            <button id="addStudentSubmitBtn" type="submit" class="primary-btn">학생 추가</button>
           </form>
         </div>
 
