@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v15');
+console.info('정릉제일교회 3D v16');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -1695,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=15`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=16`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2842,7 +2842,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=15`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=16`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3940,3 +3940,88 @@ document.addEventListener('DOMContentLoaded', () => {
 
   syncClassNameUI();
 });
+
+/* ===== 로그인 화면: 남·여 캐릭터 3D 히어로 ===== */
+(function initLoginHero() {
+  const wrap = document.getElementById('loginHero3d');
+  const loginEl = document.getElementById('loginScreen');
+  if (!wrap || !loginEl) return;
+  try {
+    const T = THREE_LIB;
+    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = T.SRGBColorSpace;
+    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
+    wrap.appendChild(renderer.domElement);
+
+    const scene = new T.Scene();
+    const camera = new T.PerspectiveCamera(28, 2, 0.1, 50);
+    camera.position.set(0, 1.35, 7.4);
+    camera.lookAt(0, 1.05, 0);
+    scene.add(new T.HemisphereLight(0xffffff, 0xb9c4ff, 1.5));
+    const sun = new T.DirectionalLight(0xfff1d0, 2.2);
+    sun.position.set(3, 6, 6);
+    scene.add(sun);
+
+    const resize = () => {
+      const w = wrap.clientWidth || 400;
+      const h = wrap.clientHeight || 220;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const mixers = [];
+    const actors = [];
+    const loader = new GLTFLoader();
+    const spots = [
+      { name: 'male', x: -1.25, yaw: 0.32 },
+      { name: 'female', x: 1.25, yaw: -0.32 }
+    ];
+    spots.forEach(async (sp) => {
+      try {
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=16`);
+        const model = cloneRig(gltf.scene);
+        const box = new T.Box3().setFromObject(model);
+        const size = box.getSize(new T.Vector3());
+        const k = 2.3 / (size.y || 1);
+        model.scale.multiplyScalar(k);
+        const box2 = new T.Box3().setFromObject(model);
+        model.position.y -= box2.min.y;
+        model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+        const holder = new T.Group();
+        holder.position.x = sp.x;
+        holder.rotation.y = sp.yaw;
+        holder.add(model);
+        scene.add(holder);
+        const clip = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
+        if (clip) {
+          clip.tracks.forEach((tr) => {
+            if (tr.name.endsWith('.position')) {
+              const v = tr.values;
+              for (let i = 3; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
+            }
+          });
+          const mixer = new T.AnimationMixer(model);
+          mixer.clipAction(clip).play();
+          mixers.push(mixer);
+        }
+        actors.push({ holder, yaw: sp.yaw, t: Math.random() * 6 });
+        wrap.classList.add('ready');
+      } catch (e) { console.warn('login hero load failed', sp.name, e); }
+    });
+
+    const clock = new T.Clock();
+    const tick = () => {
+      if (loginEl.classList.contains('hidden')) { setTimeout(tick, 600); clock.getDelta(); return; }
+      const dt = Math.min(clock.getDelta(), 0.05);
+      mixers.forEach((m) => m.update(dt));
+      actors.forEach((a) => { a.t += dt; a.holder.rotation.y = a.yaw + Math.sin(a.t * 0.9) * 0.18; });
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  } catch (e) { console.warn('login hero init failed', e); }
+})();
