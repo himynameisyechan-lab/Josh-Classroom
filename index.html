@@ -7,10 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="./style.css" />
+  <link rel="stylesheet" href="./style.css?v=13" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -22,13 +22,16 @@
   <!-- 로그인 화면 (중앙 단일 카드 + 역할 전환 버튼) -->
   <section id="loginScreen" class="login-screen">
     <div class="login-backdrop-glow"></div>
+    <div class="sanctuary" aria-hidden="true">
+      <div class="rays"></div>
+      <div class="rose"><i></i></div>
+      <div class="arch a1"></div><div class="arch a2"></div><div class="arch a3"></div>
+      <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><span class="spark s5"></span><span class="spark s6"></span>
+    </div>
     <div class="login-wrapper">
       <div class="login-hero">
-        <div class="brand-badge">
-          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 2v4M10 4h4M6 10l6-4 6 4v10H6V10zm4 10v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          <span>CHURCH 3D STUDIO · MAX 30 PLAYERS</span>
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M24 9v30M15 19h18" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
         </div>
         <h1 id="loginClassTitle" class="login-title">정릉제일교회 유치아동부</h1>
         <p id="loginCapacityNotice" class="capacity-notice">최대 30명까지 함께 접속할 수 있습니다.</p>
@@ -73,12 +76,12 @@
               </svg>
             </span>
             <div>
-              <strong>STUDENT 입장</strong>
+              <strong>학생 입장</strong>
               <p>내 3D 아바타로 예배당에 입장하세요</p>
             </div>
           </div>
 
-          <label class="field-label" for="studentIdInput">아이디 (ID)</label>
+          <label class="field-label" for="studentIdInput">아이디</label>
           <input
             id="studentIdInput"
             class="text-input"
@@ -87,7 +90,7 @@
             required
           />
 
-          <label class="field-label" for="studentPinInput">비밀번호 (PASSWORD)</label>
+          <label class="field-label" for="studentPinInput">비밀번호</label>
           <input
             id="studentPinInput"
             type="password"
@@ -108,12 +111,12 @@
               </svg>
             </span>
             <div>
-              <strong>TEACHER 관리자 입장</strong>
+              <strong>교사 입장</strong>
               <p>예배당 관전 및 학생·달란트 코인을 관리합니다</p>
             </div>
           </div>
 
-          <label class="field-label" for="teacherIdInput">교사 아이디 (ID)</label>
+          <label class="field-label" for="teacherIdInput">교사 아이디</label>
           <input
             id="teacherIdInput"
             class="text-input"
@@ -122,7 +125,7 @@
             required
           />
 
-          <label class="field-label" for="teacherPinInput">비밀번호 (PASSWORD)</label>
+          <label class="field-label" for="teacherPinInput">비밀번호</label>
           <input
             id="teacherPinInput"
             type="password"
@@ -211,14 +214,10 @@
           <div id="shalomToast" class="shalom-toast hidden" aria-live="polite"></div>
           <div id="classroom3dCanvasWrap" class="canvas-wrap classroom-canvas"></div>
 
-          <div class="cam-pad" aria-label="카메라 조작">
-            <button type="button" id="camZoomIn" title="가까이" aria-label="가까이">＋</button>
-            <button type="button" id="camZoomOut" title="멀리" aria-label="멀리">－</button>
-            <button type="button" id="camLeft" title="왼쪽으로 돌리기" aria-label="왼쪽으로 돌리기">⟲</button>
-            <button type="button" id="camRight" title="오른쪽으로 돌리기" aria-label="오른쪽으로 돌리기">⟳</button>
-            <button type="button" id="camFollow" title="내 캐릭터 따라가기" aria-label="내 캐릭터 따라가기">🎯</button>
-            <button type="button" id="camReset" title="처음 시점" aria-label="처음 시점">⌂</button>
-          </div>
+          <button type="button" id="camTurnBtn" class="cam-turn-btn" aria-label="화면 돌리기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z" fill="currentColor"/></svg>
+            <span>돌리기</span>
+          </button>
 
           <div id="classroomDpad" class="dpad-pad hidden" aria-label="아바타 이동 패드">
             <button type="button" class="dpad-btn up" data-dir="up" aria-label="위로 이동">
@@ -404,6 +403,8 @@
     </main>
   </div>
 
-  <script type="module" src="./script.js"></script>
+  <div id="buildTag">v13</div>
+
+  <script type="module" src="./script.js?v=13"></script>
 </body>
 </html>

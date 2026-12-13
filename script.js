@@ -2,6 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
+console.info('정릉제일교회 3D v13');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -1694,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=13`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2656,28 +2657,23 @@ document.addEventListener('DOMContentLoaded', () => {
       scene.background = new THREE.Color('#1E293B');
 
       const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 140);
-      const HOME = { yaw: 0, pitch: 0.46, dist: 22.5 };
       const HOME_TARGET = new THREE.Vector3(0, 1, 2.8);
-      const cam = { ...HOME, target: HOME_TARGET.clone(), follow: false };
-      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const cam = { turns: 0, yaw: 0, pitch: 0.46, dist: 22.5 };
+      room3D.cam = cam;
       const updateCamera = () => {
-        cam.yaw = clamp(cam.yaw, -0.9, 0.9);
-        cam.pitch = clamp(cam.pitch, 0.12, 1.25);
-        cam.dist = clamp(cam.dist, 7, 32);
-        let goal = HOME_TARGET;
-        if (cam.follow) {
-          const me = getLoggedInStudent();
-          const entry = me && room3D.studentEntries.get(me.id);
-          if (entry) goal = new THREE.Vector3(entry.group.position.x, 1, entry.group.position.z);
-        }
-        cam.target.lerp(goal, 0.12);
+        const goal = (cam.turns * Math.PI) / 2;
+        cam.yaw += (goal - cam.yaw) * 0.14;
+        if (Math.abs(goal - cam.yaw) < 0.002) cam.yaw = goal;
         const cp = Math.cos(cam.pitch);
         camera.position.set(
-          cam.target.x + Math.sin(cam.yaw) * cp * cam.dist,
-          cam.target.y + Math.sin(cam.pitch) * cam.dist,
-          cam.target.z + Math.cos(cam.yaw) * cp * cam.dist
+          HOME_TARGET.x + Math.sin(cam.yaw) * cp * cam.dist,
+          HOME_TARGET.y + Math.sin(cam.pitch) * cam.dist,
+          HOME_TARGET.z + Math.cos(cam.yaw) * cp * cam.dist
         );
-        camera.lookAt(cam.target);
+        camera.lookAt(HOME_TARGET);
+        // 강단 쪽에서 볼 때는 앞벽 장식을 숨겨 시야를 가리지 않게 함
+        const behind = camera.position.z < -6.4;
+        scene.children.forEach((o) => { if (o.userData.stage) o.visible = !behind; });
       };
       updateCamera();
       room3D.updateCamera = updateCamera;
@@ -2688,66 +2684,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderer.shadowMap.enabled = true;
       classroom3dCanvasWrap.innerHTML = '';
       classroom3dCanvasWrap.appendChild(renderer.domElement);
-
-      // 카메라 조작: 드래그로 돌리기, 두 손가락(또는 Ctrl+휠)으로 확대, 더블클릭으로 처음 위치
-      const dom = renderer.domElement;
-      dom.style.touchAction = 'pan-y';
-      dom.style.cursor = 'grab';
-      const pointers = new Map();
-      let pinchDist = 0;
-      dom.addEventListener('pointerdown', (e) => {
-        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        dom.setPointerCapture(e.pointerId);
-        dom.style.cursor = 'grabbing';
-        if (pointers.size === 2) {
-          const [a, b] = [...pointers.values()];
-          pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
-        }
-      });
-      dom.addEventListener('pointermove', (e) => {
-        const prev = pointers.get(e.pointerId);
-        if (!prev) return;
-        const now = { x: e.clientX, y: e.clientY };
-        if (pointers.size === 1) {
-          cam.yaw -= (now.x - prev.x) * 0.006;
-          cam.pitch += (now.y - prev.y) * 0.004;
-        }
-        pointers.set(e.pointerId, now);
-        if (pointers.size === 2) {
-          const [a, b] = [...pointers.values()];
-          const d = Math.hypot(a.x - b.x, a.y - b.y);
-          if (pinchDist > 0) cam.dist *= pinchDist / d;
-          pinchDist = d;
-        }
-      });
-      const endPointer = (e) => {
-        pointers.delete(e.pointerId);
-        pinchDist = 0;
-        dom.style.cursor = 'grab';
-      };
-      dom.addEventListener('pointerup', endPointer);
-      dom.addEventListener('pointercancel', endPointer);
-      dom.addEventListener('wheel', (e) => {
-        if (!e.ctrlKey && !e.metaKey) return; // 일반 휠은 페이지 스크롤
-        e.preventDefault();
-        cam.dist *= 1 + e.deltaY * 0.01;
-      }, { passive: false });
-      dom.addEventListener('dblclick', () => Object.assign(cam, HOME, { follow: false }));
-
-      const bind = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
-      bind('camZoomIn', () => { cam.dist *= 0.82; });
-      bind('camZoomOut', () => { cam.dist *= 1.22; });
-      bind('camLeft', () => { cam.yaw += 0.2; });
-      bind('camRight', () => { cam.yaw -= 0.2; });
-      bind('camReset', () => {
-        Object.assign(cam, HOME, { follow: false });
-        document.getElementById('camFollow')?.classList.remove('on');
-      });
-      bind('camFollow', (e) => {
-        cam.follow = !cam.follow;
-        e.currentTarget.classList.toggle('on', cam.follow);
-        if (cam.follow && cam.dist > 14) cam.dist = 12;
-      });
+      document.getElementById('camTurnBtn')?.addEventListener('click', () => { cam.turns += 1; });
 
       scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.65));
       const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.5);
@@ -2900,24 +2837,46 @@ document.addEventListener('DOMContentLoaded', () => {
         const c = box.getCenter(new THREE.Vector3());
         model.position.set(x - c.x, baseY - box.min.y, z - c.z);
         model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        if (z <= -5.7) model.userData.stage = true;
         scene.add(model);
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=13`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
           console.warn(`${name}.glb 를 불러오지 못해 기본 도형을 유지합니다:`, err);
         }
       };
-      loadProp('window', (m) => [-11.6, 11.6].forEach((wx) => place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85)),
-        () => scene.remove(oldWindows));
+      loadProp('window', (m) => {
+        [-11.6, 11.6].forEach((wx) => place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85));
+        [0, 5.5, 11].forEach((wz) => {
+          place(m.clone(true), 'h', 4.4, -16.9, 1.0, wz, Math.PI / 2);
+          place(m.clone(true), 'h', 4.4, 16.9, 1.0, wz, -Math.PI / 2);
+        });
+      }, () => scene.remove(oldWindows));
       loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
       loadProp('piano', (m) => place(m, 'w', 2.8, 2.2, 0.24, -4.6, 0));
       loadProp('pew', (m) => {
         [-7.2, 7.2].forEach((px) => [1, 3.8, 6.6, 9.4].forEach((pz) => place(m.clone(true), 'w', 4.4, px, 0, pz, Math.PI)));
       }, () => scene.remove(oldPews));
+
+      const sideWallL = new THREE.Mesh(new THREE.PlaneGeometry(23, 6.6), wallMat);
+      sideWallL.rotation.y = Math.PI / 2;
+      sideWallL.position.set(-17, 3.15, 5);
+      const sideWallR = new THREE.Mesh(new THREE.PlaneGeometry(23, 6.6), wallMat);
+      sideWallR.rotation.y = -Math.PI / 2;
+      sideWallR.position.set(17, 3.15, 5);
+      const entryWall = new THREE.Mesh(new THREE.PlaneGeometry(34, 6.6), wallMat);
+      entryWall.rotation.y = Math.PI;
+      entryWall.position.set(0, 3.15, 16.5);
+      scene.add(sideWallL, sideWallR, entryWall);
+
+      // 강단 뒤 벽 장식은 '강단 쪽'에서 볼 때 숨김
+      scene.children.forEach((o) => { if ((o.isMesh || o.isGroup) && o.position.z <= -5.7) o.userData.stage = true; });
+      crossGroup.userData.stage = true;
+      oldWindows.userData.stage = true;
 
       room3D.scene = scene;
       room3D.camera = camera;
@@ -3093,11 +3052,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!student) return;
 
     const step = 0.36;
-    if (dir === 'left') student.x = Math.max(-15, student.x - step);
-    if (dir === 'right') student.x = Math.min(15, student.x + step);
-    if (dir === 'up') student.z = Math.max(-3.2, student.z - step);
-    if (dir === 'down') student.z = Math.min(13, student.z + step);
-    student.rot = DIR_ROT[dir];
+    const q = (((room3D.cam?.turns ?? 0) % 4) + 4) % 4;
+    const sn = [0, 1, 0, -1][q];
+    const cs = [1, 0, -1, 0][q];
+    const vec = { up: [-sn, -cs], down: [sn, cs], right: [cs, -sn], left: [-cs, sn] }[dir];
+    if (!vec) return;
+    const dx = vec[0] || 0;
+    const dz = vec[1] || 0;
+    student.x = Math.min(15, Math.max(-15, student.x + dx * step));
+    student.z = Math.min(13, Math.max(-3.2, student.z + dz * step));
+    student.rot = Math.atan2(dx, dz);
 
     const entry = room3D.studentEntries.get(student.id);
     if (entry) {

@@ -1298,9 +1298,187 @@ body {
 /* 아이템 기능 잠시 숨김 (다시 켜려면 이 두 줄 삭제) */
 #wardrobeTabBtn, #shopTabBtn, #popularPanel { display: none !important; }
 
-/* 카메라 조작 버튼 */
-.cam-pad { position: absolute; top: 12px; right: 12px; z-index: 15; display: flex; flex-direction: column; gap: 6px; }
-.cam-pad button { width: 38px; height: 38px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.25); background: rgba(15,23,42,.78); color: #f8fafc; font-size: 18px; line-height: 1; cursor: pointer; backdrop-filter: blur(4px); }
-.cam-pad button:hover { background: rgba(30,41,59,.95); }
-.cam-pad button:active { transform: translateY(2px); }
-.cam-pad button.on { background: #f59e0b; color: #1c1100; border-color: #fde68a; }
+/* 화면 돌리기 버튼 (방향 패드 왼쪽) */
+.cam-turn-btn { position: absolute; right: 190px; bottom: 18px; z-index: 15; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 16px; border-radius: 14px; border: 1.5px solid #fde68a; background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); color: #1c1100; font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; box-shadow: 0 4px 0 #92400e, 0 6px 14px rgba(0,0,0,.45); user-select: none; touch-action: manipulation; }
+.cam-turn-btn svg { width: 22px; height: 22px; }
+.cam-turn-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #92400e; }
+#buildTag { position: fixed; left: 8px; bottom: 6px; z-index: 50; font-size: 11px; color: #94a3b8; opacity: .7; pointer-events: none; }
+
+/* =====================================================
+   v13 · 스테인드글라스 성소 테마 (기존 스타일 위에 덮어쓰기)
+   ===================================================== */
+:root {
+  --ink: #0a0d1f;
+  --ink-2: #11163a;
+  --glass: rgba(20, 26, 66, 0.62);
+  --gold-1: #ffe9a3;
+  --gold-2: #f5b73a;
+  --gold-3: #b9761a;
+  --ruby: #e0425a;
+  --sapphire: #4a7dff;
+  --font-display: 'Jua', 'Noto Sans KR', sans-serif;
+  --gold-edge: linear-gradient(160deg, #ffe9a3 0%, #f5b73a 38%, #8a5412 70%, #f5b73a 100%);
+}
+html, body {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, #2a2f86 0%, transparent 60%),
+    radial-gradient(800px 500px at 90% 100%, #3b1450 0%, transparent 60%),
+    var(--ink);
+  background-attachment: fixed;
+}
+h1, h2, h3, .game-btn, .tab-btn, .role-switch-btn, .brand-badge, .count-badge { font-family: var(--font-display); letter-spacing: 0.01em; font-weight: 400; }
+
+/* ---- 로그인: 성소 배경 ---- */
+.login-backdrop-glow { width: 900px; height: 900px; background: radial-gradient(circle, rgba(255, 214, 120, 0.22) 0%, rgba(120, 90, 255, 0.12) 40%, transparent 70%); }
+.sanctuary { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.sanctuary .rays {
+  position: absolute; left: 50%; top: 18%; width: 1600px; height: 1600px; transform: translate(-50%, -50%);
+  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 150, 0.10) 0deg 6deg, transparent 6deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%); mask-image: radial-gradient(circle, #000 0%, transparent 62%);
+  animation: raySpin 140s linear infinite;
+}
+@keyframes raySpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.sanctuary .rose {
+  position: absolute; left: 50%; top: 18%; width: 340px; height: 340px; transform: translate(-50%, -50%); border-radius: 50%;
+  background:
+    repeating-conic-gradient(from 0deg, #e0425a 0 22.5deg, #4a7dff 22.5deg 45deg, #f5b73a 45deg 67.5deg, #2fbf8f 67.5deg 90deg);
+  opacity: 0.42; box-shadow: 0 0 0 10px rgba(245, 183, 58, 0.5), 0 0 90px rgba(255, 200, 100, 0.45);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 22%, #000 23% 100%); mask-image: radial-gradient(circle, transparent 0 22%, #000 23% 100%);
+  filter: saturate(1.1) blur(0.4px);
+}
+.sanctuary .rose i { position: absolute; inset: 14%; border-radius: 50%; border: 3px solid rgba(255, 233, 163, 0.65); }
+.sanctuary .arch { position: absolute; bottom: -2%; width: 22vw; max-width: 300px; min-width: 130px; height: 62%; border-radius: 999px 999px 0 0; border: 3px solid rgba(245, 183, 58, 0.35);
+  background: linear-gradient(180deg, rgba(74, 125, 255, 0.20), rgba(224, 66, 90, 0.10) 60%, transparent); }
+.sanctuary .a1 { left: 4%; } .sanctuary .a2 { right: 4%; }
+.sanctuary .a3 { display: none; }
+.spark { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #ffe9a3; box-shadow: 0 0 10px 3px rgba(255, 220, 130, 0.8); animation: twinkle 4s ease-in-out infinite; }
+.s1 { left: 18%; top: 30%; } .s2 { left: 80%; top: 22%; animation-delay: 1s; } .s3 { left: 28%; top: 72%; animation-delay: 2s; }
+.s4 { left: 70%; top: 66%; animation-delay: .5s; } .s5 { left: 90%; top: 50%; animation-delay: 3s; } .s6 { left: 8%; top: 52%; animation-delay: 1.5s; }
+@keyframes twinkle { 0%, 100% { opacity: .15; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.2); } }
+
+.login-wrapper { max-width: 440px; gap: 22px; }
+.brand-badge { width: 72px; height: 72px; padding: 0; border-radius: 50%; display: grid; place-items: center; color: #3a2000;
+  background: var(--gold-edge); border: 0; box-shadow: 0 0 0 5px rgba(10, 13, 31, .85), 0 0 0 7px rgba(245, 183, 58, .6), 0 10px 30px rgba(245, 183, 58, .45); margin-bottom: 4px; }
+.brand-badge svg { width: 44px; height: 44px; }
+.login-title { font-family: var(--font-display); font-weight: 400; font-size: 38px; line-height: 1.15; margin: 14px 0 8px; letter-spacing: 0;
+  background: linear-gradient(180deg, #fffdf2 10%, #ffe08a 55%, #f0a935 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 0 rgba(90, 50, 0, .55)) drop-shadow(0 8px 18px rgba(0, 0, 0, .5)); }
+.capacity-notice { color: #c9d2ff; font-weight: 500; opacity: .85; }
+
+.login-card { position: relative; border: 0; border-radius: 28px; padding: 26px 24px 24px;
+  background: linear-gradient(180deg, rgba(27, 33, 86, .88), rgba(14, 18, 48, .92));
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .6), 0 0 60px rgba(245, 183, 58, .12), inset 0 1px 0 rgba(255, 255, 255, .12); }
+.login-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; background: var(--gold-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
+
+.role-switch { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 5px; border-radius: 16px; background: rgba(5, 7, 24, .7); border: 1px solid rgba(255, 255, 255, .08); margin-bottom: 18px; }
+.role-switch::before { content: ''; position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc(50% - 5px); border-radius: 12px;
+  background: linear-gradient(180deg, #ffd978, #e99a1e); box-shadow: 0 3px 0 #8a5412, 0 8px 18px rgba(245, 183, 58, .35); transition: transform .28s cubic-bezier(.5, 1.6, .5, 1); }
+.role-switch:has(.teacher.active)::before { transform: translateX(100%); background: linear-gradient(180deg, #7fa6ff, #3b63e6); box-shadow: 0 3px 0 #1c2f8a, 0 8px 18px rgba(74, 125, 255, .4); }
+.role-switch-btn { position: relative; z-index: 1; background: transparent !important; border: 0 !important; box-shadow: none !important; color: #aeb7e8; font-size: 16px; padding: 11px 8px; border-radius: 12px; transition: color .2s; }
+.role-switch-btn.active { color: #2b1700; }
+.role-switch-btn.teacher.active { color: #fff; }
+
+.login-role-emblem { background: transparent !important; border: 0 !important; padding: 2px 2px 8px !important; }
+.login-role-emblem strong { font-family: var(--font-display); font-weight: 400; font-size: 20px; color: #fff; }
+.login-role-emblem p { color: #aeb7e8; }
+.emblem-icon { background: radial-gradient(circle at 35% 30%, #4a54b8, #1a2060) !important; border: 2px solid #f5b73a !important; box-shadow: 0 0 18px rgba(245, 183, 58, .35); }
+
+.field-label { color: #d8defc; font-weight: 700; font-size: 13px; margin-top: 12px; }
+.text-input, .select-input { background: rgba(4, 6, 22, .75); border: 2px solid rgba(138, 150, 255, .22); border-radius: 14px; color: #fff; font-size: 16px; padding: 13px 15px; box-shadow: inset 0 3px 8px rgba(0, 0, 0, .45); transition: border-color .18s, box-shadow .18s; }
+.text-input:focus, .select-input:focus { outline: none; border-color: #f5b73a; box-shadow: inset 0 3px 8px rgba(0, 0, 0, .45), 0 0 0 4px rgba(245, 183, 58, .22); }
+
+/* ---- 버튼 ---- */
+.game-btn { border-radius: 16px; font-size: 17px; padding: 13px 20px; border: 0; position: relative; transition: transform .1s, filter .15s, box-shadow .1s; }
+.gold-btn { color: #2b1700; background: linear-gradient(180deg, #ffe08a 0%, #f5b73a 55%, #e0961a 100%); box-shadow: 0 5px 0 #8a5412, 0 12px 24px rgba(245, 183, 58, .35), inset 0 2px 0 rgba(255, 255, 255, .6); text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.blue-btn { color: #fff; background: linear-gradient(180deg, #8bb0ff 0%, #4a7dff 55%, #2e56d6 100%); box-shadow: 0 5px 0 #1c2f8a, 0 12px 24px rgba(74, 125, 255, .35), inset 0 2px 0 rgba(255, 255, 255, .4); text-shadow: 0 1px 2px rgba(0, 0, 40, .4); }
+.game-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+.game-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #6b3f0a, 0 4px 10px rgba(0, 0, 0, .4); }
+.full-btn { margin-top: 18px; font-size: 19px; padding: 15px 20px; }
+.ghost-btn { border-radius: 12px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .16); color: #d8defc; }
+.ghost-btn:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+button:focus-visible, .text-input:focus-visible, a:focus-visible { outline: 3px solid #ffe08a; outline-offset: 2px; }
+
+/* ---- 메인: 상단바 ---- */
+.topbar { background: linear-gradient(180deg, rgba(14, 18, 52, .94), rgba(10, 13, 36, .88)); border-bottom: 0; padding: 10px 26px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); position: sticky; }
+.topbar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #f5b73a 20%, #ffe9a3 50%, #f5b73a 80%, transparent); opacity: .8; }
+.church-emblem { width: 46px; height: 46px; border-radius: 50%; color: #3a2000; background: var(--gold-edge); border: 0; box-shadow: 0 0 0 3px rgba(10, 13, 36, .9), 0 0 0 5px rgba(245, 183, 58, .55), 0 6px 16px rgba(245, 183, 58, .35); }
+.header-title { font-family: var(--font-display); font-weight: 400; font-size: 20px; color: #fff4cf; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.session-badge { background: rgba(74, 125, 255, .16); border: 1px solid rgba(138, 170, 255, .4); color: #b9ceff; border-radius: 999px; padding: 2px 11px; }
+.header-coin-pill { border-radius: 999px; padding: 3px 12px 3px 8px; font-size: 13px; color: #3a2000; background: linear-gradient(180deg, #ffe08a, #f5b73a); border: 0; box-shadow: 0 2px 0 #8a5412, 0 0 16px rgba(245, 183, 58, .4); }
+.tab-nav { padding: 4px; border-radius: 16px; background: rgba(4, 6, 22, .55); border: 1px solid rgba(255, 255, 255, .07); gap: 4px; }
+.tab-btn { background: transparent; border: 0; border-radius: 12px; color: #aeb7e8; font-size: 15px; padding: 9px 18px; }
+.tab-btn:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.tab-btn.active { color: #2b1700; background: linear-gradient(180deg, #ffe08a, #f5b73a); border: 0; box-shadow: 0 3px 0 #8a5412, 0 6px 16px rgba(245, 183, 58, .35); }
+
+/* ---- 메인: 패널 ---- */
+.view-panel { background: linear-gradient(180deg, rgba(24, 30, 80, .55), rgba(12, 15, 42, .6)); border: 1px solid rgba(255, 255, 255, .08); border-radius: 26px; box-shadow: 0 24px 60px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .08); }
+.panel-header h2 { font-family: var(--font-display); font-weight: 400; font-size: 26px; color: #fff4cf; }
+.panel-desc { color: #aeb7e8; }
+.panel-desc strong { color: #ffe08a; }
+.count-badge { font-size: 15px; color: #d6ffe9; background: rgba(47, 191, 143, .14); border: 1px solid rgba(80, 220, 170, .4); border-radius: 999px; padding: 6px 15px; }
+
+.roster-strip { gap: 8px; }
+.roster-chip { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .12); color: #d8defc; padding: 6px 14px; font-weight: 600; transition: transform .12s; }
+.roster-chip:hover { transform: translateY(-1px); }
+.roster-chip.active { color: #2b1700; background: linear-gradient(180deg, #ffe08a, #f5b73a); border-color: #fff1c2; box-shadow: 0 3px 0 #8a5412, 0 6px 14px rgba(245, 183, 58, .3); }
+
+/* 3D 화면 금장 액자 */
+.classroom-stage-wrap { padding: 7px; border-radius: 26px; background: var(--gold-edge); box-shadow: 0 0 0 2px rgba(10, 13, 31, .9), 0 20px 50px rgba(0, 0, 0, .55), 0 0 40px rgba(245, 183, 58, .18); }
+.classroom-stage-wrap .canvas-wrap { border: 0; border-radius: 20px; box-shadow: inset 0 0 0 2px rgba(10, 13, 31, .9), inset 0 0 40px rgba(0, 0, 0, .4); }
+.classroom-stage-wrap .dpad-pad { right: 24px; bottom: 24px; }
+.classroom-stage-wrap .cam-turn-btn { right: 196px; bottom: 24px; }
+.shalom-toast { top: 26px; background: linear-gradient(180deg, rgba(40, 30, 10, .94), rgba(20, 14, 4, .94)); color: #ffe9a3; border: 2px solid #f5b73a; font-family: var(--font-display); font-size: 16px; font-weight: 400; box-shadow: 0 8px 28px rgba(0, 0, 0, .5), 0 0 24px rgba(245, 183, 58, .35); }
+
+/* 방향 패드 */
+.dpad-btn { width: 52px; height: 52px; border-radius: 16px; border: 0; color: #fff; background: linear-gradient(180deg, #8bb0ff, #4a7dff 55%, #2e56d6); box-shadow: 0 5px 0 #1c2f8a, 0 10px 18px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .4); }
+.dpad-btn:active { background: linear-gradient(180deg, #ffe08a, #e99a1e); color: #2b1700; box-shadow: 0 1px 0 #8a5412; transform: translateY(4px); border: 0; }
+.cam-turn-btn { height: 52px; border: 0; border-radius: 16px; font-family: var(--font-display); font-weight: 400; font-size: 16px; background: linear-gradient(180deg, #ffe08a, #f5b73a 55%, #e0961a); box-shadow: 0 5px 0 #8a5412, 0 10px 18px rgba(0, 0, 0, .45), inset 0 2px 0 rgba(255, 255, 255, .6); }
+
+/* 채팅 */
+.chat-panel { background: rgba(6, 8, 28, .55); border: 1px solid rgba(255, 255, 255, .09); border-radius: 22px; padding: 16px; }
+.chat-header strong { font-family: var(--font-display); font-weight: 400; font-size: 18px; color: #fff4cf; }
+.chat-messages { background: rgba(2, 4, 18, .55); border: 0; border-radius: 16px; box-shadow: inset 0 3px 10px rgba(0, 0, 0, .4); gap: 7px; }
+.chat-item { align-self: flex-start; max-width: 88%; background: rgba(255, 255, 255, .07); border-radius: 4px 14px 14px 14px; padding: 7px 12px; color: #eef0ff; }
+.chat-sender { color: #ffd978; }
+.chat-time { color: #7f89c4; }
+.chat-form .text-input { border-radius: 999px; padding: 11px 18px; }
+.chat-form .game-btn { border-radius: 999px; padding: 10px 24px; }
+
+/* 교사 패널 */
+.teacher-card { background: linear-gradient(180deg, rgba(30, 38, 96, .5), rgba(14, 18, 50, .55)); border: 1px solid rgba(255, 255, 255, .09); border-radius: 22px; padding: 20px; }
+.teacher-card h3 { font-family: var(--font-display); font-weight: 400; font-size: 20px; color: #fff4cf; }
+.student-row { background: rgba(4, 6, 22, .55); border: 1px solid rgba(255, 255, 255, .08); border-radius: 16px; transition: border-color .15s, transform .12s; }
+.student-row:hover { border-color: rgba(245, 183, 58, .5); }
+.student-meta strong { color: #fff4cf; }
+.online-pill { border-radius: 999px; }
+.small-btn { border-radius: 10px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); color: #e6e9ff; }
+.small-btn:hover:not(:disabled) { background: rgba(255, 255, 255, .16); }
+.danger-btn { color: #ffb4be; border-color: rgba(224, 66, 90, .5); background: rgba(224, 66, 90, .12); }
+.radio-label { color: #d8defc; }
+.coin-direct-input { background: rgba(4, 6, 22, .75); border-radius: 10px; }
+
+/* 옷장·상점 카드(숨김 중이지만 재활성 대비) */
+.studio-preview-card, .section-card { background: linear-gradient(180deg, rgba(30, 38, 96, .5), rgba(14, 18, 50, .55)); border: 1px solid rgba(255, 255, 255, .09); border-radius: 22px; }
+.shop-item-card { background: rgba(4, 6, 22, .55); border: 1px solid rgba(255, 255, 255, .1); border-radius: 18px; }
+.shop-item-card:hover:not(.coming-soon-card) { border-color: #f5b73a; box-shadow: 0 0 20px rgba(245, 183, 58, .25); }
+.canvas-wrap { border-color: rgba(245, 183, 58, .5); }
+
+#buildTag { color: #8a94d0; }
+
+@media (max-width: 820px) {
+  .login-title { font-size: 30px; }
+  .sanctuary .rose { width: 240px; height: 240px; }
+  .sanctuary .arch { display: none; }
+  .topbar { padding: 8px 12px; }
+  .header-title { font-size: 16px; }
+  .tab-btn { padding: 7px 12px; font-size: 13px; }
+  .view-panel { border-radius: 20px; }
+  .classroom-stage-wrap { padding: 5px; border-radius: 20px; }
+  .classroom-stage-wrap .canvas-wrap { border-radius: 15px; }
+  .classroom-stage-wrap .dpad-pad { right: 14px; bottom: 14px; }
+  .classroom-stage-wrap .cam-turn-btn { right: 176px; bottom: 14px; }
+  .dpad-btn { width: 48px; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .rays, .spark { animation: none !important; } .role-switch::before { transition: none; } }
