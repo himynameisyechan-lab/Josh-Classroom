@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v56');
+console.info('정릉제일교회 3D v58');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -17,6 +17,7 @@ import {
   query,
   orderBy,
   limit,
+  where,
   onSnapshot,
   runTransaction,
   increment
@@ -169,13 +170,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=56`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=58`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=56').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=58').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -382,7 +383,7 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v56 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v58 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -434,7 +435,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=56" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=58" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1852,7 +1853,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=56`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=58`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3001,7 +3002,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=56`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=58`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3702,6 +3703,8 @@ document.addEventListener('DOMContentLoaded', () => {
       wardrobeTabBtn?.classList.add('hidden');
       shopTabBtn?.classList.add('hidden');
       document.getElementById('quizTabBtn')?.classList.add('hidden');
+      document.getElementById('friendsTabBtn')?.classList.add('hidden');
+      document.getElementById('hallTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.remove('hidden');
       syncClassNameUI();
       switchTab(initialTab === 'wardrobe' || initialTab === 'shop' ? 'classroom' : initialTab);
@@ -3711,7 +3714,10 @@ document.addEventListener('DOMContentLoaded', () => {
       wardrobeTabBtn?.classList.remove('hidden');
       shopTabBtn?.classList.remove('hidden');
       document.getElementById('quizTabBtn')?.classList.remove('hidden');
+      document.getElementById('friendsTabBtn')?.classList.remove('hidden');
+      document.getElementById('hallTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.add('hidden');
+      recordDailyLogin(currentSession.studentId);
       syncClassNameUI();
       startPresenceHeartbeat(currentSession.studentId);
       if (stu?.name) showShalomToast(stu.name);
@@ -3871,7 +3877,86 @@ document.addEventListener('DOMContentLoaded', () => {
     ['성경은 모두 몇 권일까요?', '66권', '39권', '27권', '100권'],
     ['구약성경의 첫 번째 책은?', '창세기', '출애굽기', '시편', '마태복음'],
     ['신약성경의 첫 번째 책은?', '마태복음', '요한복음', '사도행전', '로마서'],
-    ['성경의 마지막 책은?', '요한계시록', '말라기', '사도행전', '유다서']
+    ['성경의 마지막 책은?', '요한계시록', '말라기', '사도행전', '유다서'],
+    ['하나님이 셋째 날 만드신 것은?', '땅과 바다, 풀과 나무', '해와 달과 별', '새와 물고기', '사람'],
+    ['하나님이 넷째 날 만드신 것은?', '해와 달과 별', '새와 물고기', '땅과 식물', '사람'],
+    ['하나님이 다섯째 날 만드신 것은?', '물고기와 새', '땅의 동물', '해와 달', '사람'],
+    ['하나님이 여섯째 날 만드신 것은?', '땅의 동물과 사람', '빛', '해와 달', '물고기와 새'],
+    ['하나님은 만드신 모든 것을 보시고 어떻게 말씀하셨나요?', '보시기에 좋았다', '조금 아쉽다', '더 만들어야겠다', '다시 만들자'],
+    ['아담이 동물들에게 해 준 일은?', '이름을 지어 주었어요', '집을 지어 주었어요', '먹이를 팔았어요', '모두 쫓아냈어요'],
+    ['하나님이 아담의 갈빗대로 만드신 사람은?', '하와', '사라', '리브가', '라헬'],
+    ['에덴 동산에서 하와를 유혹한 동물은?', '뱀', '사자', '곰', '늑대'],
+    ['방주의 문을 닫아 주신 분은?', '하나님', '노아', '셈', '천사'],
+    ['노아의 세 아들은 누구인가요?', '셈, 함, 야벳', '가인, 아벨, 셋', '이삭, 야곱, 에서', '르우벤, 시므온, 레위'],
+    ['아브라함이 하나님 말씀을 따라 떠난 고향은?', '갈대아 우르', '로마', '나사렛', '예루살렘'],
+    ['롯의 삼촌은 누구인가요?', '아브라함', '이삭', '노아', '야곱'],
+    ['사라가 아이를 낳게 될 거라는 말을 듣고 한 일은?', '웃었어요', '울었어요', '화를 냈어요', '노래했어요'],
+    ['"이삭"의 뜻은 무엇일까요?', '웃음', '약속', '빛', '평화'],
+    ['하갈이 낳은 아브라함의 아들은?', '이스마엘', '이삭', '에서', '요셉'],
+    ['야곱이 라헬과 결혼하려고 처음에 일한 기간은?', '7년', '1년', '3년', '20년'],
+    ['야곱이 얍복 나루에서 밤새 씨름한 상대는?', '하나님의 천사', '에서', '라반', '이삭'],
+    ['요셉이 형들에게 팔린 값은?', '은 이십', '은 삼십', '금 백 냥', '은 열 냥'],
+    ['요셉이 7년 풍년 동안 한 일은?', '곡식을 저장했어요', '곡식을 모두 팔았어요', '성을 쌓았어요', '여행을 다녔어요'],
+    ['요셉의 꿈에서 해와 달과 열한 별이 한 일은?', '요셉에게 절했어요', '땅에 떨어졌어요', '노래했어요', '사라졌어요'],
+    ['아기 모세는 몇 달 동안 숨겨져 자랐나요?', '석 달', '한 달', '열 달', '일 년'],
+    ['모세가 이집트를 떠나 양을 치며 살던 곳은?', '미디안 광야', '가나안', '로마', '에돔'],
+    ['모세가 바로 앞에 지팡이를 던지자 무엇이 되었나요?', '뱀', '새', '물고기', '돌'],
+    ['이집트에 내린 첫 번째 재앙은?', '나일강 물이 피로 변했어요', '개구리', '메뚜기', '어둠'],
+    ['유월절에 이스라엘 백성이 문 설주에 바른 것은?', '어린 양의 피', '물감', '기름', '진흙'],
+    ['유월절은 무엇을 기억하는 절기인가요?', '이집트에서 나온 일', '노아의 홍수', '예수님의 탄생', '성령님이 오신 일'],
+    ['모세가 홍해 앞에서 지팡이를 들자 어떻게 되었나요?', '바다가 갈라졌어요', '비가 내렸어요', '배가 나타났어요', '산이 열렸어요'],
+    ['마라의 쓴 물을 달게 한 것은?', '나뭇가지', '설탕', '소금', '꿀'],
+    ['모세가 광야에서 반석을 치자 나온 것은?', '물', '빵', '불', '금'],
+    ['아말렉과 싸울 때 모세의 팔을 붙들어 준 사람은?', '아론과 훌', '여호수아와 갈렙', '미리암과 아론', '레위와 유다'],
+    ['가나안을 정탐하고 믿음으로 보고한 두 사람은?', '여호수아와 갈렙', '모세와 아론', '다윗과 요나단', '엘리야와 엘리사'],
+    ['길을 막고 말을 한 발람의 동물은?', '나귀', '사자', '낙타', '소'],
+    ['광야에서 불뱀에 물린 사람이 놋뱀을 바라보면 어떻게 되었나요?', '나았어요', '더 아팠어요', '도망쳤어요', '잠들었어요'],
+    ['여호수아가 "나와 내 집은 ○○○를 섬기겠노라"고 했어요. ○○○는?', '여호와', '바알', '금송아지', '왕'],
+    ['엘리 제사장이 일하던 하나님의 집이 있던 곳은?', '실로', '예루살렘', '베들레헴', '여리고'],
+    ['사무엘이 기름을 부어 왕으로 세운 사람은?', '사울', '요나단', '엘리', '아합'],
+    ['사울 왕의 모습은 어땠나요?', '모든 백성보다 키가 컸어요', '아주 작았어요', '눈이 하나였어요', '머리가 없었어요'],
+    ['다윗의 아버지 이름은?', '이새', '야곱', '보아스', '사울'],
+    ['다윗은 이새의 아들 중 몇째였나요?', '막내', '맏아들', '둘째', '외아들'],
+    ['골리앗은 어느 나라 사람인가요?', '블레셋', '이집트', '바벨론', '로마'],
+    ['다윗은 누구의 이름으로 골리앗에게 나아갔나요?', '만군의 여호와', '사울 왕', '자기 이름', '요나단'],
+    ['다윗이 왕이 된 뒤 도읍으로 삼은 성은?', '예루살렘', '베들레헴', '여리고', '나사렛'],
+    ['솔로몬이 두 엄마의 재판에서 아기를 나누라고 하자 진짜 엄마는 어떻게 했나요?', '아기를 살려 달라고 했어요', '칼을 잡았어요', '가만히 있었어요', '도망갔어요'],
+    ['솔로몬의 지혜를 듣고 먼 나라에서 찾아온 사람은?', '스바 여왕', '에스더', '드보라', '룻'],
+    ['솔로몬이 성전을 짓는 데 걸린 기간은?', '7년', '1년', '30년', '70년'],
+    ['엘리야 때 이스라엘의 악한 왕은?', '아합', '다윗', '히스기야', '요시야'],
+    ['엘리야와 함께한 사르밧 과부의 가루 통과 기름병은 어떻게 되었나요?', '떨어지지 않았어요', '금방 비었어요', '깨졌어요', '도둑맞았어요'],
+    ['갈멜산에서 엘리야가 이긴 거짓 신의 선지자들이 섬긴 신은?', '바알', '다곤', '몰렉', '그모스'],
+    ['다니엘이 꿈을 풀어 준 바벨론 왕은?', '느부갓네살', '바로', '헤롯', '아합'],
+    ['룻과 결혼한 사람은?', '보아스', '엘리', '사울', '나단'],
+    ['"여호와를 경외하는 것이 ○○의 근본이니라"(잠언 1장 7절)에서 ○○은?', '지식', '돈', '힘', '나이'],
+    ['"주의 말씀은 내 발의 ○이요 내 길의 빛이니이다"(시편 119편)에서 ○은?', '등', '신', '짐', '칼'],
+    ['예수님은 열두 살 때 성전에서 무엇을 하고 계셨나요?', '선생님들의 말씀을 듣고 질문하셨어요', '장사를 하셨어요', '주무셨어요', '놀이를 하셨어요'],
+    ['예수님이 태어나신 소식을 천사들에게서 먼저 들은 사람들은?', '들판의 목자들', '왕', '제사장', '군인'],
+    ['헤롯 왕을 피해 아기 예수님의 가족이 간 나라는?', '이집트', '로마', '바벨론', '앗수르'],
+    ['세례 요한이 먹은 음식은?', '메뚜기와 석청', '빵과 포도주', '쌀밥', '사과'],
+    ['세례 요한이 입은 옷은 무엇으로 만들었나요?', '낙타 털', '비단', '양털', '가죽 끈'],
+    ['변화산에서 예수님과 이야기한 두 사람은?', '모세와 엘리야', '아브라함과 이삭', '다윗과 솔로몬', '요나와 다니엘'],
+    ['예수님과 함께 변화산에 간 세 제자는?', '베드로, 야고보, 요한', '마태, 빌립, 도마', '안드레, 바울, 마가', '유다, 시몬, 바돌로매'],
+    ['예수님이 고쳐 주신 열 명의 나병 환자 중 감사하러 돌아온 사람은 몇 명인가요?', '한 명', '열 명', '다섯 명', '세 명'],
+    ['예수님이 우물가 사마리아 여인에게 달라고 하신 것은?', '물', '빵', '돈', '옷'],
+    ['예수님이 "나는 선한 ○○이다"라고 하셨어요. ○○은?', '목자', '왕', '군인', '농부'],
+    ['예수님은 우리에게 "세상의 빛과 ○○"이라고 하셨어요.', '소금', '물', '불', '별'],
+    ['예수님이 "남에게 ○○받고자 하는 대로 너희도 남을 ○○하라"고 하셨어요.', '대접', '무시', '미움', '선물'],
+    ['예수님이 가장 큰 계명이라고 하신 것은?', '하나님과 이웃을 사랑하는 것', '열심히 공부하는 것', '돈을 모으는 것', '경기에서 이기는 것'],
+    ['"나는 포도나무요 너희는 ○○라"(요한복음 15장)에서 ○○는?', '가지', '뿌리', '열매', '잎'],
+    ['예수님이 살리신 야이로의 딸은 몇 살이었나요?', '열두 살', '다섯 살', '스무 살', '일곱 살'],
+    ['예수님은 오천 명을 어디에 앉게 하셨나요?', '풀밭', '배 안', '성전', '집 안'],
+    ['엠마오로 가던 제자들은 언제 예수님이신 줄 알았나요?', '빵을 떼어 주실 때', '길을 걸을 때', '바다 위에서', '무덤 앞에서'],
+    ['하늘로 올라가신 예수님은 어떻게 하겠다고 약속하셨나요?', '다시 오시겠다', '다시는 오지 않겠다', '다른 별로 가겠다', '모두 잊겠다'],
+    ['미문 앞에 앉아 있던 사람은 베드로의 말을 듣고 어떻게 되었나요?', '걷고 뛰며 하나님을 찬양했어요', '도망갔어요', '화를 냈어요', '잠들었어요'],
+    ['제자들이 처음 "그리스도인"이라고 불린 곳은?', '안디옥', '예루살렘', '로마', '나사렛'],
+    ['바울과 함께 전도 여행을 한 사람은?', '바나바', '모세', '요나', '아합'],
+    ['에베소서에서 "성령의 검"은 무엇이라고 했나요?', '하나님의 말씀', '기도', '믿음', '사랑'],
+    ['"내게 능력 주시는 자 안에서 내가 ○○ 할 수 있느니라"(빌립보서 4장 13절)에서 ○○는?', '모든 것을', '아무것도', '조금만', '가끔만'],
+    ['"하나님은 ○○이시라"(요한일서 4장 8절)에서 ○○은?', '사랑', '부자', '군대', '바람'],
+    ['예수님이 "구하라 그러면 ○○"고 하셨어요.', '주실 것이요', '잊어버릴 것이요', '혼날 것이요', '늦을 것이요'],
+    ['"기뻐하라 쉬지 말고 ○○하라 범사에 감사하라"(데살로니가전서 5장)에서 ○○는?', '기도', '일', '공부', '운동'],
+    ['"여호와를 바라는 자는 새 힘을 얻어 ○○처럼 날아오르리라"(이사야 40장 31절)에서 ○○은?', '독수리', '참새', '비둘기', '오리']
   ];
   const QUIZ_BANK = QUIZ_RAW.map(([q, ...c]) => ({ q, c, a: 0 }));
   const QUIZ_PER_GAME = 5;
@@ -4115,9 +4200,144 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(renderQuizBoard, 600);
   }
 
+
+  // ===== 친구 / 선물 / 명예의 전당 =====
+  const GIFT_AMOUNT = 50;
+  const giftsColRef = collection(db, 'classrooms', 'main', 'gifts');
+  const escHtml = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+  async function recordDailyLogin(studentId) {
+    try {
+      const day = kstDay();
+      const mk = monthKeyOf();
+      const ref = doc(studentsColRef, studentId);
+      await runTransaction(db, async (tx) => {
+        const d = (await tx.get(ref)).data();
+        if (!d || d.lastLoginDay === day) return;
+        const counts = { ...(d.loginCounts || {}) };
+        counts[mk] = Number(counts[mk] || 0) + 1;
+        tx.update(ref, { lastLoginDay: day, loginCounts: counts });
+      });
+    } catch (err) {
+      console.warn('접속 기록 저장 실패', err);
+    }
+  }
+
+  async function renderFriends() {
+    const grid = document.getElementById('friendsGrid');
+    const me = getLoggedInStudent();
+    if (!grid || !me) return;
+    const badge = document.getElementById('friendsCoinBadge');
+    if (badge) badge.textContent = `${me.coins} 코인`;
+    const day = kstDay();
+    const mk = monthKeyOf();
+    let sentTo = new Set();
+    try {
+      const snap = await getDocs(query(giftsColRef, where('from', '==', me.id), where('day', '==', day)));
+      snap.forEach((g) => sentTo.add(g.data().to));
+    } catch (err) {
+      console.warn('선물 기록 읽기 실패', err);
+    }
+    const friends = students.filter((st) => st.id !== me.id).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+    if (!friends.length) {
+      grid.innerHTML = '<p class="friends-empty">아직 친구가 없어요.</p>';
+      return;
+    }
+    const nameOf = (id) => CLOTHES_CATALOG.find((it) => it.id === id)?.name || '';
+    grid.innerHTML = '';
+    friends.forEach((fr) => {
+      const online = isStudentOnline(fr);
+      const done = sentTo.has(fr.id);
+      const poor = (me.coins || 0) < GIFT_AMOUNT;
+      const wear = [nameOf(fr.avatar?.outfit), nameOf(fr.avatar?.shoes), nameOf(fr.avatar?.wings)].filter(Boolean);
+      const card = document.createElement('div');
+      card.className = 'friend-card';
+      card.innerHTML = `
+        <div class="friend-head">
+          <span class="friend-avatar ${fr.gender === 'female' ? 'f' : 'm'}">${escHtml(String(fr.name || '?').slice(0, 1))}</span>
+          <div class="friend-name"><strong>${escHtml(fr.name)}</strong><span class="friend-state ${online ? 'on' : ''}">${online ? '접속 중' : '오프라인'}</span></div>
+        </div>
+        <ul class="friend-stats">
+          <li><span>성경퀴즈</span><b>${Number(fr.quizScores?.[mk] || 0)}점</b></li>
+          <li><span>이번 달 접속</span><b>${Number(fr.loginCounts?.[mk] || 0)}일</b></li>
+          <li><span>이번 달 기부</span><b>${Number(fr.giftTotals?.[mk] || 0)}코인</b></li>
+        </ul>
+        <p class="friend-wear">${wear.length ? escHtml(wear.join(' · ')) : '기본 모습'}</p>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'friend-gift-btn';
+      btn.textContent = done ? '오늘 선물 완료' : poor ? '코인이 부족해요' : `🎁 ${GIFT_AMOUNT}코인 선물하기`;
+      btn.disabled = done || poor;
+      btn.addEventListener('click', () => giftFriend(fr, btn));
+      card.appendChild(btn);
+      grid.appendChild(card);
+    });
+  }
+
+  async function giftFriend(friend, btn) {
+    const me = getLoggedInStudent();
+    if (!me || !friend) return;
+    if (!window.confirm(`${friend.name}에게 ${GIFT_AMOUNT}코인을 선물할까요?`)) return;
+    btn.disabled = true;
+    const day = kstDay();
+    const mk = monthKeyOf();
+    try {
+      const giverRef = doc(studentsColRef, me.id);
+      const friendRef = doc(studentsColRef, friend.id);
+      const giftRef = doc(giftsColRef, `${day}_${me.id}_${friend.id}`);
+      await runTransaction(db, async (tx) => {
+        const g = (await tx.get(giverRef)).data();
+        const f = (await tx.get(friendRef)).data();
+        const already = await tx.get(giftRef);
+        if (!g || !f) throw new Error('친구 정보를 찾을 수 없어요.');
+        if (already.exists()) throw new Error('오늘은 이미 이 친구에게 선물했어요.');
+        if (Number(g.coins || 0) < GIFT_AMOUNT) throw new Error('코인이 부족해요.');
+        const totals = { ...(g.giftTotals || {}) };
+        totals[mk] = Number(totals[mk] || 0) + GIFT_AMOUNT;
+        tx.set(giftRef, { from: me.id, to: friend.id, amount: GIFT_AMOUNT, day, month: mk, createdAt: Date.now() });
+        tx.update(giverRef, { coins: Number(g.coins) - GIFT_AMOUNT, giftTotals: totals, lastGiftTo: friend.id });
+        tx.update(friendRef, { coins: Number(f.coins || 0) + GIFT_AMOUNT });
+      });
+      alert(`${friend.name}에게 ${GIFT_AMOUNT}코인을 선물했어요!`);
+    } catch (err) {
+      alert(`선물하지 못했어요: ${err.message}`);
+    }
+    renderFriends();
+  }
+
+  function renderHall() {
+    const body = document.getElementById('hallBody');
+    if (!body) return;
+    const cats = [
+      { key: 'loginCounts', title: '접속왕', unit: '일', icon: '🌟' },
+      { key: 'quizScores', title: '성경퀴즈왕', unit: '점', icon: '📖' },
+      { key: 'giftTotals', title: '기부왕', unit: '코인', icon: '🎁' }
+    ];
+    const months = new Set([monthKeyOf()]);
+    students.forEach((st) => cats.forEach((ct) => Object.keys(st[ct.key] || {}).forEach((k) => months.add(k))));
+    const list = [...months].sort().reverse().slice(0, 12);
+    const now = monthKeyOf();
+    body.innerHTML = '';
+    list.forEach((mk) => {
+      const sec = document.createElement('div');
+      sec.className = 'hall-month';
+      const cols = cats.map((ct) => {
+        const rows = students
+          .map((st) => ({ name: st.name, v: Number(st[ct.key]?.[mk] || 0) }))
+          .filter((r) => r.v > 0)
+          .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
+        const top = rows[0];
+        const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
+        return `<div class="hall-cell"><span class="hall-icon">${ct.icon}</span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+      }).join('');
+      sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
+      body.appendChild(sec);
+    });
+  }
+
   function switchTab(target) {
     if (target === 'teacher' && currentSession?.role !== 'teacher') return;
-    if ((target === 'wardrobe' || target === 'shop' || target === 'quiz') && currentSession?.role !== 'student') return;
+    if ((target === 'wardrobe' || target === 'shop' || target === 'quiz' || target === 'friends') && currentSession?.role !== 'student') return;
     if (target !== 'shop') {
       previewItem = null;
     }
@@ -4127,6 +4347,10 @@ document.addEventListener('DOMContentLoaded', () => {
     teacherView?.classList.add('hidden');
     document.getElementById('quizView')?.classList.add('hidden');
     document.getElementById('quizTabBtn')?.classList.remove('active');
+    document.getElementById('friendsView')?.classList.add('hidden');
+    document.getElementById('hallView')?.classList.add('hidden');
+    document.getElementById('friendsTabBtn')?.classList.remove('active');
+    document.getElementById('hallTabBtn')?.classList.remove('active');
 
     classroomTabBtn?.classList.remove('active');
     wardrobeTabBtn?.classList.remove('active');
@@ -4146,6 +4370,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (saveStatusText) saveStatusText.textContent = '';
       renderStudentStudio();
       requestAnimationFrame(resizeAll3D);
+    } else if (target === 'friends') {
+      document.getElementById('friendsView')?.classList.remove('hidden');
+      document.getElementById('friendsTabBtn')?.classList.add('active');
+      renderFriends();
+    } else if (target === 'hall') {
+      document.getElementById('hallView')?.classList.remove('hidden');
+      document.getElementById('hallTabBtn')?.classList.add('active');
+      renderHall();
     } else if (target === 'quiz') {
       document.getElementById('quizView')?.classList.remove('hidden');
       document.getElementById('quizTabBtn')?.classList.add('active');
@@ -4162,6 +4394,8 @@ document.addEventListener('DOMContentLoaded', () => {
   shopTabBtn?.addEventListener('click', () => switchTab('shop'));
   teacherTabBtn?.addEventListener('click', () => switchTab('teacher'));
   document.getElementById('quizTabBtn')?.addEventListener('click', () => switchTab('quiz'));
+  document.getElementById('friendsTabBtn')?.addEventListener('click', () => switchTab('friends'));
+  document.getElementById('hallTabBtn')?.addEventListener('click', () => switchTab('hall'));
 
   logoutBtn?.addEventListener('click', async () => {
     const leavingRole = currentSession?.role || null;
@@ -4421,6 +4655,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderStudentStudio();
     } else if (teacherView && !teacherView.classList.contains('hidden')) {
       renderTeacherPanel();
+    } else if (!document.getElementById('hallView')?.classList.contains('hidden')) {
+      renderHall();
     }
   }
 
@@ -4569,7 +4805,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=56`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=58`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4626,7 +4862,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=56');
+  const audio = new Audio('./bgm/bgm.mp3?v=58');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
@@ -4663,4 +4899,22 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) audio.pause(); else tryPlay();
   });
+})();
+
+// 교회 가는 날(매주 일요일) D-day: 오른쪽 위에 작게 표시 (한국 시간 기준)
+(function initChurchDday() {
+  const el = document.getElementById('churchDday');
+  if (!el) return;
+  const paint = () => {
+    const k = new Date(Date.now() + 9 * 3600 * 1000);
+    const dow = k.getUTCDay();
+    const left = (7 - dow) % 7;
+    const target = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + left));
+    const label = `${target.getUTCMonth() + 1}/${target.getUTCDate()}(일)`;
+    el.innerHTML = left === 0
+      ? '<span class="dd-name">교회 가는 날</span><b class="dd-num today">D-DAY</b>'
+      : `<span class="dd-name">교회 가는 날 ${label}</span><b class="dd-num">D-${left}</b>`;
+  };
+  paint();
+  setInterval(paint, 60000);
 })();
