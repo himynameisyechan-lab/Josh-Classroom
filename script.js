@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v18');
+console.info('정릉제일교회 3D v25');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -120,144 +120,121 @@ const HAIR_COLOR_OPTIONS = [
 ];
 
 const HAIR_OPTIONS = [
-  { id: 'short-male', label: '짧은 남자머리', gender: 'male' },
-  { id: 'mid-male', label: '중간 남자머리', gender: 'male' },
-  { id: 'long-female', label: '여자 긴머리', gender: 'female' },
-  { id: 'short-female', label: '여자 단발머리', gender: 'female' }
+  { id: 'short-male', label: '남자 캐릭터', gender: 'male' },
+  { id: 'long-female', label: '여자 캐릭터', gender: 'female' }
 ];
 
-const VALID_HAIR_IDS = new Set(HAIR_OPTIONS.map((h) => h.id));
+const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
+// 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
+const ITEM_PRICING = { outfit: 1500, hair: 800, shoes: 500, wings: 3000, hat: 600, mount: 8000 };
+const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', wings: 'wings' };
+
+// mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
 const CLOTHES_CATALOG = [
-  // 상의 (남자옷 포함)
-  { id: 'top-basic', category: 'top', slot: 'top', name: '기본 두루마기', color: '#4A77B5', pattern: 'cross', price: 0 },
-  { id: 'top-rose', category: 'top', slot: 'top', name: '로즈 튜닉', color: '#E06D84', pattern: 'heart', price: 0 },
-  { id: 'top-red', category: 'top', slot: 'top', name: '사랑의 붉은 겉옷', color: '#D9534F', pattern: 'trim', price: 3 },
-  { id: 'top-mint', category: 'top', slot: 'top', name: '푸른 초장 조끼', color: '#3A9D8F', pattern: 'vest', price: 4 },
-  { id: 'top-gold', category: 'top', slot: 'top', name: '별빛 찬양 티셔츠', color: '#E09F3E', pattern: 'star', price: 5 },
-  { id: 'top-lavender', category: 'top', slot: 'top', name: '평안의 라벤더 로브', color: '#8B7EC8', pattern: 'stripeV', price: 6 },
-  { id: 'top-stripe', category: 'top', slot: 'top', name: '갈릴리 바다 튜닉', color: '#2563EB', pattern: 'stripe', price: 7 },
-  { id: 'top-royal', category: 'top', slot: 'top', name: '의의 흉배 갑옷', color: '#27272A', pattern: 'armor', price: 9 },
-  { id: 'outfit-disciple', category: 'top', slot: 'top', name: '제자 로브 세트', color: '#8C5A2B', pattern: 'disciple', price: 15 },
-  { id: 'top-prince-david', category: 'top', slot: 'top', name: '다윗의 왕자 튜닉', color: '#1D4ED8', pattern: 'prince', price: 24, legendary: true },
-  { id: 'top-seraph-200', category: 'top', slot: 'top', name: '스랍의 불꽃 예복', color: '#F59E0B', pattern: 'armor', price: 200, legendary: true, auraEffect: 'flame' },
-
-  // 하의
-  { id: 'bottom-basic', category: 'bottom', slot: 'bottom', name: '기본 바지', color: '#2C3E50', pattern: 'pocket', price: 0 },
-  { id: 'bottom-denim', category: 'bottom', slot: 'bottom', name: '광야 데님 바지', color: '#3B6998', pattern: 'stitch', price: 3 },
-  { id: 'bottom-berry', category: 'bottom', slot: 'bottom', name: '석류빛 바지', color: '#7A2E4D', pattern: 'pocket', price: 4 },
-  { id: 'bottom-khaki', category: 'bottom', slot: 'bottom', name: '시내산 카고 바지', color: '#6B705C', pattern: 'cargo', price: 5 },
-  { id: 'bottom-skirt', category: 'bottom', slot: 'bottom', name: '은혜 플리츠 스커트', color: '#EC4899', pattern: 'pleat', price: 7 },
-  { id: 'bottom-jogger', category: 'bottom', slot: 'bottom', name: '믿음의 경주 팬츠', color: '#4B5563', pattern: 'sideLine', price: 8 },
-  { id: 'bottom-celestial-200', category: 'bottom', slot: 'bottom', name: '천국 별빛 하의', color: '#312E81', pattern: 'sideLine', price: 200, legendary: true, auraEffect: 'sparkle' },
-
-  // 한벌옷 (예쁜 여자 드레스 + 멋진 남자 정장/갑옷 + 예수님 성의)
-  { id: 'dress-pure', category: 'dress', slot: 'dress', name: '순백 예배 드레스', color: '#FFFFFF', price: 12, outfitStyle: 'dress' },
-  { id: 'dress-sky', category: 'dress', slot: 'dress', name: '하늘빛 찬양 드레스', color: '#7DD3FC', price: 18, outfitStyle: 'dress' },
-  { id: 'dress-rose-frill', category: 'dress', slot: 'dress', name: '샤랄라 핑크 리본 원피스', color: '#F472B6', price: 22, outfitStyle: 'ribbonDress' },
-  { id: 'dress-mint-fairy', category: 'dress', slot: 'dress', name: '민트 요정 프릴 드레스', color: '#34D399', price: 28, outfitStyle: 'ribbonDress', legendary: true },
-  { id: 'dress-lavender-gown', category: 'dress', slot: 'dress', name: '라벤더 프린세스 드레스', color: '#C084FC', price: 35, outfitStyle: 'ribbonDress', legendary: true },
-  { id: 'dress-cherry-hanbok', category: 'dress', slot: 'dress', name: '체리 블로섬 한복 드레스', color: '#FB7185', price: 45, outfitStyle: 'ribbonDress', legendary: true },
-  { id: 'dress-starlight-velvet', category: 'dress', slot: 'dress', name: '별빛 벨벳 파티 드레스', color: '#4338CA', price: 65, outfitStyle: 'ribbonDress', legendary: true },
-
-  { id: 'suit-classic-charcoal', category: 'dress', slot: 'dress', name: '클래식 차콜 정장', color: '#334155', price: 15, outfitStyle: 'suit' },
-  { id: 'suit-royal-tux', category: 'dress', slot: 'dress', name: '로얄 네이비 정장', color: '#1E3A8A', price: 20, outfitStyle: 'suit' },
-  { id: 'suit-white-prince', category: 'dress', slot: 'dress', name: '화이트 프린스 예복', color: '#F8FAFC', price: 32, outfitStyle: 'princeSuit', legendary: true },
-  { id: 'suit-emerald-noble', category: 'dress', slot: 'dress', name: '에메랄드 귀족 코트', color: '#065F46', price: 48, outfitStyle: 'princeSuit', legendary: true },
-  { id: 'suit-knight-armor', category: 'dress', slot: 'dress', name: '수호자 풀플레이트 갑옷', color: '#94A3B8', price: 58, outfitStyle: 'armor', legendary: true },
-
-  { id: 'dress-royal-200', category: 'dress', slot: 'dress', name: '영광의 황금 드레스', color: '#FDE047', price: 200, outfitStyle: 'ribbonDress', legendary: true, auraEffect: 'royalAura' },
-  { id: 'outfit-jesus-1000', category: 'dress', slot: 'dress', name: '예수님 성의 (슈퍼 한정판)', color: '#FFFDF7', price: 1000, outfitStyle: 'dress', legendary: true, jesusAura: true, auraEffect: 'jesus3s' },
-
-  // 신발 / 선글라스 / 목걸이 / 팔찌·시계
-  { id: 'shoes-basic', category: 'fashion', slot: 'shoes', name: '기본 운동화', color: '#FFFFFF', price: 0 },
-  { id: 'shoes-red', category: 'fashion', slot: 'shoes', name: '열정의 레드 스니커즈', color: '#DC2626', price: 6 },
-  { id: 'shoes-gold', category: 'fashion', slot: 'shoes', name: '영광의 골드 부츠', color: '#F59E0B', price: 16, legendary: true },
-  { id: 'shoes-wing', category: 'fashion', slot: 'shoes', name: '날개 슈즈', color: '#E0F2FE', price: 24, legendary: true },
-
-  { id: 'glasses-cool', category: 'fashion', slot: 'eyewear', name: '스웨그 선글라스', color: '#0F172A', price: 8 },
-  { id: 'glasses-gold', category: 'fashion', slot: 'eyewear', name: '골드 선글라스', color: '#FACC15', price: 22, legendary: true },
-
-  { id: 'neck-cross', category: 'fashion', slot: 'neck', name: '은혜 십자가 목걸이', color: '#FBBF24', price: 7 },
-  { id: 'neck-pearl', category: 'fashion', slot: 'neck', name: '순결 진주 목걸이', color: '#F8FAFC', price: 10 },
-  { id: 'neck-star', category: 'fashion', slot: 'neck', name: '새벽별 메달 목걸이', color: '#38BDF8', price: 18, legendary: true },
-
-  { id: 'wrist-band', category: 'fashion', slot: 'wrist', name: '믿음 팔찌', color: '#10B981', price: 5 },
-  { id: 'wrist-watch', category: 'fashion', slot: 'wrist', name: '시간관리 시계', color: '#1E293B', price: 9 },
-  { id: 'wrist-gold', category: 'fashion', slot: 'wrist', name: '왕의 황금 시계', color: '#FACC15', price: 20, legendary: true },
-
-  // 성물 & 악세사리 & 동물 머리/몸
-  { id: 'hat-cap', category: 'accessory', slot: 'hat', name: '순례자 캡', color: '#1E3A8A', price: 5 },
-  { id: 'hat-beanie', category: 'accessory', slot: 'hat', name: '헐몬산 니트 비니', color: '#DC2626', price: 6 },
-  { id: 'hat-bunny', category: 'accessory', slot: 'hat', name: '어린양 귀 머리띠', color: '#F9A8D4', price: 8 },
-  { id: 'hat-bear', category: 'accessory', slot: 'hat', name: '사자 갈기 머리띠', color: '#92400E', price: 8 },
-  { id: 'animal-head-lamb', category: 'accessory', slot: 'hat', name: '어린양 머리 (동물 얼굴)', color: '#FFFBEB', price: 18, animalFace: 'lamb', legendary: true },
-  { id: 'animal-head-lion', category: 'accessory', slot: 'hat', name: '사자 머리 (동물 얼굴)', color: '#D97706', price: 20, animalFace: 'lion', legendary: true },
-  { id: 'hat-crown', category: 'accessory', slot: 'hat', name: '생명의 금 면류관', color: '#FBBF24', price: 25, legendary: true },
-
-  { id: 'animal-body-lamb', category: 'accessory', slot: 'animalBody', name: '어린양 몸 슈트', color: '#FFFBEB', price: 16, animalBodyType: 'lamb' },
-  { id: 'animal-body-lion', category: 'accessory', slot: 'animalBody', name: '사자 몸 슈트', color: '#D97706', price: 18, animalBodyType: 'lion' },
-
-  { id: 'hand-bat', category: 'accessory', slot: 'hand', name: '목자의 지팡이', color: '#C68B59', price: 6 },
-  { id: 'hand-carrot', category: 'accessory', slot: 'hand', name: '만나 횃불', color: '#F97316', price: 8 },
-  { id: 'hand-sword', category: 'accessory', slot: 'hand', name: '말씀의 목검', color: '#94A3B8', price: 9 },
-  { id: 'hand-wand', category: 'accessory', slot: 'hand', name: '새벽별 지팡이', color: '#F472B6', price: 12 },
-  { id: 'hand-paladin', category: 'accessory', slot: 'hand', name: '구원의 빛의 검', color: '#38BDF8', price: 25, legendary: true },
-  { id: 'hand-trident', category: 'accessory', slot: 'hand', name: '생수의 삼지창', color: '#10B981', price: 32, legendary: true },
-  { id: 'hand-mjolnir', category: 'accessory', slot: 'hand', name: '반석을 치는 망치', color: '#60A5FA', price: 45, legendary: true },
-  { id: 'hand-dragonsword', category: 'accessory', slot: 'hand', name: '불기둥 대검', color: '#EF4444', price: 65, legendary: true },
-
-  { id: 'back-cape-red', category: 'accessory', slot: 'back', name: '다윗의 붉은 망토', color: '#DC2626', price: 12 },
-  { id: 'back-wing-fairy', category: 'accessory', slot: 'back', name: '에덴의 빛나비 날개', color: '#C084FC', price: 28, legendary: true },
-  { id: 'back-wing-angel', category: 'accessory', slot: 'back', name: '스랍의 순백 날개', color: '#F8FAFC', price: 35, legendary: true },
-  { id: 'back-wing-dragon', category: 'accessory', slot: 'back', name: '시온의 수호 날개', color: '#6D28D9', price: 45, legendary: true },
-  { id: 'back-cape-glow', category: 'accessory', slot: 'back', name: '영광의 황금 망토', color: '#FDE047', price: 52, legendary: true },
-  { id: 'back-wing-galaxy', category: 'accessory', slot: 'back', name: '창공의 별빛 날개', color: '#312E81', price: 68, legendary: true },
-  { id: 'back-wing-phoenix', category: 'accessory', slot: 'back', name: '부활의 불꽃 날개', color: '#FB7185', price: 82, legendary: true },
-  { id: 'back-wing-thunder', category: 'accessory', slot: 'back', name: '시내산 천둥 날개', color: '#0284C7', price: 95, legendary: true },
-
-  // 탈것
-  { id: 'mount-kickboard', category: 'mount', slot: 'mount', name: '성실 킥보드', color: '#0EA5E9', price: 20 },
-  { id: 'mount-skateboard', category: 'mount', slot: 'mount', name: '빛의 스케이트보드', color: '#F97316', price: 25 },
-  { id: 'mount-lamb', category: 'mount', slot: 'mount', name: '온유한 어린양', color: '#FFFBEB', price: 25 },
-  { id: 'mount-donkey', category: 'mount', slot: 'mount', name: '시온의 흰 나귀', color: '#F8FAFC', price: 30 },
-  { id: 'mount-cloud', category: 'mount', slot: 'mount', name: '시내산 영광의 구름', color: '#E0F2FE', price: 500, legendary: true },
-  { id: 'mount-chariot', category: 'mount', slot: 'mount', name: '엘리야의 백마와 불수레', color: '#FFFFFF', price: 500, legendary: true },
-  { id: 'mount-throne', category: 'mount', slot: 'mount', name: '새 예루살렘 천사 보좌', color: '#FACC15', price: 1000, legendary: true },
-
-  // 시즌 한정 슬롯
-  { id: 'season-coming-1', category: 'accessory', slot: 'hat', name: '시즌 한정 머리', color: '#CBD5E1', price: 999, comingSoon: true },
-  { id: 'season-coming-2', category: 'accessory', slot: 'hand', name: '시즌 한정 손', color: '#CBD5E1', price: 999, comingSoon: true },
-  { id: 'season-coming-3', category: 'accessory', slot: 'back', name: '시즌 한정 날개', color: '#CBD5E1', price: 999, comingSoon: true },
-  { id: 'season-coming-4', category: 'dress', slot: 'dress', name: '시즌 한정 드레스', color: '#CBD5E1', price: 999, comingSoon: true }
-];
+  { id: 'outfit_hoodie', category: 'outfit', name: '스트릿 후디', gender: 'all', mask: [0.25, 0.76] },
+  { id: 'outfit_windbreaker', category: 'outfit', name: '윈드브레이커', gender: 'all', mask: [0.25, 0.76] },
+  { id: 'outfit_cargo', category: 'outfit', name: '카고 점프수트', gender: 'male', mask: [0.15, 0.76] },
+  { id: 'outfit_suit', category: 'outfit', name: '테일러드 수트', gender: 'male', mask: [0.15, 0.76] },
+  { id: 'outfit_tennis', category: 'outfit', name: '테니스 원피스', gender: 'female', mask: [0.40, 0.76] },
+  { id: 'outfit_esther', category: 'outfit', name: '에스더 드레스', gender: 'female', mask: [0.30, 0.76] },
+  { id: 'shoes_sneakers', category: 'shoes', name: '클라우드 스니커즈', gender: 'all' },
+  { id: 'shoes_boots', category: 'shoes', name: '택티컬 부츠', gender: 'male' },
+  { id: 'shoes_platform', category: 'shoes', name: '플랫폼 슈즈', gender: 'female' },
+  { id: 'wings_small', category: 'wings', name: '아기 천사 날개', gender: 'all' },
+  { id: 'wings_archangel', category: 'wings', name: '대천사 날개', gender: 'all' }
+].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICING[it.category] }));
 
 const SLOT_LABELS = {
-  top: '상의',
-  bottom: '하의',
-  dress: '한벌옷/드레스',
+  outfit: '한벌옷',
+  hairStyle: '헤어스타일',
   shoes: '신발',
-  eyewear: '선글라스',
-  neck: '목걸이',
-  wrist: '팔찌/시계',
-  animalBody: '동물 몸 슈트',
-  hand: '손 / 성물',
-  hat: '머리 악세사리',
-  back: '날개 / 망토',
-  mount: '탈것'
+  wings: '날개/망토'
 };
 
 const ITEM_CATEGORIES = [
   { id: 'all', label: '전체' },
-  { id: 'dress', label: '한벌옷(드레스·정장·갑옷)' },
-  { id: 'top', label: '상의' },
-  { id: 'bottom', label: '하의' },
-  { id: 'fashion', label: '선글라스·신발·목걸이' },
-  { id: 'accessory', label: '동물·성물·날개' },
-  { id: 'mount', label: '탈것' }
+  { id: 'outfit', label: '한벌옷' },
+  { id: 'shoes', label: '신발' },
+  { id: 'wings', label: '날개' }
 ];
 
-const BASE_OWNED_IDS = ['top-basic', 'top-rose', 'bottom-basic', 'shoes-basic'];
+const BASE_OWNED_IDS = [];
+const itemFitsGender = (item, gender) => !item.gender || item.gender === 'all' || item.gender === gender;
+const AVATAR_SLOTS = ['outfit', 'shoes', 'wings'];
+
+// ---------- 3D 아바타: 기본 몸 + 착용 파츠 (뼈를 공유하는 SkinnedMesh) ----------
+const itemGltfCache = {};
+const itemGltfLoader = new GLTFLoader();
+function loadItemGltf(id) {
+  if (!itemGltfCache[id]) {
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=25`)
+      .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
+  }
+  return itemGltfCache[id];
+}
+let avatarMask = null;
+const avatarMaskReady = fetch('./avatar_mask.json?v=25').then((r) => r.json()).then((j) => { avatarMask = j; })
+  .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
+['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
+
+function pickAvatarParts(gender, avatar) {
+  const byId = (id) => CLOTHES_CATALOG.find((c) => c.id === id);
+  const ok = (id, cat) => { const it = byId(id); return it && it.category === cat && itemFitsGender(it, gender) ? it : null; };
+  return {
+    hair: `hair_default_${gender}`,
+    outfit: ok(avatar?.outfit, 'outfit'),
+    shoes: ok(avatar?.shoes, 'shoes'),
+    wings: ok(avatar?.wings, 'wings')
+  };
+}
+
+function hideBodyUnderwear(bodyMesh, gender, minY, maxY) {
+  const m = avatarMask?.[gender];
+  const g = bodyMesh.geometry;
+  if (!m || !g.index) return;
+  const hide = new Set();
+  for (let i = 0; i < m.tris.length; i += 1) {
+    if (m.ymin[i] >= minY && m.ymax[i] <= maxY) hide.add(m.tris[i]);
+  }
+  const src = g.index.array;
+  const out = new src.constructor(src.length);
+  let n = 0;
+  for (let t = 0; t < src.length / 3; t += 1) {
+    if (hide.has(t)) continue;
+    out[n++] = src[t * 3]; out[n++] = src[t * 3 + 1]; out[n++] = src[t * 3 + 2];
+  }
+  const ng = new THREE_LIB.BufferGeometry();
+  Object.keys(g.attributes).forEach((k) => ng.setAttribute(k, g.attributes[k]));
+  ng.setIndex(new THREE_LIB.BufferAttribute(out.slice(0, n), 1));
+  bodyMesh.geometry = ng;
+}
+
+// 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
+async function attachAvatarParts(model, gender, avatar) {
+  const T = THREE_LIB;
+  let bodyMesh = null;
+  model.traverse((o) => { if (o.isSkinnedMesh && !bodyMesh) bodyMesh = o; });
+  if (!bodyMesh) return;
+  const parts = pickAvatarParts(gender, avatar);
+  const ids = [parts.hair, parts.outfit?.id, parts.shoes?.id, parts.wings?.id].filter(Boolean);
+  const gltfs = await Promise.all([avatarMaskReady, ...ids.map(loadItemGltf)]).then((r) => r.slice(1));
+  if (parts.outfit) hideBodyUnderwear(bodyMesh, gender, parts.outfit.mask[0], parts.outfit.mask[1]);
+  gltfs.forEach((gltf) => {
+    if (!gltf) return;
+    let mesh = null;
+    gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+    if (!mesh) return;
+    const sm = new T.SkinnedMesh(mesh.geometry, mesh.material);
+    sm.castShadow = true;
+    sm.frustumCulled = false;
+    sm.position.copy(bodyMesh.position);
+    sm.quaternion.copy(bodyMesh.quaternion);
+    sm.scale.copy(bodyMesh.scale);
+    bodyMesh.parent.add(sm);
+    sm.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
+  });
+}
 
 function getTierTag(price) {
   if (!price || price <= 0) return '';
@@ -269,6 +246,9 @@ function getTierTag(price) {
 }
 
 function renderShopItemSVG(item) {
+  if (item.category && CATEGORY_SLOT[item.category]) {
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=25" alt="${item.name}" loading="lazy" />`;
+  }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
 
@@ -364,6 +344,11 @@ function getSeatSpawn(index) {
   return { x: -7.2 + col * 2.4, z: -1.0 + row * 2.1, rot: 0 };
 }
 
+function cleanSlot(id, cat, gender) {
+  const it = CLOTHES_CATALOG.find((c) => c.id === id);
+  return it && it.category === cat && itemFitsGender(it, gender) ? id : '';
+}
+
 function normalizeStudent(raw, idx = 0) {
   const spawn = getSeatSpawn(idx);
   const rawHair = String(raw.avatar?.hair || '');
@@ -393,18 +378,9 @@ function normalizeStudent(raw, idx = 0) {
       skin: raw.avatar?.skin || 'cream',
       hair: hairId,
       hairColor: raw.avatar?.hairColor || 'black',
-      top: raw.avatar?.top || (inferredGender === 'female' ? 'top-rose' : 'top-basic'),
-      bottom: raw.avatar?.bottom || 'bottom-basic',
-      dress: raw.avatar?.dress || '',
-      shoes: raw.avatar?.shoes || 'shoes-basic',
-      eyewear: raw.avatar?.eyewear || '',
-      neck: raw.avatar?.neck || '',
-      wrist: raw.avatar?.wrist || '',
-      animalBody: raw.avatar?.animalBody || '',
-      hand: raw.avatar?.hand || '',
-      hat: raw.avatar?.hat || '',
-      back: raw.avatar?.back || '',
-      mount: raw.avatar?.mount || ''
+      outfit: cleanSlot(raw.avatar?.outfit, 'outfit', inferredGender),
+      shoes: cleanSlot(raw.avatar?.shoes, 'shoes', inferredGender),
+      wings: cleanSlot(raw.avatar?.wings, 'wings', inferredGender)
     }
   };
 }
@@ -627,13 +603,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const base = { ...student.avatar };
     if (previewItem && !previewItem.comingSoon && previewItem.slot) {
       base[previewItem.slot] = previewItem.id;
-      if (previewItem.slot === 'dress') {
-        base.top = '';
-        base.bottom = '';
-        base.animalBody = '';
-      } else if (previewItem.slot === 'top' || previewItem.slot === 'bottom') {
-        base.dress = '';
-      }
     }
     return base;
   }
@@ -746,6 +715,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function disposeGroup(group) {
     group.traverse((obj) => {
+      if (obj.isSkinnedMesh && obj.skeleton) obj.skeleton.dispose();
       if (obj.geometry) obj.geometry.dispose();
       const materials = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
       materials.forEach((m) => {
@@ -1695,7 +1665,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=18`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=25`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -1706,7 +1676,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   function buildModelCharacter(a) {
-    const gltf = bodyModels[String(a?.hair).includes('female') ? 'female' : 'male'];
+    const gender = String(a?.hair).includes('female') ? 'female' : 'male';
+    const gltf = bodyModels[gender];
     if (!gltf) return null;
     const T = window.THREE;
     const group = new T.Group();
@@ -1716,6 +1687,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
     });
     group.add(body);
+    attachAvatarParts(body, gender, a);
     const mixer = new T.AnimationMixer(body);
     const walk = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
     group.userData.rig = { mixer, walk: mixer.clipAction(walk), last: null };
@@ -2842,7 +2814,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=18`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=25`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3212,18 +3184,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const equippedNames = ['dress', 'top', 'bottom', 'animalBody', 'shoes', 'eyewear', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount']
+    const equippedNames = ['outfit', 'shoes', 'wings']
       .map((slot) => {
         const id = activeAvatar[slot];
         if (!id) return null;
-        if (activeAvatar.dress && (slot === 'top' || slot === 'bottom')) return null;
         const found = CLOTHES_CATALOG.find((c) => c.id === id && !c.comingSoon);
         if (!found) return null;
         return previewItem?.id === found.id ? `${found.name} (미리보기)` : found.name;
       })
       .filter(Boolean);
     if (equippedSummary) {
-      equippedSummary.textContent = `착용 중: ${equippedNames.join(' · ') || '기본 의상'}`;
+      equippedSummary.textContent = `착용 중: ${equippedNames.join(' · ') || '기본 모습'}`;
     }
 
     if (!isShopMode) {
@@ -3305,17 +3276,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         wrap.appendChild(tabRow);
 
-        const removableSlots = ['dress', 'animalBody', 'eyewear', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount'];
+        const removableSlots = AVATAR_SLOTS;
         const change = async (slot, id) => {
           previewItem = null;
           student.avatar[slot] = id;
-          if (id && slot === 'dress') {
-            student.avatar.top = '';
-            student.avatar.bottom = '';
-            student.avatar.animalBody = '';
-          } else if (id && (slot === 'top' || slot === 'bottom')) {
-            student.avatar.dress = '';
-          }
           renderStudentStudio();
           if (saveStatusText) saveStatusText.textContent = '저장 중...';
           await saveStudentDoc(student);
@@ -3326,8 +3290,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 장착 창
         const equip = document.createElement('div');
         equip.className = 'equip-grid';
-        const slots = { hat: '🎩', eyewear: '👓', neck: '📿', top: '👕', bottom: '👖', dress: '👗',
-          shoes: '👟', wrist: '⌚', hand: '🪄', back: '🪽', animalBody: '🦁', mount: '🫏' };
+        const slots = { outfit: '👕', shoes: '👟', wings: '🪽' };
         Object.entries(slots).forEach(([slot, emptyIcon]) => {
           const item = findItem(student.avatar[slot]);
           const cell = document.createElement('button');
@@ -3350,6 +3313,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 가방 (보유 아이템)
         const owned = CLOTHES_CATALOG.filter((item) => !item.comingSoon
           && student.ownedClothes.includes(item.id)
+          && itemFitsGender(item, student.gender)
           && (currentWardrobeCategory === 'all' || item.category === currentWardrobeCategory));
         const bag = document.createElement('div');
         bag.className = 'inv-grid';
@@ -3387,6 +3351,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (shopItemGrid) {
         shopItemGrid.innerHTML = '';
         const filteredItems = CLOTHES_CATALOG.filter((item) => {
+          if (!itemFitsGender(item, student.gender)) return false;
           if (!item.comingSoon && item.price <= 0) return false;
           if (currentShopCategory === 'all') return true;
           return item.category === currentShopCategory;
@@ -3413,9 +3378,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const isPreviewing = previewItem?.id === item.id;
 
           const card = document.createElement('div');
-          card.className = `shop-item-card ${item.legendary || item.price >= 20 ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
+          card.className = `shop-item-card ${item.price >= 3000 ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
           const slotLabel = SLOT_LABELS[item.slot] || '악세사리';
-          const effectTag = item.jesusAura ? ' · 3초 자체발광' : getTierTag(item.price);
+          const effectTag = '';
           card.innerHTML = `
             <div class="shop-item-top">
               <span class="cloth-art-box">${renderShopItemSVG(item)}</span>
@@ -3431,13 +3396,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (alreadyOwned) {
               previewItem = null;
               student.avatar[item.slot] = item.id;
-              if (item.slot === 'dress') {
-                student.avatar.top = '';
-                student.avatar.bottom = '';
-                student.avatar.animalBody = '';
-              } else if (item.slot === 'top' || item.slot === 'bottom') {
-                student.avatar.dress = '';
-              }
               renderStudentStudio();
               if (saveStatusText) saveStatusText.textContent = '저장 중...';
               await saveStudentDoc(student);
@@ -3472,13 +3430,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     throw new Error('구매할 수 없습니다.');
                   }
                   const avatar = { ...d.avatar, [item.slot]: item.id };
-                  if (item.slot === 'dress') {
-                    avatar.top = '';
-                    avatar.bottom = '';
-                    avatar.animalBody = '';
-                  } else if (item.slot === 'top' || item.slot === 'bottom') {
-                    avatar.dress = '';
-                  }
                   tx.update(ref, {
                     coins: d.coins - item.price,
                     ownedClothes: [...d.ownedClothes, item.id],
@@ -3700,18 +3651,9 @@ document.addEventListener('DOMContentLoaded', () => {
             skin: female ? 'white' : 'cream',
             hair: female ? 'long-female' : 'short-male',
             hairColor: 'black',
-            top: female ? 'top-rose' : 'top-basic',
-            bottom: 'bottom-basic',
-            dress: '',
-            shoes: 'shoes-basic',
-            eyewear: '',
-            neck: '',
-            wrist: '',
-            animalBody: '',
-            hand: '',
-            hat: '',
-            back: '',
-            mount: ''
+            outfit: '',
+            shoes: '',
+            wings: ''
           }
         });
       } catch (err) {
@@ -3993,11 +3935,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=18`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=25`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+        attachAvatarParts(model, sp.name, sp.name === 'male'
+          ? { outfit: 'outfit_hoodie', shoes: 'shoes_sneakers' }
+          : { outfit: 'outfit_tennis', shoes: 'shoes_platform' });
         const holder = new T.Group();
         holder.add(model);
         scene.add(holder);

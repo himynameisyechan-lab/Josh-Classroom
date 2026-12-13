@@ -7,11 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Jua&family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Jua&family=Playfair+Display:wght@700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap"
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="./style.css?v=18" />
+  <link rel="stylesheet" href="./style.css?v=25" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -30,7 +30,14 @@
     <div id="loginHero3d" class="login-chars" aria-hidden="true"></div>
     <div class="login-wrapper">
       <div class="login-hero">
-        <h1 id="loginClassTitle" class="login-title">정릉제일교회 유치아동부</h1>
+        <div class="game-logo">
+          <div class="logo-church">JEONGNEUNG FIRST CHURCH</div>
+          <div class="logo-orn" aria-hidden="true"><i></i>
+            <svg viewBox="0 0 40 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 30V16"/><path d="M20 18C20 10 14 5 6 5c0 8 5 13 14 13z"/><path d="M20 15c0-7 5-11 13-11 0 7-4 11-13 11z"/></g></svg>
+          <i></i></div>
+          <div class="logo-main"><span class="bk">Dream Tree Class</span><span class="fr">Dream Tree Class</span></div>
+          <div class="logo-kr"><h1 id="loginClassTitle" class="login-title">정릉제일교회 유치아동부</h1></div>
+        </div>
         <p id="loginCapacityNotice" class="capacity-notice">최대 30명까지 함께 접속할 수 있습니다.</p>
       </div>
 
@@ -400,8 +407,8 @@
     </main>
   </div>
 
-  <div id="buildTag">v18</div>
+  <div id="buildTag">v25</div>
 
-  <script type="module" src="./script.js?v=18"></script>
+  <script type="module" src="./script.js?v=25"></script>
 </body>
 </html>
