@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v14');
+console.info('정릉제일교회 3D v15');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -1695,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=14`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=15`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2842,7 +2842,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=14`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=15`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
