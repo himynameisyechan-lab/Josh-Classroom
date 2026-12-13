@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v62');
+console.info('정릉제일교회 3D v63');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -172,13 +172,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=62`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=63`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=62').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=63').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -291,16 +291,24 @@ let sparkleGeo = null;
 function makeSparkleStar(color) {
   const T = THREE_LIB;
   if (!sparkleGeo) sparkleGeo = new T.OctahedronGeometry(1, 0);
-  const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
+  const mk = (c) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
+  const outline = mk(0xb36b00); // 밝은 바닥/날개 위에서도 보이도록 진한 금색 테두리
+  const body = mk(color);
+  const core = mk(0xffffff);
   const star = new T.Group();
-  const a = new T.Mesh(sparkleGeo, mat);
-  a.scale.set(0.28, 1, 0.28);
-  const b = new T.Mesh(sparkleGeo, mat);
-  b.scale.set(1, 0.28, 0.28);
-  a.renderOrder = 30; b.renderOrder = 30;
-  star.add(a, b);
+  const add = (mat, sx, sy, ro) => {
+    [[sx, sy], [sy, sx]].forEach(([x, y]) => {
+      const m = new T.Mesh(sparkleGeo, mat);
+      m.scale.set(x, y, Math.min(x, y));
+      m.renderOrder = ro;
+      star.add(m);
+    });
+  };
+  add(outline, 0.42, 1.45, 30);
+  add(body, 0.30, 1.2, 31);
+  add(core, 0.14, 0.62, 32);
   star.visible = false;
-  return { star, mat };
+  return { star, mats: [outline, body, core] };
 }
 function createWingVfx(kind, bodyMesh) {
   if (!bodyMesh.parent) return;
@@ -334,13 +342,23 @@ function createWingVfx(kind, bodyMesh) {
   for (let i = 0; i < COUNT; i += 1) {
     const s = makeSparkleStar(colors[i % colors.length]);
     group.add(s.star);
-    disposables.push(s.mat);
+    disposables.push(...s.mats);
     stars.push({ ...s, born: 0, x: 0, y: 0, z: 0, size: 0.05, spin: 0, delay: 0 });
   }
+  const ringMat = new T.MeshBasicMaterial({ color: 0xffc933, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: T.DoubleSide });
+  const ring = new T.Mesh(new T.TorusGeometry(1, 0.035, 8, 56), ringMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = 0.03;
+  ring.renderOrder = 29;
+  ring.visible = false;
+  group.add(ring);
+  disposables.push(ring.geometry, ringMat);
+  let ringU = -1;
   const phase = Math.random() * PERIOD;
   let lastCycle = -1;
   anim.push((dt, t) => {
     const cycle = Math.floor((t + phase) / PERIOD);
+    ringU = ((t + phase) - cycle * PERIOD) / 1.1;
     if (cycle !== lastCycle) {
       lastCycle = cycle;
       stars.forEach((st) => {
@@ -349,12 +367,13 @@ function createWingVfx(kind, bodyMesh) {
         st.x = Math.cos(ang) * r;
         st.z = Math.sin(ang) * r * 0.6;
         st.y = 0.2 + Math.random() * 1.15;
-        st.size = 0.08 + Math.random() * 0.08;
+        st.size = 0.10 + Math.random() * 0.10;
         st.spin = (Math.random() - 0.5) * 3;
         st.delay = Math.random() * 0.45;
         st.born = t;
       });
     }
+    let lit = 0;
     stars.forEach((st) => {
       const u = (t - st.born - st.delay) / LIFE;
       if (u < 0 || u > 1) { st.star.visible = false; return; }
@@ -363,8 +382,17 @@ function createWingVfx(kind, bodyMesh) {
       st.star.position.set(st.x, st.y + u * 0.12, st.z);
       st.star.scale.setScalar(st.size * (0.4 + k));
       st.star.rotation.z = st.spin * u;
-      st.mat.opacity = Math.min(1, k * 1.6);
+      const op = Math.min(1, k * 1.6);
+      st.mats.forEach((m) => { m.opacity = op; });
+      lit += 1;
     });
+    group.userData.lit = lit;
+    ring.visible = ringU >= 0 && ringU <= 1;
+    if (ring.visible) {
+      const r = 0.15 + ringU * 0.85;
+      ring.scale.set(r, r, r);
+      ringMat.opacity = (1 - ringU) * 0.9;
+    }
   });
   group.matrixAutoUpdate = false;
   wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
@@ -397,10 +425,10 @@ function tickWingVfx() {
     v.group.visible = true;
     attached += 1;
     v.anim.forEach((fn) => fn(dt, sec));
-    v.group.traverse((o) => { if (o.visible && o.isMesh && o.material && o.material.opacity > 0.05 && o.parent && o.parent.isGroup && o.parent !== v.group) shown += 1; });
+    shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v62 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v63 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -432,7 +460,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=62" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=63" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1850,7 +1878,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=62`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=63`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2999,7 +3027,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=62`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=63`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4768,7 +4796,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=62`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=63`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4825,7 +4853,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=62');
+  const audio = new Audio('./bgm/bgm.mp3?v=63');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
