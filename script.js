@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v25');
+console.info('정릉제일교회 3D v27');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -134,8 +134,8 @@ const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', win
 const CLOTHES_CATALOG = [
   { id: 'outfit_hoodie', category: 'outfit', name: '스트릿 후디', gender: 'all', mask: [0.25, 0.76] },
   { id: 'outfit_windbreaker', category: 'outfit', name: '윈드브레이커', gender: 'all', mask: [0.25, 0.76] },
-  { id: 'outfit_cargo', category: 'outfit', name: '카고 점프수트', gender: 'male', mask: [0.15, 0.76] },
-  { id: 'outfit_suit', category: 'outfit', name: '테일러드 수트', gender: 'male', mask: [0.15, 0.76] },
+  { id: 'outfit_cargo', category: 'outfit', name: '카고 점프수트', gender: 'male', mask: [0.15, 0.76], legs: [0.10, 0.55] },
+  { id: 'outfit_suit', category: 'outfit', name: '테일러드 수트', gender: 'male', mask: [0.15, 0.76], legs: [0.10, 0.55] },
   { id: 'outfit_tennis', category: 'outfit', name: '테니스 원피스', gender: 'female', mask: [0.40, 0.76] },
   { id: 'outfit_esther', category: 'outfit', name: '에스더 드레스', gender: 'female', mask: [0.30, 0.76] },
   { id: 'shoes_sneakers', category: 'shoes', name: '클라우드 스니커즈', gender: 'all' },
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=25`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=27`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=25').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=27').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -189,7 +189,8 @@ function pickAvatarParts(gender, avatar) {
   };
 }
 
-function hideBodyUnderwear(bodyMesh, gender, minY, maxY) {
+// legs: [minY, maxY] — 바지류 옷은 다리 살도 숨겨서 바지 옆으로 삐져나오지 않게 함 (팔·손은 유지)
+function hideBodyUnderwear(bodyMesh, gender, minY, maxY, legs = null) {
   const m = avatarMask?.[gender];
   const g = bodyMesh.geometry;
   if (!m || !g.index) return;
@@ -198,6 +199,15 @@ function hideBodyUnderwear(bodyMesh, gender, minY, maxY) {
     if (m.ymin[i] >= minY && m.ymax[i] <= maxY) hide.add(m.tris[i]);
   }
   const src = g.index.array;
+  if (legs) {
+    const pos = g.attributes.position;
+    for (let t = 0; t < src.length / 3; t += 1) {
+      const a = src[t * 3]; const b = src[t * 3 + 1]; const c = src[t * 3 + 2];
+      const ys = [pos.getY(a), pos.getY(b), pos.getY(c)];
+      const cx = Math.abs(pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+      if (Math.min(...ys) >= legs[0] && Math.max(...ys) <= legs[1] && cx < 0.22) hide.add(t);
+    }
+  }
   const out = new src.constructor(src.length);
   let n = 0;
   for (let t = 0; t < src.length / 3; t += 1) {
@@ -219,7 +229,7 @@ async function attachAvatarParts(model, gender, avatar) {
   const parts = pickAvatarParts(gender, avatar);
   const ids = [parts.hair, parts.outfit?.id, parts.shoes?.id, parts.wings?.id].filter(Boolean);
   const gltfs = await Promise.all([avatarMaskReady, ...ids.map(loadItemGltf)]).then((r) => r.slice(1));
-  if (parts.outfit) hideBodyUnderwear(bodyMesh, gender, parts.outfit.mask[0], parts.outfit.mask[1]);
+  if (parts.outfit) hideBodyUnderwear(bodyMesh, gender, parts.outfit.mask[0], parts.outfit.mask[1], parts.outfit.legs || null);
   gltfs.forEach((gltf) => {
     if (!gltf) return;
     let mesh = null;
@@ -247,7 +257,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=25" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=27" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1665,7 +1675,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=25`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=27`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2814,7 +2824,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=25`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=27`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3088,8 +3098,8 @@ document.addEventListener('DOMContentLoaded', () => {
       scene.background = new THREE.Color('#1E293B');
 
       const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-      camera.position.set(0, 1.75, 5.8);
-      camera.lookAt(0, 1.35, 0);
+      camera.position.set(0, 1.9, 7.8);
+      camera.lookAt(0, 1.3, 0);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -3935,7 +3945,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=25`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=27`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
