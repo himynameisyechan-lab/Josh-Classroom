@@ -2656,8 +2656,31 @@ document.addEventListener('DOMContentLoaded', () => {
       scene.background = new THREE.Color('#1E293B');
 
       const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 140);
-      camera.position.set(0, 11, 23);
-      camera.lookAt(0, 1, 2.8);
+      const HOME = { yaw: 0, pitch: 0.46, dist: 22.5 };
+      const HOME_TARGET = new THREE.Vector3(0, 1, 2.8);
+      const cam = { ...HOME, target: HOME_TARGET.clone(), follow: false };
+      const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+      const updateCamera = () => {
+        cam.yaw = clamp(cam.yaw, -0.9, 0.9);
+        cam.pitch = clamp(cam.pitch, 0.12, 1.25);
+        cam.dist = clamp(cam.dist, 7, 32);
+        let goal = HOME_TARGET;
+        if (cam.follow) {
+          const me = getLoggedInStudent();
+          const entry = me && room3D.studentEntries.get(me.id);
+          if (entry) goal = new THREE.Vector3(entry.group.position.x, 1, entry.group.position.z);
+        }
+        cam.target.lerp(goal, 0.12);
+        const cp = Math.cos(cam.pitch);
+        camera.position.set(
+          cam.target.x + Math.sin(cam.yaw) * cp * cam.dist,
+          cam.target.y + Math.sin(cam.pitch) * cam.dist,
+          cam.target.z + Math.cos(cam.yaw) * cp * cam.dist
+        );
+        camera.lookAt(cam.target);
+      };
+      updateCamera();
+      room3D.updateCamera = updateCamera;
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2665,6 +2688,66 @@ document.addEventListener('DOMContentLoaded', () => {
       renderer.shadowMap.enabled = true;
       classroom3dCanvasWrap.innerHTML = '';
       classroom3dCanvasWrap.appendChild(renderer.domElement);
+
+      // 카메라 조작: 드래그로 돌리기, 두 손가락(또는 Ctrl+휠)으로 확대, 더블클릭으로 처음 위치
+      const dom = renderer.domElement;
+      dom.style.touchAction = 'pan-y';
+      dom.style.cursor = 'grab';
+      const pointers = new Map();
+      let pinchDist = 0;
+      dom.addEventListener('pointerdown', (e) => {
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        dom.setPointerCapture(e.pointerId);
+        dom.style.cursor = 'grabbing';
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+        }
+      });
+      dom.addEventListener('pointermove', (e) => {
+        const prev = pointers.get(e.pointerId);
+        if (!prev) return;
+        const now = { x: e.clientX, y: e.clientY };
+        if (pointers.size === 1) {
+          cam.yaw -= (now.x - prev.x) * 0.006;
+          cam.pitch += (now.y - prev.y) * 0.004;
+        }
+        pointers.set(e.pointerId, now);
+        if (pointers.size === 2) {
+          const [a, b] = [...pointers.values()];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (pinchDist > 0) cam.dist *= pinchDist / d;
+          pinchDist = d;
+        }
+      });
+      const endPointer = (e) => {
+        pointers.delete(e.pointerId);
+        pinchDist = 0;
+        dom.style.cursor = 'grab';
+      };
+      dom.addEventListener('pointerup', endPointer);
+      dom.addEventListener('pointercancel', endPointer);
+      dom.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.metaKey) return; // 일반 휠은 페이지 스크롤
+        e.preventDefault();
+        cam.dist *= 1 + e.deltaY * 0.01;
+      }, { passive: false });
+      dom.addEventListener('dblclick', () => Object.assign(cam, HOME, { follow: false }));
+
+      const bind = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+      bind('camZoomIn', () => { cam.dist *= 0.82; });
+      bind('camZoomOut', () => { cam.dist *= 1.22; });
+      bind('camLeft', () => { cam.yaw += 0.2; });
+      bind('camRight', () => { cam.yaw -= 0.2; });
+      bind('camReset', () => {
+        Object.assign(cam, HOME, { follow: false });
+        document.getElementById('camFollow')?.classList.remove('on');
+      });
+      bind('camFollow', (e) => {
+        cam.follow = !cam.follow;
+        e.currentTarget.classList.toggle('on', cam.follow);
+        if (cam.follow && cam.dist > 14) cam.dist = 12;
+      });
 
       scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.65));
       const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.5);
@@ -2680,12 +2763,65 @@ document.addEventListener('DOMContentLoaded', () => {
       const carpetMat = new THREE.MeshStandardMaterial({ color: '#B91C1C', roughness: 0.85 });
       const pewMat = new THREE.MeshStandardMaterial({ color: '#9A5B2C', roughness: 0.65 });
 
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.3, 23), woodMat);
+      // 대리석 타일 바닥
+      const marbleTex = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = 512;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#f4efe8';
+        g.fillRect(0, 0, 512, 512);
+        g.strokeStyle = 'rgba(215, 205, 195, 0.4)';
+        g.lineWidth = 4;
+        for (let i = 0; i < 15; i++) {
+          g.beginPath();
+          g.moveTo(Math.random() * 512, Math.random() * 512);
+          g.bezierCurveTo(Math.random() * 512, Math.random() * 512, Math.random() * 512, Math.random() * 512, Math.random() * 512, Math.random() * 512);
+          g.stroke();
+        }
+        g.strokeStyle = '#d5cbbd';
+        g.lineWidth = 2;
+        g.strokeRect(0, 0, 512, 512);
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(14, 10);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        return t;
+      })();
+      const marbleMat = new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.3, metalness: 0.05 });
+
+      // 골드 테두리 레드 카펫
+      const carpetTex = (() => {
+        const cv = document.createElement('canvas');
+        cv.width = 256;
+        cv.height = 1024;
+        const g = cv.getContext('2d');
+        g.fillStyle = '#8b1524';
+        g.fillRect(0, 0, 256, 1024);
+        g.fillStyle = 'rgba(120, 10, 20, 0.2)';
+        for (let y = 0; y < 1024; y += 4) g.fillRect(0, y, 256, 2);
+        g.fillStyle = '#d4af37';
+        g.fillRect(10, 0, 8, 1024);
+        g.fillRect(238, 0, 8, 1024);
+        g.fillStyle = '#f3e5ab';
+        g.fillRect(26, 0, 3, 1024);
+        g.fillRect(227, 0, 3, 1024);
+        const t = new THREE.CanvasTexture(cv);
+        t.wrapS = THREE.ClampToEdgeWrapping;
+        t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(1, 1.6);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        return t;
+      })();
+      const goldCarpetMat = new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.85, metalness: 0.1 });
+
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.3, 23), marbleMat);
       floor.position.set(0, -0.15, 5);
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const carpet = new THREE.Mesh(new THREE.BoxGeometry(3, 0.02, 19.5), carpetMat);
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.02, 19.5), goldCarpetMat);
       carpet.position.set(0, 0.01, 5.3);
       carpet.receiveShadow = true;
       scene.add(carpet);
@@ -2778,7 +2914,7 @@ document.addEventListener('DOMContentLoaded', () => {
       loadProp('window', (m) => [-11.6, 11.6].forEach((wx) => place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85)),
         () => scene.remove(oldWindows));
       loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
-      loadProp('piano', (m) => place(m, 'w', 2.8, 2.2, 0.24, -4.6, Math.PI));
+      loadProp('piano', (m) => place(m, 'w', 2.8, 2.2, 0.24, -4.6, 0));
       loadProp('pew', (m) => {
         [-7.2, 7.2].forEach((px) => [1, 3.8, 6.6, 9.4].forEach((pz) => place(m.clone(true), 'w', 4.4, px, 0, pz, Math.PI)));
       }, () => scene.remove(oldPews));
@@ -2828,6 +2964,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           });
 
+          room3D.updateCamera?.();
           animateAvatarEffects(room3D.effects, sec);
           room3D.renderer.render(room3D.scene, room3D.camera);
         }
