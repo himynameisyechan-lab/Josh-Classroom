@@ -2619,8 +2619,8 @@ document.addEventListener('DOMContentLoaded', () => {
       scene.background = new THREE.Color('#1E293B');
 
       const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 140);
-      camera.position.set(0, 9.2, 18.2);
-      camera.lookAt(0, 1.2, 1.4);
+      camera.position.set(0, 11, 23);
+      camera.lookAt(0, 1, 2.8);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -2633,6 +2633,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.5);
       dirLight.position.set(8, 15, 11);
       dirLight.castShadow = true;
+      Object.assign(dirLight.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, far: 60 });
+      dirLight.shadow.mapSize.set(2048, 2048);
       scene.add(dirLight);
 
       const woodMat = new THREE.MeshStandardMaterial({ color: '#C8A97E', roughness: 0.78 });
@@ -2641,27 +2643,27 @@ document.addEventListener('DOMContentLoaded', () => {
       const carpetMat = new THREE.MeshStandardMaterial({ color: '#B91C1C', roughness: 0.85 });
       const pewMat = new THREE.MeshStandardMaterial({ color: '#9A5B2C', roughness: 0.65 });
 
-      const floor = new THREE.Mesh(new THREE.BoxGeometry(25, 0.3, 18), woodMat);
-      floor.position.set(0, -0.15, 2.5);
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(34, 0.3, 23), woodMat);
+      floor.position.set(0, -0.15, 5);
       floor.receiveShadow = true;
       scene.add(floor);
 
-      const carpet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.02, 14.5), carpetMat);
-      carpet.position.set(0, 0.01, 2.8);
+      const carpet = new THREE.Mesh(new THREE.BoxGeometry(3, 0.02, 19.5), carpetMat);
+      carpet.position.set(0, 0.01, 5.3);
       carpet.receiveShadow = true;
       scene.add(carpet);
 
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(25, 6.6, 0.3), wallMat);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(34, 6.6, 0.3), wallMat);
       backWall.position.set(0, 3.15, -6.2);
       scene.add(backWall);
 
-      [-12.2, -4.2, 4.2, 12.2].forEach((px) => {
+      [-16.7, -6.5, 6.5, 16.7].forEach((px) => {
         const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 6.6, 0.5), beamMat);
         pillar.position.set(px, 3.15, -5.95);
         scene.add(pillar);
       });
 
-      [-8.8, 8.8].forEach((wx) => {
+      [-11.6, 11.6].forEach((wx) => {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.1, 0.16), beamMat);
         frame.position.set(wx, 3.2, -6.02);
         const glass = new THREE.Mesh(
@@ -2694,10 +2696,10 @@ document.addEventListener('DOMContentLoaded', () => {
         new THREE.BoxGeometry(4.4, 1.65, 0.14),
         new THREE.MeshStandardMaterial({ map: makeChurchBannerTexture(className), roughness: 0.6 })
       );
-      boardMesh.position.set(-5.8, 2.7, -5.96);
+      boardMesh.position.set(0, 5.45, -5.96);
       scene.add(boardMesh);
 
-      [[-6.4, 0.4], [6.4, 0.4], [-6.4, 3.4], [6.4, 3.4], [-6.4, 6.4], [6.4, 6.4]].forEach(([bx, bz]) => {
+      [[-8.6, 1], [8.6, 1], [-8.6, 4.8], [8.6, 4.8], [-8.6, 8.6], [8.6, 8.6]].forEach(([bx, bz]) => {
         const seat = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 0.85), pewMat);
         seat.position.set(bx, 0.48, bz);
         seat.castShadow = true;
@@ -2877,10 +2879,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!student) return;
 
     const step = 0.36;
-    if (dir === 'left') student.x = Math.max(-10.8, student.x - step);
-    if (dir === 'right') student.x = Math.min(10.8, student.x + step);
+    if (dir === 'left') student.x = Math.max(-15, student.x - step);
+    if (dir === 'right') student.x = Math.min(15, student.x + step);
     if (dir === 'up') student.z = Math.max(-3.2, student.z - step);
-    if (dir === 'down') student.z = Math.min(9.5, student.z + step);
+    if (dir === 'down') student.z = Math.min(13, student.z + step);
     student.rot = DIR_ROT[dir];
 
     const entry = room3D.studentEntries.get(student.id);
