@@ -3127,72 +3127,65 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         wrap.appendChild(tabRow);
 
-        const itemRow = document.createElement('div');
-        itemRow.className = 'chip-group';
-
         const removableSlots = ['dress', 'animalBody', 'eyewear', 'neck', 'wrist', 'hat', 'hand', 'back', 'mount'];
-        removableSlots.forEach((slot) => {
-          if (student.avatar[slot] && (currentWardrobeCategory === 'all' || itemSlotMatchesCategory(slot, currentWardrobeCategory))) {
-            const unequipBtn = document.createElement('button');
-            unequipBtn.type = 'button';
-            unequipBtn.className = 'chip-btn';
-            unequipBtn.textContent = `✕ ${SLOT_LABELS[slot]} 벗기`;
-            unequipBtn.addEventListener('click', async () => {
-              previewItem = null;
-              student.avatar[slot] = '';
-              renderStudentStudio();
-              if (saveStatusText) saveStatusText.textContent = '저장 중...';
-              await saveStudentDoc(student);
-              if (saveStatusText) saveStatusText.textContent = '해제되었습니다';
-            });
-            itemRow.appendChild(unequipBtn);
+        const change = async (slot, id) => {
+          previewItem = null;
+          student.avatar[slot] = id;
+          if (id && slot === 'dress') {
+            student.avatar.top = '';
+            student.avatar.bottom = '';
+            student.avatar.animalBody = '';
+          } else if (id && (slot === 'top' || slot === 'bottom')) {
+            student.avatar.dress = '';
           }
-        });
+          renderStudentStudio();
+          if (saveStatusText) saveStatusText.textContent = '저장 중...';
+          await saveStudentDoc(student);
+          if (saveStatusText) saveStatusText.textContent = id ? '저장되었습니다' : '해제되었습니다';
+        };
+        const findItem = (id) => CLOTHES_CATALOG.find((i) => i.id === id && !i.comingSoon);
 
-        const ownedFiltered = CLOTHES_CATALOG.filter((item) => {
-          if (item.comingSoon) return false;
-          if (!student.ownedClothes.includes(item.id)) return false;
-          if (currentWardrobeCategory === 'all') return true;
-          return item.category === currentWardrobeCategory;
-        });
-
-        if (ownedFiltered.length === 0) {
-          const emptyMsg = document.createElement('span');
-          emptyMsg.style.fontSize = '13px';
-          emptyMsg.style.color = 'var(--text-muted)';
-          emptyMsg.textContent = '이 카테고리에 보유한 아이템이 아직 없습니다. 달란트 상점에서 구매해 보세요.';
-          itemRow.appendChild(emptyMsg);
-        } else {
-          ownedFiltered.forEach((item) => {
-            const isEquipped = student.avatar[item.slot] === item.id;
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = `chip-btn ${isEquipped ? 'selected' : ''}`;
-            btn.innerHTML = `<span class="swatch" style="background:${item.color}"></span>${item.name}`;
-            btn.addEventListener('click', async () => {
-              previewItem = null;
-              if (isEquipped && removableSlots.includes(item.slot)) {
-                student.avatar[item.slot] = '';
-              } else {
-                student.avatar[item.slot] = item.id;
-                if (item.slot === 'dress') {
-                  student.avatar.top = '';
-                  student.avatar.bottom = '';
-                  student.avatar.animalBody = '';
-                } else if (item.slot === 'top' || item.slot === 'bottom') {
-                  student.avatar.dress = '';
-                }
-              }
-              renderStudentStudio();
-              if (saveStatusText) saveStatusText.textContent = '저장 중...';
-              await saveStudentDoc(student);
-              if (saveStatusText) saveStatusText.textContent = '저장되었습니다';
-            });
-            itemRow.appendChild(btn);
+        // 장착 창
+        const equip = document.createElement('div');
+        equip.className = 'equip-grid';
+        const slots = { hat: '🎩', eyewear: '👓', neck: '📿', top: '👕', bottom: '👖', dress: '👗',
+          shoes: '👟', wrist: '⌚', hand: '🪄', back: '🪽', animalBody: '🦁', mount: '🫏' };
+        Object.entries(slots).forEach(([slot, emptyIcon]) => {
+          const item = findItem(student.avatar[slot]);
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = `equip-slot ${item ? 'filled' : ''}`;
+          cell.innerHTML = `<small>${SLOT_LABELS[slot] || slot}</small>
+            <span class="inv-art">${item ? renderShopItemSVG(item) : emptyIcon}</span>
+            <b>${item ? item.name : '비어 있음'}</b>
+            ${item && removableSlots.includes(slot) ? '<i>✕</i>' : ''}`;
+          cell.addEventListener('click', () => {
+            if (!item) return;
+            if (removableSlots.includes(slot)) return change(slot, '');
+            currentWardrobeCategory = item.category;
+            renderStudentStudio();
           });
-        }
+          equip.appendChild(cell);
+        });
+        wrap.insertBefore(equip, tabRow);
 
-        wrap.appendChild(itemRow);
+        // 가방 (보유 아이템)
+        const owned = CLOTHES_CATALOG.filter((item) => !item.comingSoon
+          && student.ownedClothes.includes(item.id)
+          && (currentWardrobeCategory === 'all' || item.category === currentWardrobeCategory));
+        const bag = document.createElement('div');
+        bag.className = 'inv-grid';
+        owned.forEach((item) => {
+          const on = student.avatar[item.slot] === item.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `inv-item ${on ? 'equipped' : ''}`;
+          btn.innerHTML = `<span class="inv-art">${renderShopItemSVG(item)}</span><b>${item.name}</b>${on ? '<i>착용 중</i>' : ''}`;
+          btn.addEventListener('click', () => change(item.slot, on && removableSlots.includes(item.slot) ? '' : item.id));
+          bag.appendChild(btn);
+        });
+        if (!owned.length) bag.textContent = '이 카테고리에 아직 아이템이 없어요. 상점에서 구매해 보세요.';
+        wrap.appendChild(bag);
         wardrobeOptionsEl.appendChild(wrap);
       }
     }
