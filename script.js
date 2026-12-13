@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v61');
+console.info('정릉제일교회 3D v62');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -172,13 +172,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=61`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=62`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=61').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=62').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -285,56 +285,6 @@ function reshapeBody(bodyMesh, gender, outfit, shoes) {
 const wingVfxList = [];
 let wingVfxLastSec = null;
 let wingVfxErr = false;
-let wingGlowTex = null;
-function getWingGlowTexture() {
-  if (wingGlowTex) return wingGlowTex;
-  const c = document.createElement('canvas');
-  c.width = 64; c.height = 64;
-  const ctx = c.getContext('2d');
-  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
-  grad.addColorStop(0, 'rgba(255, 244, 190, 1)');
-  grad.addColorStop(0.4, 'rgba(255, 214, 80, 0.55)');
-  grad.addColorStop(1, 'rgba(255, 200, 40, 0)');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 64, 64);
-  wingGlowTex = new THREE_LIB.CanvasTexture(c);
-  wingGlowTex.colorSpace = THREE_LIB.SRGBColorSpace;
-  return wingGlowTex;
-}
-function isInScene(o) {
-  let p = o;
-  while (p.parent) p = p.parent;
-  return !!p.isScene;
-}
-function makeWingParticles(count, box, size, color) {
-  const T = THREE_LIB;
-  const geo = new T.BufferGeometry();
-  const pos = new Float32Array(count * 3);
-  const spd = new Float32Array(count);
-  const spawn = (i, fresh) => {
-    pos[i * 3] = box.x0 + Math.random() * (box.x1 - box.x0);
-    pos[i * 3 + 1] = fresh ? box.y0 + Math.random() * (box.y1 - box.y0) : box.y0;
-    pos[i * 3 + 2] = box.z0 + Math.random() * (box.z1 - box.z0);
-  };
-  for (let i = 0; i < count; i += 1) { spawn(i, true); spd[i] = 0.05 + Math.random() * 0.08; }
-  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
-  const mat = new T.PointsMaterial({
-    color, size, map: getWingGlowTexture(), transparent: true, opacity: 1,
-    blending: T.NormalBlending, depthWrite: false, depthTest: false, sizeAttenuation: true
-  });
-  const points = new T.Points(geo, mat);
-  points.frustumCulled = false;
-  points.renderOrder = 20;
-  const step = (dt) => {
-    for (let i = 0; i < count; i += 1) {
-      pos[i * 3 + 1] += spd[i] * dt * 3;
-      pos[i * 3] += Math.sin(pos[i * 3 + 1] * 7 + i) * dt * 0.02;
-      if (pos[i * 3 + 1] > box.y1) spawn(i, false);
-    }
-    geo.attributes.position.needsUpdate = true;
-  };
-  return { points, step };
-}
 // 3초마다 캐릭터 주변에서 별 모양 반짝이가 한 번 터지듯 나타났다 사라진다 (날개 종류와 상관없이).
 // 확실히 보이도록 스프라이트/포인트 대신 후광(Mesh)과 같은 방식의 작은 별 Mesh 를 쓴다.
 let sparkleGeo = null;
@@ -399,7 +349,7 @@ function createWingVfx(kind, bodyMesh) {
         st.x = Math.cos(ang) * r;
         st.z = Math.sin(ang) * r * 0.6;
         st.y = 0.2 + Math.random() * 1.15;
-        st.size = 0.045 + Math.random() * 0.06;
+        st.size = 0.08 + Math.random() * 0.08;
         st.spin = (Math.random() - 0.5) * 3;
         st.delay = Math.random() * 0.45;
         st.born = t;
@@ -416,29 +366,41 @@ function createWingVfx(kind, bodyMesh) {
       st.mat.opacity = Math.min(1, k * 1.6);
     });
   });
-  bodyMesh.parent.add(group);
-  wingVfxList.push({ group, disposables, anim });
+  group.matrixAutoUpdate = false;
+  wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
 }
 // 렌더 루프에서 매 프레임 호출 (sec: 초 단위 시간). 사라진 캐릭터의 이펙트는 자동으로 정리한다.
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
-  const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v61 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
+  let attached = 0; let shown = 0;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
     const v = wingVfxList[i];
-    const inScene = isInScene(v.group);
+    const bm = v.bodyMesh;
+    let root = bm; while (root.parent) root = root.parent;
+    const inScene = !!root.isScene;
     if (inScene) v.seen = true;
-    if (v.born === undefined) v.born = sec;
     // 아직 장면에 붙기 전(로딩 중)에는 지우지 않고, 한 번 보인 뒤 사라졌을 때만 정리한다
     if (!inScene && (v.seen || sec - v.born > 20)) {
+      if (v.group.parent) v.group.parent.remove(v.group);
       v.disposables.forEach((d) => d.dispose && d.dispose());
       wingVfxList.splice(i, 1);
-    } else {
-      v.anim.forEach((fn) => fn(dt, sec));
+      continue;
     }
+    if (!inScene) continue;
+    // 캐릭터 부모와 상관없이 장면 맨 위에 붙이고, 매 프레임 몸의 월드 행렬을 따라가게 한다
+    if (v.group.parent !== root) root.add(v.group);
+    bm.updateWorldMatrix(true, false);
+    v.group.matrix.copy(bm.matrixWorld);
+    v.group.matrixWorldNeedsUpdate = true;
+    v.group.visible = true;
+    attached += 1;
+    v.anim.forEach((fn) => fn(dt, sec));
+    v.group.traverse((o) => { if (o.visible && o.isMesh && o.material && o.material.opacity > 0.05 && o.parent && o.parent.isGroup && o.parent !== v.group) shown += 1; });
   }
+  const tag = document.getElementById('buildTag');
+  if (tag) tag.textContent = `v62 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -468,18 +430,9 @@ async function attachAvatarParts(model, gender, avatar) {
   });
 }
 
-function getTierTag(price) {
-  if (!price || price <= 0) return '';
-  if (price >= 200) return ' · 전설이펙트';
-  if (price >= 50) return ' · 유니크오라';
-  if (price >= 20) return ' · 에픽오라';
-  if (price >= 10) return ' · 레어반짝임';
-  return '';
-}
-
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=61" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=62" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1897,7 +1850,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=61`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=62`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3046,7 +2999,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=61`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=62`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3375,30 +3328,6 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // 상점 미리보기: 아바타에 입히지 않고, 아이템 3D 모양만 천천히 돌려서 보여줌
-  function buildShopItemPreview(item) {
-    const T = window.THREE;
-    const group = new T.Group();
-    if (!item || item.comingSoon) return group;
-    loadItemGltf(item.id).then((gltf) => {
-      if (!gltf) return;
-      let mesh = null;
-      gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-      if (!mesh) return;
-      const geo = mesh.geometry;
-      geo.computeBoundingBox();
-      const box = geo.boundingBox;
-      const size = box.getSize(new T.Vector3());
-      const center = box.getCenter(new T.Vector3());
-      const target = item.category === 'shoes' ? 1.9 : 2.5;
-      const k = target / Math.max(size.x, size.y);
-      const view = new T.Mesh(geo, mesh.material);
-      view.scale.setScalar(k);
-      view.position.set(-center.x * k, 1.3 - center.y * k, -center.z * k);
-      group.add(view);
-    });
-    return group;
-  }
-
   function renderStudentStudio() {
     const student = getLoggedInStudent();
     if (!student) return;
@@ -3719,16 +3648,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
     }
-  }
-
-  function itemSlotMatchesCategory(slot, catId) {
-    if (catId === 'dress') return slot === 'dress';
-    if (catId === 'top') return slot === 'top';
-    if (catId === 'bottom') return slot === 'bottom';
-    if (catId === 'fashion') return ['shoes', 'eyewear', 'neck', 'wrist'].includes(slot);
-    if (catId === 'mount') return slot === 'mount';
-    if (catId === 'accessory') return ['hat', 'animalBody', 'hand', 'back'].includes(slot);
-    return false;
   }
 
   resetPreviewBtn?.addEventListener('click', () => {
@@ -4849,7 +4768,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=61`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=62`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4906,7 +4825,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=61');
+  const audio = new Audio('./bgm/bgm.mp3?v=62');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
