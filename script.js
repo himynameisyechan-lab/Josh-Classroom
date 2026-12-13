@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v60');
+console.info('정릉제일교회 3D v61');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -172,13 +172,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=60`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=61`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=60').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=61').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -335,6 +335,23 @@ function makeWingParticles(count, box, size, color) {
   };
   return { points, step };
 }
+// 3초마다 캐릭터 주변에서 별 모양 반짝이가 한 번 터지듯 나타났다 사라진다 (날개 종류와 상관없이).
+// 확실히 보이도록 스프라이트/포인트 대신 후광(Mesh)과 같은 방식의 작은 별 Mesh 를 쓴다.
+let sparkleGeo = null;
+function makeSparkleStar(color) {
+  const T = THREE_LIB;
+  if (!sparkleGeo) sparkleGeo = new T.OctahedronGeometry(1, 0);
+  const mat = new T.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
+  const star = new T.Group();
+  const a = new T.Mesh(sparkleGeo, mat);
+  a.scale.set(0.28, 1, 0.28);
+  const b = new T.Mesh(sparkleGeo, mat);
+  b.scale.set(1, 0.28, 0.28);
+  a.renderOrder = 30; b.renderOrder = 30;
+  star.add(a, b);
+  star.visible = false;
+  return { star, mat };
+}
 function createWingVfx(kind, bodyMesh) {
   if (!bodyMesh.parent) return;
   const T = THREE_LIB;
@@ -342,43 +359,63 @@ function createWingVfx(kind, bodyMesh) {
   group.position.copy(bodyMesh.position);
   group.quaternion.copy(bodyMesh.quaternion);
   group.scale.copy(bodyMesh.scale);
-  const world = (bodyMesh.parent?.scale?.x || 1) * (bodyMesh.scale?.x || 1);
   const disposables = [];
   const anim = [];
   if (kind === 'wings_archangel') {
-    // 머리 위 후광
+    // 대천사: 머리 위 후광
     const haloMat = new T.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.95, depthWrite: false });
     const halo = new T.Mesh(new T.TorusGeometry(0.17, 0.011, 12, 48), haloMat);
     halo.position.set(0, 1.36, -0.09);
     halo.rotation.x = Math.PI / 2 - 0.3;
     group.add(halo);
     disposables.push(halo.geometry, haloMat);
-    // 날개 뒤 광채
-    const glowMat = new T.SpriteMaterial({ map: getWingGlowTexture(), color: 0xffc94a, transparent: true, opacity: 0.55, blending: T.NormalBlending, depthWrite: false, depthTest: false });
-    const glow = new T.Sprite(glowMat);
-    glow.position.set(0, 0.95, -0.32);
-    glow.scale.set(2.3, 2.3, 1);
-    glow.renderOrder = 1;
-    group.add(glow);
-    disposables.push(glowMat);
-    // 반짝이 가루
-    const pt = makeWingParticles(90, { x0: -0.9, x1: 0.9, y0: 0.1, y1: 1.65, z0: -0.5, z1: 0.05 }, 0.16 * world, 0xffd24a);
-    group.add(pt.points);
-    disposables.push(pt.points.geometry, pt.points.material);
     anim.push((dt, t) => {
       halo.scale.setScalar(1 + Math.sin(t * 2.5) * 0.05);
       halo.position.y = 1.36 + Math.sin(t * 1.6) * 0.012;
       haloMat.opacity = 0.75 + Math.sin(t * 3) * 0.15;
-      glowMat.opacity = 0.42 + Math.sin(t * 2.2) * 0.1;
-      pt.step(dt);
     });
-  } else {
-    // 아기 천사: 작은 반짝이 가루만
-    const pt = makeWingParticles(40, { x0: -0.55, x1: 0.55, y0: 0.35, y1: 1.1, z0: -0.28, z1: 0.0 }, 0.12 * world, 0xffd860);
-    group.add(pt.points);
-    disposables.push(pt.points.geometry, pt.points.material);
-    anim.push((dt) => { pt.step(dt); });
   }
+  // 3초마다 터지는 반짝이
+  const COUNT = kind === 'wings_archangel' ? 22 : 16;
+  const LIFE = 1.3;
+  const PERIOD = 3;
+  const colors = [0xfff3b0, 0xffd45a, 0xffffff, 0xffe27a];
+  const stars = [];
+  for (let i = 0; i < COUNT; i += 1) {
+    const s = makeSparkleStar(colors[i % colors.length]);
+    group.add(s.star);
+    disposables.push(s.mat);
+    stars.push({ ...s, born: 0, x: 0, y: 0, z: 0, size: 0.05, spin: 0, delay: 0 });
+  }
+  const phase = Math.random() * PERIOD;
+  let lastCycle = -1;
+  anim.push((dt, t) => {
+    const cycle = Math.floor((t + phase) / PERIOD);
+    if (cycle !== lastCycle) {
+      lastCycle = cycle;
+      stars.forEach((st) => {
+        const ang = Math.random() * Math.PI * 2;
+        const r = 0.3 + Math.random() * 0.45;
+        st.x = Math.cos(ang) * r;
+        st.z = Math.sin(ang) * r * 0.6;
+        st.y = 0.2 + Math.random() * 1.15;
+        st.size = 0.045 + Math.random() * 0.06;
+        st.spin = (Math.random() - 0.5) * 3;
+        st.delay = Math.random() * 0.45;
+        st.born = t;
+      });
+    }
+    stars.forEach((st) => {
+      const u = (t - st.born - st.delay) / LIFE;
+      if (u < 0 || u > 1) { st.star.visible = false; return; }
+      const k = Math.sin(Math.PI * u);
+      st.star.visible = true;
+      st.star.position.set(st.x, st.y + u * 0.12, st.z);
+      st.star.scale.setScalar(st.size * (0.4 + k));
+      st.star.rotation.z = st.spin * u;
+      st.mat.opacity = Math.min(1, k * 1.6);
+    });
+  });
   bodyMesh.parent.add(group);
   wingVfxList.push({ group, disposables, anim });
 }
@@ -386,12 +423,16 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v60 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v61 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
     const v = wingVfxList[i];
-    if (!isInScene(v.group)) {
+    const inScene = isInScene(v.group);
+    if (inScene) v.seen = true;
+    if (v.born === undefined) v.born = sec;
+    // 아직 장면에 붙기 전(로딩 중)에는 지우지 않고, 한 번 보인 뒤 사라졌을 때만 정리한다
+    if (!inScene && (v.seen || sec - v.born > 20)) {
       v.disposables.forEach((d) => d.dispose && d.dispose());
       wingVfxList.splice(i, 1);
     } else {
@@ -438,7 +479,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=60" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=61" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1856,7 +1897,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=60`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=61`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3005,7 +3046,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=60`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=61`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4808,7 +4849,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=60`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=61`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4865,7 +4906,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=60');
+  const audio = new Audio('./bgm/bgm.mp3?v=61');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
