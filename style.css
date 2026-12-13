@@ -1746,7 +1746,7 @@ html, body {
   background: linear-gradient(180deg, #fffaf0 0%, #ffe9a8 40%, #e8b64a 70%, #fff0c2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 0 rgba(95, 58, 8, .5)); }
 @media (max-width: 820px) { .header-title { font-size: 17px; } }
 
-/* v49: 메인 화면 제목과 패널 제목을 로그인 로고처럼 굵은 금빛 서체로 */
+/* v50: 메인 화면 제목과 패널 제목을 로그인 로고처럼 굵은 금빛 서체로 */
 .header-title { font-weight: 900; font-size: 26px; letter-spacing: .05em;
   filter: drop-shadow(0 1px 0 #6b430a) drop-shadow(0 2px 0 #6b430a) drop-shadow(0 3px 0 rgba(60, 35, 5, .55)) drop-shadow(0 6px 10px rgba(25, 20, 90, .45)); }
 .panel-header h2 { font-family: 'Noto Serif KR', 'Noto Serif CJK KR', serif; font-weight: 900; font-size: 30px; letter-spacing: .03em;
@@ -1755,7 +1755,7 @@ html, body {
   filter: drop-shadow(0 1px 0 #6b430a) drop-shadow(0 2px 0 #6b430a) drop-shadow(0 4px 8px rgba(25, 20, 90, .45)); }
 @media (max-width: 820px) { .header-title { font-size: 19px; } .panel-header h2 { font-size: 24px; } }
 
-/* v49: 메인 화면 상단 로고 (로그인 화면과 같은 구성) */
+/* v50: 메인 화면 상단 로고 (로그인 화면과 같은 구성) */
 .brand-block { display: flex; flex-direction: column; align-items: center; }
 .topbar .logo-church { font-size: 10px; letter-spacing: .36em; padding-left: .36em; }
 .topbar .logo-orn { margin: 3px 0 0; gap: 10px; }
