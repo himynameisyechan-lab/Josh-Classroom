@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v30');
+console.info('정릉제일교회 3D v37');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=30`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=37`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=30').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=37').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -257,7 +257,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=30" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=37" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=30`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=37`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2824,7 +2824,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=30`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=37`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3150,6 +3150,31 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // 상점 미리보기: 아바타에 입히지 않고, 아이템 3D 모양만 천천히 돌려서 보여줌
+  function buildShopItemPreview(item) {
+    const T = window.THREE;
+    const group = new T.Group();
+    if (!item || item.comingSoon) return group;
+    loadItemGltf(item.id).then((gltf) => {
+      if (!gltf) return;
+      let mesh = null;
+      gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
+      if (!mesh) return;
+      const geo = mesh.geometry;
+      geo.computeBoundingBox();
+      const box = geo.boundingBox;
+      const size = box.getSize(new T.Vector3());
+      const center = box.getCenter(new T.Vector3());
+      const target = item.category === 'shoes' ? 1.9 : 2.5;
+      const k = target / Math.max(size.x, size.y);
+      const view = new T.Mesh(geo, mesh.material);
+      view.scale.setScalar(k);
+      view.position.set(-center.x * k, 1.3 - center.y * k, -center.z * k);
+      group.add(view);
+    });
+    return group;
+  }
+
   function renderStudentStudio() {
     const student = getLoggedInStudent();
     if (!student) return;
@@ -3187,7 +3212,9 @@ document.addEventListener('DOMContentLoaded', () => {
         studio3D.scene.remove(studio3D.avatarGroup);
         disposeGroup(studio3D.avatarGroup);
       }
-      const nextGroup = buildRoblox3DCharacter(activeAvatar, studio3D.effects);
+      const nextGroup = isShopMode
+        ? buildShopItemPreview(previewItem)
+        : buildRoblox3DCharacter(activeAvatar, studio3D.effects);
       if (nextGroup) {
         studio3D.scene.add(nextGroup);
         studio3D.avatarGroup = nextGroup;
@@ -3955,7 +3982,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=30`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=37`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
