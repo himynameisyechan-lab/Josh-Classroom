@@ -2700,6 +2700,8 @@ document.addEventListener('DOMContentLoaded', () => {
         scene.add(pillar);
       });
 
+      const oldWindows = new THREE.Group();
+      scene.add(oldWindows);
       [-11.6, 11.6].forEach((wx) => {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.1, 0.16), beamMat);
         frame.position.set(wx, 3.2, -6.02);
@@ -2708,7 +2710,7 @@ document.addEventListener('DOMContentLoaded', () => {
           new THREE.MeshBasicMaterial({ color: '#7DD3FC' })
         );
         glass.position.set(wx, 3.2, -6.01);
-        scene.add(frame, glass);
+        oldWindows.add(frame, glass);
       });
 
       const crossGroup = new THREE.Group();
@@ -2736,6 +2738,8 @@ document.addEventListener('DOMContentLoaded', () => {
       boardMesh.position.set(0, 5.45, -5.96);
       scene.add(boardMesh);
 
+      const oldPews = new THREE.Group();
+      scene.add(oldPews);
       [[-8.6, 1], [8.6, 1], [-8.6, 4.8], [8.6, 4.8], [-8.6, 8.6], [8.6, 8.6]].forEach(([bx, bz]) => {
         const seat = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.14, 0.85), pewMat);
         seat.position.set(bx, 0.48, bz);
@@ -2747,8 +2751,37 @@ document.addEventListener('DOMContentLoaded', () => {
         legL.position.set(bx - 2.5, 0.24, bz);
         const legR = legL.clone();
         legR.position.set(bx + 2.5, 0.24, bz);
-        scene.add(seat, back, legL, legR);
+        oldPews.add(seat, back, legL, legR);
       });
+
+      // 3D 가구 (불러오기에 성공하면 위의 임시 도형을 대체)
+      const place = (model, axis, size, x, baseY, z, ry = 0) => {
+        model.rotation.y = ry;
+        const dims = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+        model.scale.setScalar(size / (axis === 'h' ? dims.y : dims.x));
+        model.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(model);
+        const c = box.getCenter(new THREE.Vector3());
+        model.position.set(x - c.x, baseY - box.min.y, z - c.z);
+        model.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        scene.add(model);
+      };
+      const loadProp = async (name, build, fallback) => {
+        try {
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb`);
+          build(model);
+          if (fallback) fallback();
+        } catch (err) {
+          console.warn(`${name}.glb 를 불러오지 못해 기본 도형을 유지합니다:`, err);
+        }
+      };
+      loadProp('window', (m) => [-11.6, 11.6].forEach((wx) => place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85)),
+        () => scene.remove(oldWindows));
+      loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
+      loadProp('piano', (m) => place(m, 'w', 2.8, 2.2, 0.24, -4.6, Math.PI));
+      loadProp('pew', (m) => {
+        [-7.2, 7.2].forEach((px) => [1, 3.8, 6.6, 9.4].forEach((pz) => place(m.clone(true), 'w', 4.4, px, 0, pz, Math.PI)));
+      }, () => scene.remove(oldPews));
 
       room3D.scene = scene;
       room3D.camera = camera;
