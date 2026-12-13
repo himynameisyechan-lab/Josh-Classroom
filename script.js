@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v41');
+console.info('정릉제일교회 3D v46');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=41`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=46`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=41').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=46').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -313,11 +313,12 @@ function makeWingParticles(count, box, size, color) {
   for (let i = 0; i < count; i += 1) { spawn(i, true); spd[i] = 0.05 + Math.random() * 0.08; }
   geo.setAttribute('position', new T.BufferAttribute(pos, 3));
   const mat = new T.PointsMaterial({
-    color, size, map: getWingGlowTexture(), transparent: true, opacity: 0.9,
-    blending: T.AdditiveBlending, depthWrite: false
+    color, size, map: getWingGlowTexture(), transparent: true, opacity: 1,
+    blending: T.NormalBlending, depthWrite: false, depthTest: false, sizeAttenuation: true
   });
   const points = new T.Points(geo, mat);
   points.frustumCulled = false;
+  points.renderOrder = 20;
   const step = (dt) => {
     for (let i = 0; i < count; i += 1) {
       pos[i * 3 + 1] += spd[i] * dt * 3;
@@ -340,33 +341,34 @@ function createWingVfx(kind, bodyMesh) {
   const anim = [];
   if (kind === 'wings_archangel') {
     // 머리 위 후광
-    const haloMat = new T.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false });
+    const haloMat = new T.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.95, depthWrite: false });
     const halo = new T.Mesh(new T.TorusGeometry(0.17, 0.011, 12, 48), haloMat);
     halo.position.set(0, 1.36, -0.09);
     halo.rotation.x = Math.PI / 2 - 0.3;
     group.add(halo);
     disposables.push(halo.geometry, haloMat);
     // 날개 뒤 광채
-    const glowMat = new T.SpriteMaterial({ map: getWingGlowTexture(), color: 0xffc94a, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false });
+    const glowMat = new T.SpriteMaterial({ map: getWingGlowTexture(), color: 0xffc94a, transparent: true, opacity: 0.55, blending: T.NormalBlending, depthWrite: false, depthTest: false });
     const glow = new T.Sprite(glowMat);
     glow.position.set(0, 0.95, -0.32);
-    glow.scale.set(1.9, 1.9, 1);
+    glow.scale.set(2.3, 2.3, 1);
+    glow.renderOrder = 1;
     group.add(glow);
     disposables.push(glowMat);
     // 반짝이 가루
-    const pt = makeWingParticles(46, { x0: -0.85, x1: 0.85, y0: 0.15, y1: 1.6, z0: -0.45, z1: -0.1 }, 0.07 * world, 0xffe27a);
+    const pt = makeWingParticles(90, { x0: -0.9, x1: 0.9, y0: 0.1, y1: 1.65, z0: -0.5, z1: 0.05 }, 0.16 * world, 0xffd24a);
     group.add(pt.points);
     disposables.push(pt.points.geometry, pt.points.material);
     anim.push((dt, t) => {
       halo.scale.setScalar(1 + Math.sin(t * 2.5) * 0.05);
       halo.position.y = 1.36 + Math.sin(t * 1.6) * 0.012;
       haloMat.opacity = 0.75 + Math.sin(t * 3) * 0.15;
-      glowMat.opacity = 0.36 + Math.sin(t * 2.2) * 0.08;
+      glowMat.opacity = 0.42 + Math.sin(t * 2.2) * 0.1;
       pt.step(dt);
     });
   } else {
     // 아기 천사: 작은 반짝이 가루만
-    const pt = makeWingParticles(22, { x0: -0.5, x1: 0.5, y0: 0.4, y1: 1.05, z0: -0.24, z1: -0.05 }, 0.05 * world, 0xfff0a8);
+    const pt = makeWingParticles(40, { x0: -0.55, x1: 0.55, y0: 0.35, y1: 1.1, z0: -0.28, z1: 0.0 }, 0.12 * world, 0xffd860);
     group.add(pt.points);
     disposables.push(pt.points.geometry, pt.points.material);
     anim.push((dt) => { pt.step(dt); });
@@ -413,7 +415,7 @@ async function attachAvatarParts(model, gender, avatar) {
     sm.scale.copy(bodyMesh.scale);
     bodyMesh.parent.add(sm);
     sm.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
-    if (ids[gi] && ids[gi].startsWith('wings_')) createWingVfx(ids[gi], bodyMesh);
+    if (ids[gi] && ids[gi].startsWith('wings_')) { try { createWingVfx(ids[gi], bodyMesh); } catch (e) { console.warn('wing vfx failed', e); } }
   });
 }
 
@@ -428,7 +430,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=41" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=46" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1846,7 +1848,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=41`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=46`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2995,7 +2997,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=41`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=46`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4153,14 +4155,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=41`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=46`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
         attachAvatarParts(model, sp.name, sp.name === 'male'
-          ? { outfit: 'outfit_windbreaker', wings: 'wings_archangel' }
-          : { outfit: 'outfit_esther', wings: 'wings_archangel' });
+          ? { outfit: 'outfit_suit' }
+          : { outfit: 'outfit_esther' });
         const holder = new T.Group();
         holder.add(model);
         scene.add(holder);
