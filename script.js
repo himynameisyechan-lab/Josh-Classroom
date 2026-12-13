@@ -4159,8 +4159,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
         attachAvatarParts(model, sp.name, sp.name === 'male'
-          ? { outfit: 'outfit_windbreaker' }
-          : { outfit: 'outfit_hoodie' });
+          ? { outfit: 'outfit_windbreaker', wings: 'wings_archangel' }
+          : { outfit: 'outfit_esther', wings: 'wings_archangel' });
         const holder = new T.Group();
         holder.add(model);
         scene.add(holder);
@@ -4192,6 +4192,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (loginEl.classList.contains('hidden')) { setTimeout(tick, 600); clock.getDelta(); return; }
       const dt = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((m) => m.update(dt));
+      tickWingVfx();
       actors.forEach((a) => { a.t += dt; a.holder.rotation.y = a.yaw + Math.sin(a.t * 1.1) * 0.12; });
       renderer.render(scene, camera);
       requestAnimationFrame(tick);
