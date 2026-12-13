@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v53');
+console.info('정릉제일교회 3D v55');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -133,17 +133,17 @@ const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', win
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
 const CLOTHES_CATALOG = [
-  { id: 'outfit_hoodie', category: 'outfit', name: '스트릿 후디', gender: 'all', mask: [0.25, 0.76] },
-  { id: 'outfit_windbreaker', category: 'outfit', name: '윈드브레이커', gender: 'all', mask: [0.25, 0.76] },
-  { id: 'outfit_cargo', category: 'outfit', name: '카고 점프수트', gender: 'male', mask: [0.15, 0.76], legs: [0.045, 0.55], arms: { lo: 0.09, xmax: 0.315, ymin: 0.38, ymax: 0.80 } },
-  { id: 'outfit_suit', category: 'outfit', name: '테일러드 수트', gender: 'male', mask: [0.15, 0.76], legs: [0.10, 0.55], arms: { lo: 0.17, xmax: 0.315, ymin: 0.38, ymax: 0.77 } },
-  { id: 'outfit_tennis', category: 'outfit', name: '테니스 원피스', gender: 'female', mask: [0.40, 0.76], belly: { x: 0.14, y0: 0.50, y1: 0.66, all: false } },
+  { id: 'outfit_hoodie', category: 'outfit', name: '요나의 후디', gender: 'all', mask: [0.25, 0.76] },
+  { id: 'outfit_windbreaker', category: 'outfit', name: '엘리야의 바람막이', gender: 'all', mask: [0.25, 0.76] },
+  { id: 'outfit_cargo', category: 'outfit', name: '느헤미야의 작업복', gender: 'male', mask: [0.15, 0.76], legs: [0.045, 0.55], arms: { lo: 0.09, xmax: 0.315, ymin: 0.38, ymax: 0.80 } },
+  { id: 'outfit_suit', category: 'outfit', name: '솔로몬의 수트', gender: 'male', mask: [0.15, 0.76], legs: [0.10, 0.55], arms: { lo: 0.17, xmax: 0.315, ymin: 0.38, ymax: 0.77 } },
+  { id: 'outfit_tennis', category: 'outfit', name: '미리암의 원피스', gender: 'female', mask: [0.40, 0.76], belly: { x: 0.14, y0: 0.50, y1: 0.66, all: false } },
   { id: 'outfit_esther', category: 'outfit', name: '에스더 드레스', gender: 'female', mask: [0.30, 0.76], belly: { x: 0.19, y0: 0.36, y1: 0.64, all: true }, arms: { lo: 0.09, xmax: 0.22, ymin: 0.38, ymax: 0.80 } },
-  { id: 'shoes_sneakers', category: 'shoes', name: '클라우드 스니커즈', gender: 'all', foot: { top: 0.20, ramp: 0.10 } },
-  { id: 'shoes_boots', category: 'shoes', name: '택티컬 부츠', gender: 'male', foot: { top: 0.34, ramp: 0.20 } },
-  { id: 'shoes_platform', category: 'shoes', name: '플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
-  { id: 'wings_small', category: 'wings', name: '아기 천사 날개', gender: 'all' },
-  { id: 'wings_archangel', category: 'wings', name: '대천사 날개', gender: 'all' }
+  { id: 'shoes_sneakers', category: 'shoes', name: '복음의 신 스니커즈', gender: 'all', foot: { top: 0.20, ramp: 0.10 } },
+  { id: 'shoes_boots', category: 'shoes', name: '여호수아의 부츠', gender: 'male', foot: { top: 0.34, ramp: 0.20 } },
+  { id: 'shoes_platform', category: 'shoes', name: '룻의 플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
+  { id: 'wings_small', category: 'wings', name: '가브리엘의 날개', gender: 'all' },
+  { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' }
 ].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICE_OVERRIDE[it.id] ?? ITEM_PRICING[it.category] }));
 
 const SLOT_LABELS = {
@@ -169,13 +169,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=53`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=55`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=53').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=55').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -382,7 +382,7 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v53 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v55 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -434,7 +434,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=53" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=55" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1852,7 +1852,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=53`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=55`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3001,7 +3001,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=53`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=55`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3701,6 +3701,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (sessionBadge) sessionBadge.textContent = 'TEACHER MODE';
       wardrobeTabBtn?.classList.add('hidden');
       shopTabBtn?.classList.add('hidden');
+      document.getElementById('quizTabBtn')?.classList.add('hidden');
       teacherTabBtn?.classList.remove('hidden');
       syncClassNameUI();
       switchTab(initialTab === 'wardrobe' || initialTab === 'shop' ? 'classroom' : initialTab);
@@ -3709,6 +3710,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (sessionBadge) sessionBadge.textContent = `STUDENT · ${stu?.name || ''}`;
       wardrobeTabBtn?.classList.remove('hidden');
       shopTabBtn?.classList.remove('hidden');
+      document.getElementById('quizTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.add('hidden');
       syncClassNameUI();
       startPresenceHeartbeat(currentSession.studentId);
@@ -3717,9 +3719,187 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+
+  // ===== 미니게임: 성경 퀴즈 (한 문제 20코인, 하루 최대 100코인) =====
+  const QUIZ_BANK = [
+    { q: '하나님이 첫째 날에 만드신 것은?', c: ['빛', '해와 달', '바다', '동물'], a: 0 },
+    { q: '아담의 아내 이름은?', c: ['사라', '하와', '리브가', '라헬'], a: 1 },
+    { q: '노아가 하나님 말씀대로 만든 큰 배는?', c: ['방주', '뗏목', '돛단배', '거북선'], a: 0 },
+    { q: '홍수가 끝난 뒤 하나님이 약속의 표로 보여주신 것은?', c: ['별', '무지개', '구름', '번개'], a: 1 },
+    { q: '하늘의 별처럼 많은 자손을 약속받은 사람은?', c: ['아브라함', '모세', '다윗', '요셉'], a: 0 },
+    { q: '야곱이 사랑해서 채색옷을 지어 준 아들은?', c: ['르우벤', '유다', '요셉', '베냐민'], a: 2 },
+    { q: '이집트에서 이스라엘 백성을 이끌고 나온 사람은?', c: ['여호수아', '모세', '엘리야', '사무엘'], a: 1 },
+    { q: '모세가 시내산에서 받은 십계명은 무엇에 새겨져 있었나요?', c: ['돌판', '나무판', '양피지', '금판'], a: 0 },
+    { q: '이스라엘 백성이 나팔을 불고 외치자 무너진 성은?', c: ['예루살렘', '여리고', '가버나움', '니느웨'], a: 1 },
+    { q: '기드온과 함께 싸운 용사는 모두 몇 명이었나요?', c: ['30명', '100명', '300명', '3000명'], a: 2 },
+    { q: '기도해서 아들 사무엘을 얻은 사람은?', c: ['한나', '룻', '미리암', '에스더'], a: 0 },
+    { q: '물맷돌로 골리앗을 물리친 소년은?', c: ['사울', '다윗', '요나단', '삼손'], a: 1 },
+    { q: '엄청난 힘의 비밀이 긴 머리카락에 있었던 사람은?', c: ['삼손', '기드온', '엘리야', '다니엘'], a: 0 },
+    { q: '이삭을 줍다가 보아스를 만난 여인은?', c: ['룻', '한나', '라합', '드보라'], a: 0 },
+    { q: '사자 굴에 들어갔지만 다치지 않은 사람은?', c: ['요나', '다니엘', '느헤미야', '이사야'], a: 1 },
+    { q: '풀무불에 들어갔지만 하나님이 지켜 주신 세 친구는?', c: ['사드락, 메삭, 아벳느고', '베드로, 야고보, 요한', '시몬, 안드레, 빌립', '르우벤, 시므온, 레위'], a: 0 },
+    { q: '큰 물고기 뱃속에서 사흘을 지낸 사람은?', c: ['요나', '엘리야', '예레미야', '에스겔'], a: 0 },
+    { q: '왕비가 되어 자기 민족을 구한 여인은?', c: ['에스더', '마리아', '사라', '리브가'], a: 0 },
+    { q: '예수님이 태어나신 마을은?', c: ['나사렛', '베들레헴', '여리고', '가버나움'], a: 1 },
+    { q: '천사가 마리아에게 예수님의 탄생을 알려 준 천사는?', c: ['미가엘', '가브리엘', '라파엘', '우리엘'], a: 1 },
+    { q: '예수님이 물을 포도주로 바꾸신 곳은?', c: ['가나 혼인 잔치', '베다니', '예루살렘 성전', '갈릴리 바다'], a: 0 },
+    { q: '오병이어에서 어린아이가 가져온 것은 떡 몇 개와 물고기 몇 마리였나요?', c: ['떡 5개, 물고기 2마리', '떡 2개, 물고기 5마리', '떡 7개, 물고기 3마리', '떡 12개, 물고기 1마리'], a: 0 },
+    { q: '예수님의 제자는 모두 몇 명이었나요?', c: ['7명', '10명', '12명', '70명'], a: 2 },
+    { q: '예수님을 보려고 뽕나무에 올라간 사람은?', c: ['삭개오', '니고데모', '바디매오', '나사로'], a: 0 },
+    { q: '예수님이 바다 위를 걸어오실 때 따라 걷다가 빠진 제자는?', c: ['요한', '야고보', '베드로', '도마'], a: 2 },
+    { q: '예수님은 십자가에서 돌아가신 뒤 며칠째 되는 날 다시 살아나셨나요?', c: ['첫째 날', '사흘째 되는 날', '이레째 되는 날', '40일째 되는 날'], a: 1 },
+    { q: '예수님을 만난 뒤 이름이 사울에서 바뀐 사람은?', c: ['바울', '바나바', '디모데', '스데반'], a: 0 },
+    { q: '성경은 모두 몇 권일까요?', c: ['39권', '27권', '66권', '100권'], a: 2 },
+    { q: '구약성경의 첫 번째 책은?', c: ['출애굽기', '창세기', '시편', '마태복음'], a: 1 },
+    { q: '신약성경의 첫 번째 책은?', c: ['마태복음', '요한복음', '사도행전', '로마서'], a: 0 }
+  ];
+  const QUIZ_PER_GAME = 5;
+  const QUIZ_REWARD = 20;
+  const QUIZ_DAILY_MAX = 100;
+  const quizState = { picked: [], idx: 0, correct: 0, locked: false, earnedToday: 0 };
+  const kstDay = () => Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
+
+  async function loadQuizEarned() {
+    const stu = getLoggedInStudent();
+    if (!stu) return 0;
+    try {
+      const d = (await getDoc(doc(studentsColRef, stu.id))).data() || {};
+      quizState.earnedToday = d.gameDay === kstDay() ? Number(d.gameEarned || 0) : 0;
+    } catch (err) {
+      console.warn('퀴즈 기록 읽기 실패', err);
+    }
+    return quizState.earnedToday;
+  }
+
+  function paintQuizBadge() {
+    const badge = document.getElementById('quizDailyBadge');
+    if (badge) badge.textContent = `오늘 ${quizState.earnedToday} / ${QUIZ_DAILY_MAX} 코인`;
+  }
+
+  async function renderQuizStart() {
+    const body = document.getElementById('quizBody');
+    if (!body) return;
+    await loadQuizEarned();
+    paintQuizBadge();
+    const full = quizState.earnedToday >= QUIZ_DAILY_MAX;
+    body.innerHTML = `
+      <h3>성경 퀴즈에 도전해요!</h3>
+      <p>5문제 중 맞힌 만큼 코인을 받아요. (한 문제당 ${QUIZ_REWARD}코인)</p>
+      <p>${full ? '오늘 받을 수 있는 코인은 다 받았어요. 그래도 연습으로 풀어 볼 수 있어요!' : `오늘 받을 수 있는 코인: ${QUIZ_DAILY_MAX - quizState.earnedToday}`}</p>
+      <button type="button" class="quiz-btn" id="quizStartBtn">시작하기</button>`;
+    document.getElementById('quizStartBtn')?.addEventListener('click', startQuiz);
+  }
+
+  function startQuiz() {
+    const pool = [...QUIZ_BANK];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    quizState.picked = pool.slice(0, QUIZ_PER_GAME).map((item) => {
+      const order = item.c.map((_, i) => i);
+      for (let i = order.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [order[i], order[j]] = [order[j], order[i]];
+      }
+      return { q: item.q, c: order.map((k) => item.c[k]), a: order.indexOf(item.a) };
+    });
+    quizState.idx = 0;
+    quizState.correct = 0;
+    renderQuizQuestion();
+  }
+
+  function renderQuizQuestion() {
+    const body = document.getElementById('quizBody');
+    const item = quizState.picked[quizState.idx];
+    if (!body || !item) return;
+    quizState.locked = false;
+    const dots = quizState.picked.map((_, i) => `<i class="${i < quizState.idx ? 'done' : i === quizState.idx ? 'now' : ''}"></i>`).join('');
+    body.innerHTML = `
+      <div class="quiz-progress">${dots}</div>
+      <div class="quiz-q"></div>
+      <div class="quiz-choices"></div>
+      <div class="quiz-note" id="quizNote"></div>`;
+    body.querySelector('.quiz-q').textContent = `${quizState.idx + 1}. ${item.q}`;
+    const box = body.querySelector('.quiz-choices');
+    item.c.forEach((text, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'quiz-choice';
+      btn.textContent = text;
+      btn.addEventListener('click', () => answerQuiz(i, box));
+      box.appendChild(btn);
+    });
+  }
+
+  function answerQuiz(picked, box) {
+    if (quizState.locked) return;
+    quizState.locked = true;
+    const item = quizState.picked[quizState.idx];
+    const btns = [...box.querySelectorAll('.quiz-choice')];
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (i === item.a) b.classList.add('right');
+      else if (i === picked) b.classList.add('wrong');
+    });
+    const ok = picked === item.a;
+    if (ok) quizState.correct += 1;
+    const note = document.getElementById('quizNote');
+    if (note) note.textContent = ok ? '정답이에요! 🎉' : '아쉬워요, 초록색이 정답이에요.';
+    const last = quizState.idx >= quizState.picked.length - 1;
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'quiz-btn';
+    next.textContent = last ? '결과 보기' : '다음 문제';
+    next.addEventListener('click', () => {
+      if (last) finishQuiz(); else { quizState.idx += 1; renderQuizQuestion(); }
+    });
+    box.parentElement.appendChild(next);
+  }
+
+  async function finishQuiz() {
+    const body = document.getElementById('quizBody');
+    const stu = getLoggedInStudent();
+    if (!body || !stu) return;
+    body.innerHTML = '<h3>결과를 저장하는 중...</h3>';
+    const want = quizState.correct * QUIZ_REWARD;
+    let granted = 0;
+    let failed = false;
+    if (want > 0) {
+      try {
+        const ref = doc(studentsColRef, stu.id);
+        await runTransaction(db, async (tx) => {
+          const d = (await tx.get(ref)).data();
+          if (!d) throw new Error('학생 정보를 찾을 수 없습니다.');
+          const day = kstDay();
+          const earned = d.gameDay === day ? Number(d.gameEarned || 0) : 0;
+          granted = Math.max(0, Math.min(want, QUIZ_DAILY_MAX - earned));
+          if (granted <= 0) return;
+          tx.update(ref, { coins: d.coins + granted, gameDay: day, gameEarned: earned + granted });
+          quizState.earnedToday = earned + granted;
+        });
+      } catch (err) {
+        console.error('퀴즈 보상 저장 실패:', err);
+        failed = true;
+        granted = 0;
+      }
+    }
+    paintQuizBadge();
+    const msg = failed
+      ? '코인을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요.'
+      : granted > 0 ? `${granted}코인을 받았어요!`
+        : want > 0 ? '오늘 받을 수 있는 코인은 모두 받았어요.' : '다음에는 코인을 받아 봐요!';
+    body.innerHTML = `
+      <h3>${quizState.picked.length}문제 중 ${quizState.correct}문제 정답!</h3>
+      <div class="quiz-big">${failed ? '' : `+${granted}`}</div>
+      <p>${msg}</p>
+      <button type="button" class="quiz-btn" id="quizAgainBtn">한 번 더</button>`;
+    document.getElementById('quizAgainBtn')?.addEventListener('click', renderQuizStart);
+  }
+
   function switchTab(target) {
     if (target === 'teacher' && currentSession?.role !== 'teacher') return;
-    if ((target === 'wardrobe' || target === 'shop') && currentSession?.role !== 'student') return;
+    if ((target === 'wardrobe' || target === 'shop' || target === 'quiz') && currentSession?.role !== 'student') return;
     if (target !== 'shop') {
       previewItem = null;
     }
@@ -3727,6 +3907,8 @@ document.addEventListener('DOMContentLoaded', () => {
     classroomView?.classList.add('hidden');
     studioView?.classList.add('hidden');
     teacherView?.classList.add('hidden');
+    document.getElementById('quizView')?.classList.add('hidden');
+    document.getElementById('quizTabBtn')?.classList.remove('active');
 
     classroomTabBtn?.classList.remove('active');
     wardrobeTabBtn?.classList.remove('active');
@@ -3746,6 +3928,10 @@ document.addEventListener('DOMContentLoaded', () => {
       if (saveStatusText) saveStatusText.textContent = '';
       renderStudentStudio();
       requestAnimationFrame(resizeAll3D);
+    } else if (target === 'quiz') {
+      document.getElementById('quizView')?.classList.remove('hidden');
+      document.getElementById('quizTabBtn')?.classList.add('active');
+      renderQuizStart();
     } else if (target === 'teacher') {
       teacherView?.classList.remove('hidden');
       teacherTabBtn?.classList.add('active');
@@ -3757,6 +3943,7 @@ document.addEventListener('DOMContentLoaded', () => {
   wardrobeTabBtn?.addEventListener('click', () => switchTab('wardrobe'));
   shopTabBtn?.addEventListener('click', () => switchTab('shop'));
   teacherTabBtn?.addEventListener('click', () => switchTab('teacher'));
+  document.getElementById('quizTabBtn')?.addEventListener('click', () => switchTab('quiz'));
 
   logoutBtn?.addEventListener('click', async () => {
     const leavingRole = currentSession?.role || null;
@@ -4161,7 +4348,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=53`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=55`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4218,7 +4405,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=53');
+  const audio = new Audio('./bgm/bgm.mp3?v=55');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
