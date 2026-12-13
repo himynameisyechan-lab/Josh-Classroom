@@ -1593,3 +1593,31 @@ body { font-family: 'Gowun Dodum', 'Noto Sans KR', sans-serif; }
   .login-chars { bottom: auto; top: 6px; height: 190px; }
   .login-wrapper { margin-top: 150px; }
 }
+
+/* =====================================================
+   v18 · 선명한 제목(스티커 스타일) + 새 폰트
+   ===================================================== */
+:root { --font-display: 'Pretendard', 'Noto Sans KR', sans-serif; }
+body, .text-input, .chat-item, .student-row, .panel-desc, .capacity-notice, .small-btn, .roster-chip {
+  font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+}
+.game-btn, .tab-btn, .role-switch-btn, .count-badge, .cam-turn-btn, .shalom-toast, .login-role-emblem strong, .chat-header strong, .teacher-card h3 {
+  font-family: 'Pretendard', 'Noto Sans KR', sans-serif; font-weight: 800; letter-spacing: -0.01em;
+}
+.field-label { font-weight: 700; }
+.text-input { font-weight: 500; }
+
+.login-title {
+  font-family: 'Do Hyeon', 'Pretendard', sans-serif; font-weight: 400; font-size: 44px; line-height: 1.15; letter-spacing: .02em;
+  color: #ffe27a; background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: #ffe27a; filter: none;
+  -webkit-text-stroke: 9px #232a7c; paint-order: stroke fill;
+  text-shadow: 0 5px 0 #151a5a, 0 9px 14px rgba(20, 20, 90, .35);
+}
+.capacity-notice { font-weight: 700; font-size: 15px; color: #fff; text-shadow: 0 2px 0 rgba(35, 42, 124, .6); }
+.header-title, .panel-header h2 {
+  font-family: 'Do Hyeon', 'Pretendard', sans-serif; font-weight: 400; color: #fff;
+  -webkit-text-stroke: 5px #232a7c; paint-order: stroke fill; text-shadow: 0 3px 0 #151a5a; filter: none; letter-spacing: .02em;
+}
+.header-title { font-size: 21px; }
+.panel-header h2 { font-size: 25px; }
+@media (max-width: 820px) { .login-title { font-size: 32px; -webkit-text-stroke-width: 7px; } .header-title { font-size: 17px; } }

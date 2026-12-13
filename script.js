@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v17');
+console.info('정릉제일교회 3D v18');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -1695,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=17`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=18`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2842,7 +2842,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=17`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=18`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3973,7 +3973,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const worldH = 2 * Math.tan((FOV * Math.PI) / 360) * DIST;
       const pxToWorld = worldH / h;
       const flank = w >= 1000;
-      const hpx = flank ? Math.max(260, Math.min(430, h * 0.52)) : Math.min(h * 0.9, 170);
+      const hpx = flank ? Math.max(200, Math.min(320, h * 0.38)) : Math.min(h * 0.9, 170);
       const xoff = flank ? Math.min(w / 2 - 150, 430) : Math.min(w * 0.22, 80);
       actors.forEach((a) => {
         const k = (hpx * pxToWorld) / a.height;
@@ -3984,7 +3984,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const b = new T.Box3().setFromObject(a.model);
         a.model.position.y += -b.min.y;
         a.holder.position.x = a.side * xoff * pxToWorld;
-        a.holder.position.y = flank ? -hpx * pxToWorld * 0.5 : -h * pxToWorld * 0.5 + 6 * pxToWorld;
+        a.holder.position.y = flank ? -hpx * pxToWorld * 0.42 : -h * pxToWorld * 0.5 + 6 * pxToWorld;
         a.yaw = -a.side * 0.55;
       });
     };
@@ -3993,7 +3993,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=17`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=18`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
