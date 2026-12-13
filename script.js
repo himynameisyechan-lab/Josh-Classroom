@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v27');
+console.info('정릉제일교회 3D v28');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=27`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=28`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=27').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=28').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -257,7 +257,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=27" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=28" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=27`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=28`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2824,7 +2824,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=27`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=28`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3436,13 +3436,23 @@ document.addEventListener('DOMContentLoaded', () => {
                 const ref = doc(studentsColRef, student.id);
                 await runTransaction(db, async (tx) => {
                   const d = (await tx.get(ref)).data();
-                  if (!d || d.coins < item.price || d.ownedClothes.includes(item.id)) {
-                    throw new Error('구매할 수 없습니다.');
+                  if (!d || d.coins < item.price || (d.ownedClothes || []).includes(item.id)) {
+                    throw new Error(d && d.coins < item.price ? `코인이 부족합니다. (${d.coins} / ${item.price})` : '구매할 수 없습니다.');
                   }
-                  const avatar = { ...d.avatar, [item.slot]: item.id };
+                  // 예전 아이템 값(shoes-basic 등)이 남아 있어도 규칙에 걸리지 않게 새 슬롯만 정리해서 보냄
+                  const g = String(d.avatar?.hair || '').includes('female') ? 'female' : 'male';
+                  const avatar = {
+                    skin: d.avatar?.skin || 'cream',
+                    hair: d.avatar?.hair || (g === 'female' ? 'long-female' : 'short-male'),
+                    hairColor: d.avatar?.hairColor || 'black',
+                    outfit: cleanSlot(d.avatar?.outfit, 'outfit', g),
+                    shoes: cleanSlot(d.avatar?.shoes, 'shoes', g),
+                    wings: cleanSlot(d.avatar?.wings, 'wings', g),
+                    [item.slot]: item.id
+                  };
                   tx.update(ref, {
                     coins: d.coins - item.price,
-                    ownedClothes: [...d.ownedClothes, item.id],
+                    ownedClothes: [...(d.ownedClothes || []), item.id],
                     avatar
                   });
                 });
@@ -3945,7 +3955,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=27`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=28`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
