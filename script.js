@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v51');
+console.info('정릉제일교회 3D v52');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=51`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=52`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=51').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=52').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -381,7 +381,7 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v51 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v52 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -433,7 +433,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=51" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=52" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1851,7 +1851,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=51`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=52`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3000,7 +3000,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=51`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=52`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4158,7 +4158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=51`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=52`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4204,4 +4204,52 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     tick();
   } catch (e) { console.warn('login hero init failed', e); }
+})();
+
+// 배경음악: 무한 반복, 켜기/끄기와 볼륨은 이 기기에 기억한다 (브라우저 규칙상 첫 클릭 뒤에 재생이 시작된다)
+(function initBgm() {
+  const btn = document.getElementById('bgmToggle');
+  const vol = document.getElementById('bgmVolume');
+  if (!btn || !vol) return;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
+  };
+  const audio = new Audio('./bgm/bgm.mp3?v=52');
+  audio.loop = true;
+  audio.preload = 'auto';
+  let enabled = store.get('bgmOn') !== '0';
+  let volume = Number(store.get('bgmVol'));
+  if (!Number.isFinite(volume) || store.get('bgmVol') === null) volume = 0.35;
+  audio.volume = Math.min(1, Math.max(0, volume));
+  vol.value = String(Math.round(audio.volume * 100));
+  const paint = () => { btn.setAttribute('aria-pressed', enabled ? 'true' : 'false'); };
+  const tryPlay = () => {
+    if (!enabled || document.hidden) return;
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => { /* 첫 클릭 전에는 막힐 수 있다 */ });
+  };
+  paint();
+  tryPlay();
+  const unlock = () => {
+    tryPlay();
+    if (!audio.paused) {
+      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.removeEventListener(ev, unlock, true));
+    }
+  };
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, unlock, true));
+  btn.addEventListener('click', () => {
+    enabled = !enabled;
+    store.set('bgmOn', enabled ? '1' : '0');
+    paint();
+    if (enabled) tryPlay(); else audio.pause();
+  });
+  vol.addEventListener('input', () => {
+    audio.volume = Math.min(1, Math.max(0, Number(vol.value) / 100));
+    store.set('bgmVol', String(audio.volume));
+    if (audio.volume > 0 && !enabled) { enabled = true; store.set('bgmOn', '1'); paint(); tryPlay(); }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) audio.pause(); else tryPlay();
+  });
 })();
