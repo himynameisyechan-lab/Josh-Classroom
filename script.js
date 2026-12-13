@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v55');
+console.info('정릉제일교회 3D v56');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -128,7 +128,7 @@ const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-
 
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500 };
-const ITEM_PRICING = { outfit: 1500, hair: 800, shoes: 500, wings: 3000, hat: 600, mount: 8000 };
+const ITEM_PRICING = { outfit: 200, hair: 800, shoes: 100, wings: 3000, hat: 600, mount: 8000 };
 const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', wings: 'wings' };
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
@@ -169,13 +169,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=55`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=56`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=55').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=56').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -382,7 +382,7 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v55 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v56 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -434,7 +434,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=55" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=56" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1852,7 +1852,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=55`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=56`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3001,7 +3001,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=55`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=56`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3721,43 +3721,251 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
   // ===== 미니게임: 성경 퀴즈 (한 문제 20코인, 하루 최대 100코인) =====
-  const QUIZ_BANK = [
-    { q: '하나님이 첫째 날에 만드신 것은?', c: ['빛', '해와 달', '바다', '동물'], a: 0 },
-    { q: '아담의 아내 이름은?', c: ['사라', '하와', '리브가', '라헬'], a: 1 },
-    { q: '노아가 하나님 말씀대로 만든 큰 배는?', c: ['방주', '뗏목', '돛단배', '거북선'], a: 0 },
-    { q: '홍수가 끝난 뒤 하나님이 약속의 표로 보여주신 것은?', c: ['별', '무지개', '구름', '번개'], a: 1 },
-    { q: '하늘의 별처럼 많은 자손을 약속받은 사람은?', c: ['아브라함', '모세', '다윗', '요셉'], a: 0 },
-    { q: '야곱이 사랑해서 채색옷을 지어 준 아들은?', c: ['르우벤', '유다', '요셉', '베냐민'], a: 2 },
-    { q: '이집트에서 이스라엘 백성을 이끌고 나온 사람은?', c: ['여호수아', '모세', '엘리야', '사무엘'], a: 1 },
-    { q: '모세가 시내산에서 받은 십계명은 무엇에 새겨져 있었나요?', c: ['돌판', '나무판', '양피지', '금판'], a: 0 },
-    { q: '이스라엘 백성이 나팔을 불고 외치자 무너진 성은?', c: ['예루살렘', '여리고', '가버나움', '니느웨'], a: 1 },
-    { q: '기드온과 함께 싸운 용사는 모두 몇 명이었나요?', c: ['30명', '100명', '300명', '3000명'], a: 2 },
-    { q: '기도해서 아들 사무엘을 얻은 사람은?', c: ['한나', '룻', '미리암', '에스더'], a: 0 },
-    { q: '물맷돌로 골리앗을 물리친 소년은?', c: ['사울', '다윗', '요나단', '삼손'], a: 1 },
-    { q: '엄청난 힘의 비밀이 긴 머리카락에 있었던 사람은?', c: ['삼손', '기드온', '엘리야', '다니엘'], a: 0 },
-    { q: '이삭을 줍다가 보아스를 만난 여인은?', c: ['룻', '한나', '라합', '드보라'], a: 0 },
-    { q: '사자 굴에 들어갔지만 다치지 않은 사람은?', c: ['요나', '다니엘', '느헤미야', '이사야'], a: 1 },
-    { q: '풀무불에 들어갔지만 하나님이 지켜 주신 세 친구는?', c: ['사드락, 메삭, 아벳느고', '베드로, 야고보, 요한', '시몬, 안드레, 빌립', '르우벤, 시므온, 레위'], a: 0 },
-    { q: '큰 물고기 뱃속에서 사흘을 지낸 사람은?', c: ['요나', '엘리야', '예레미야', '에스겔'], a: 0 },
-    { q: '왕비가 되어 자기 민족을 구한 여인은?', c: ['에스더', '마리아', '사라', '리브가'], a: 0 },
-    { q: '예수님이 태어나신 마을은?', c: ['나사렛', '베들레헴', '여리고', '가버나움'], a: 1 },
-    { q: '천사가 마리아에게 예수님의 탄생을 알려 준 천사는?', c: ['미가엘', '가브리엘', '라파엘', '우리엘'], a: 1 },
-    { q: '예수님이 물을 포도주로 바꾸신 곳은?', c: ['가나 혼인 잔치', '베다니', '예루살렘 성전', '갈릴리 바다'], a: 0 },
-    { q: '오병이어에서 어린아이가 가져온 것은 떡 몇 개와 물고기 몇 마리였나요?', c: ['떡 5개, 물고기 2마리', '떡 2개, 물고기 5마리', '떡 7개, 물고기 3마리', '떡 12개, 물고기 1마리'], a: 0 },
-    { q: '예수님의 제자는 모두 몇 명이었나요?', c: ['7명', '10명', '12명', '70명'], a: 2 },
-    { q: '예수님을 보려고 뽕나무에 올라간 사람은?', c: ['삭개오', '니고데모', '바디매오', '나사로'], a: 0 },
-    { q: '예수님이 바다 위를 걸어오실 때 따라 걷다가 빠진 제자는?', c: ['요한', '야고보', '베드로', '도마'], a: 2 },
-    { q: '예수님은 십자가에서 돌아가신 뒤 며칠째 되는 날 다시 살아나셨나요?', c: ['첫째 날', '사흘째 되는 날', '이레째 되는 날', '40일째 되는 날'], a: 1 },
-    { q: '예수님을 만난 뒤 이름이 사울에서 바뀐 사람은?', c: ['바울', '바나바', '디모데', '스데반'], a: 0 },
-    { q: '성경은 모두 몇 권일까요?', c: ['39권', '27권', '66권', '100권'], a: 2 },
-    { q: '구약성경의 첫 번째 책은?', c: ['출애굽기', '창세기', '시편', '마태복음'], a: 1 },
-    { q: '신약성경의 첫 번째 책은?', c: ['마태복음', '요한복음', '사도행전', '로마서'], a: 0 }
+  // 첫 번째 보기가 정답이다 (게임을 시작할 때 보기 순서를 섞는다)
+  const QUIZ_RAW = [
+    ['하나님이 일을 마치시고 쉬신 날은 몇째 날인가요?', '일곱째 날', '첫째 날', '셋째 날', '여섯째 날'],
+    ['창세기 1장 1절 "태초에 하나님이 ○○을 창조하시니라"의 ○○은?', '천지', '사람', '빛', '바다'],
+    ['하나님이 사람을 만드실 때 사용하신 것은?', '흙', '물', '돌', '불'],
+    ['아담과 하와가 살던 동산의 이름은?', '에덴 동산', '겟세마네 동산', '갈멜 동산', '시온 동산'],
+    ['하나님이 먹지 말라고 하신 열매가 열리는 나무는?', '선악을 알게 하는 나무', '올리브나무', '종려나무', '뽕나무'],
+    ['가인과 아벨의 부모님은 누구인가요?', '아담과 하와', '아브라함과 사라', '이삭과 리브가', '노아와 그의 아내'],
+    ['노아가 하나님 말씀대로 만든 큰 배는?', '방주', '뗏목', '돛단배', '통통배'],
+    ['방주에 탄 노아의 가족은 모두 몇 명인가요?', '8명', '4명', '12명', '2명'],
+    ['홍수 때 비가 내린 기간은?', '40일 낮밤', '7일', '100일', '3일'],
+    ['홍수가 끝나가는 것을 알려 주려고 올리브 잎을 물고 온 새는?', '비둘기', '까마귀', '독수리', '참새'],
+    ['홍수가 끝난 뒤 하나님이 약속의 표로 보여주신 것은?', '무지개', '별', '구름', '번개'],
+    ['사람들이 하늘에 닿으려고 쌓다가 멈춘 탑은?', '바벨탑', '에펠탑', '다윗탑', '느보탑'],
+    ['하나님이 아브람에게 지어 주신 새 이름은?', '아브라함', '이스라엘', '베드로', '바울'],
+    ['아브라함이 하나님께 약속받은 자손은 무엇만큼 많다고 했나요?', '하늘의 별과 바닷가의 모래', '나뭇잎', '빗방울', '들꽃'],
+    ['아브라함과 사라가 늙어서 낳은 약속의 아들은?', '이삭', '이스마엘', '야곱', '에서'],
+    ['이삭이 태어났을 때 아브라함의 나이는?', '100세', '30세', '50세', '70세'],
+    ['아브라함이 이삭을 바치려 할 때 하나님이 준비하신 제물은?', '숫양', '소', '비둘기', '염소'],
+    ['이삭의 아내 이름은?', '리브가', '라헬', '레아', '사라'],
+    ['배고플 때 팥죽 한 그릇에 장자의 명분을 판 사람은?', '에서', '야곱', '이삭', '요셉'],
+    ['야곱이 돌베개를 베고 자다가 꿈에서 본 것은?', '하늘에 닿은 사다리', '불붙은 떨기나무', '무지개', '큰 물고기'],
+    ['야곱의 새 이름은?', '이스라엘', '아브라함', '시몬', '요셉'],
+    ['야곱의 아들은 모두 몇 명인가요?', '12명', '7명', '10명', '70명'],
+    ['야곱이 특별히 사랑해서 채색옷을 지어 준 아들은?', '요셉', '르우벤', '유다', '베냐민'],
+    ['요셉이 형들에게 팔려 간 나라는?', '이집트(애굽)', '바벨론', '앗수르', '로마'],
+    ['요셉이 꿈을 풀어 주고 총리가 된 나라의 왕을 부르는 이름은?', '바로', '다윗', '솔로몬', '느부갓네살'],
+    ['갈대상자에 담겨 나일강에 띄워졌다가 공주에게 발견된 아기는?', '모세', '요셉', '사무엘', '다윗'],
+    ['모세가 하나님을 만난 불이 붙었는데도 타지 않던 것은?', '떨기나무', '감람나무', '종려나무', '성전'],
+    ['모세의 형으로 함께 일한 사람은?', '아론', '여호수아', '갈렙', '레위'],
+    ['모세의 누나 이름은?', '미리암', '드보라', '한나', '룻'],
+    ['하나님이 이집트에 내리신 재앙은 모두 몇 가지인가요?', '10가지', '7가지', '12가지', '3가지'],
+    ['이스라엘 백성이 이집트를 떠나 마른 땅처럼 건넌 바다는?', '홍해', '갈릴리 바다', '지중해', '사해'],
+    ['광야에서 이스라엘 백성이 아침마다 하늘에서 받아 먹은 음식은?', '만나', '오병이어', '무교병', '포도'],
+    ['광야에서 밤에 이스라엘 백성을 인도한 것은?', '불기둥', '별', '달', '천사'],
+    ['이스라엘 백성이 광야에서 지낸 기간은?', '40년', '4년', '400년', '14년'],
+    ['모세가 시내산에서 하나님께 받은 것은?', '십계명', '방주 설계도', '금송아지', '왕관'],
+    ['다음 중 십계명에 있는 말씀은?', '도둑질하지 말라', '거짓말해도 괜찮다', '이웃을 미워하라', '쉬지 말고 일하라'],
+    ['십계명이 새겨진 것은?', '돌판', '나무판', '양피지', '금판'],
+    ['모세가 산에 있을 때 백성들이 만든 우상은?', '금송아지', '금사자', '은말', '청동 독수리'],
+    ['모세의 뒤를 이어 이스라엘을 이끌고 가나안에 들어간 지도자는?', '여호수아', '갈렙', '아론', '다윗'],
+    ['이스라엘 백성이 요단강을 건너 들어간 땅은?', '가나안', '이집트', '바벨론', '로마'],
+    ['일곱째 날 이스라엘 백성이 여리고 성을 몇 바퀴 돌았나요?', '7바퀴', '1바퀴', '12바퀴', '40바퀴'],
+    ['정탐꾼을 숨겨 주어 여리고 성에서 구원받은 여인은?', '라합', '룻', '드보라', '한나'],
+    ['이스라엘을 이끈 여자 사사로 유명한 사람은?', '드보라', '룻', '한나', '에스더'],
+    ['기드온이 하나님의 뜻을 확인하려고 밤새 밖에 놓아둔 것은?', '양털', '물맷돌', '나팔', '등불'],
+    ['기드온과 함께 싸운 용사는 모두 몇 명이었나요?', '300명', '30명', '100명', '3000명'],
+    ['기드온의 용사들이 손에 든 것은?', '나팔과 항아리 속 횃불', '칼과 방패', '활과 화살', '물맷돌'],
+    ['엄청난 힘의 비밀이 긴 머리카락에 있었던 사람은?', '삼손', '기드온', '엘리야', '다니엘'],
+    ['삼손의 힘의 비밀을 알아내려고 한 여인은?', '들릴라', '룻', '라합', '한나'],
+    ['이삭을 줍다가 보아스를 만난 여인은?', '룻', '한나', '라합', '드보라'],
+    ['룻의 시어머니 이름은?', '나오미', '한나', '사라', '엘리사벳'],
+    ['오랫동안 기도해서 아들 사무엘을 얻은 여인은?', '한나', '룻', '미리암', '에스더'],
+    ['밤에 소년 사무엘을 부르신 분은?', '하나님', '엘리 제사장', '사울 왕', '천사 가브리엘'],
+    ['사무엘이 처음에 자기를 부르는 줄 알고 달려간 사람은?', '엘리 제사장', '한나', '사울', '다윗'],
+    ['이스라엘의 첫 번째 왕은?', '사울', '다윗', '솔로몬', '아합'],
+    ['사무엘이 기름을 부을 때 다윗은 무엇을 하고 있었나요?', '양을 치고 있었어요', '칼 싸움을 하고 있었어요', '성을 쌓고 있었어요', '왕궁에서 잔치를 하고 있었어요'],
+    ['다윗이 연주한 악기는?', '수금(하프)', '피아노', '트럼펫', '바이올린'],
+    ['물맷돌로 골리앗을 물리친 소년은?', '다윗', '사울', '요나단', '삼손'],
+    ['다윗이 골리앗과 싸울 때 가지고 나간 것은?', '물매와 돌', '칼', '창', '활'],
+    ['다윗과 가장 친했던 사울 왕의 아들은?', '요나단', '압살롬', '요압', '아브넬'],
+    ['다윗이 사울 왕을 피해 숨었던 곳은?', '동굴', '성', '배', '탑'],
+    ['"여호와는 나의 ○○○시니 내게 부족함이 없으리로다"(시편 23편)에서 ○○○은?', '목자', '왕', '친구', '선생님'],
+    ['다윗이 많이 쓴 성경 책은?', '시편', '잠언', '전도서', '욥기'],
+    ['솔로몬이 하나님께 구한 것은?', '지혜', '부자가 되는 것', '오래 사는 것', '전쟁에서 이기는 것'],
+    ['솔로몬이 예루살렘에 지은 건물은?', '성전', '바벨탑', '방주', '피라미드'],
+    ['솔로몬이 많이 쓴 성경 책은?', '잠언', '시편', '이사야', '욥기'],
+    ['엘리야가 갈멜산에서 기도하자 하늘에서 내려온 것은?', '불', '눈', '물고기', '메추라기'],
+    ['엘리야에게 까마귀가 가져다준 것은?', '떡과 고기', '금', '편지', '포도'],
+    ['엘리야는 어떻게 하늘로 올라갔나요?', '불말과 불수레를 타고 회오리바람 속으로', '구름을 타고', '사다리를 타고', '큰 새를 타고'],
+    ['엘리야의 뒤를 이은 선지자는?', '엘리사', '이사야', '예레미야', '아모스'],
+    ['나아만 장군이 병이 낫기 위해 요단강에 몸을 담근 횟수는?', '7번', '3번', '10번', '1번'],
+    ['성벽이 무너진 예루살렘에서 성벽을 다시 쌓도록 이끈 사람은?', '느헤미야', '에스라', '다니엘', '욥'],
+    ['왕비가 되어 자기 민족을 구한 여인은?', '에스더', '마리아', '사라', '리브가'],
+    ['에스더를 키워 준 사촌 오빠는?', '모르드개', '하만', '아하수에로', '다니엘'],
+    ['에스더의 민족을 없애려고 한 악한 신하는?', '하만', '모르드개', '느헤미야', '바로'],
+    ['큰 고난 속에서도 하나님을 믿은 사람은?', '욥', '요나', '아합', '사울'],
+    ['"임마누엘"은 무슨 뜻일까요?', '하나님이 우리와 함께 계시다', '하나님이 만드셨다', '하나님이 보고 계신다', '하나님이 사랑하신다'],
+    ['하나님이 요나에게 가서 말씀을 전하라고 하신 큰 도시는?', '니느웨', '예루살렘', '바벨론', '다메섹'],
+    ['하나님을 피해 달아나던 요나가 폭풍우를 만난 곳은?', '바다 위 배', '사막', '산 위', '성 안'],
+    ['큰 물고기 뱃속에서 며칠을 지냈나요?', '사흘', '하루', '일주일', '40일'],
+    ['사자 굴에 들어갔지만 다치지 않은 사람은?', '다니엘', '요나', '느헤미야', '이사야'],
+    ['다니엘이 하루에 몇 번 하나님께 기도했나요?', '세 번', '한 번', '열 번', '일곱 번'],
+    ['다니엘이 왕궁에서 먹지 않고 대신 먹은 음식은?', '채소와 물', '고기와 포도주', '케이크', '과자'],
+    ['금 신상에 절하지 않아 풀무불에 들어간 세 친구는?', '사드락, 메삭, 아벳느고', '베드로, 야고보, 요한', '시몬, 안드레, 빌립', '르우벤, 시므온, 레위'],
+    ['예수님의 어머니 이름은?', '마리아', '엘리사벳', '한나', '마르다'],
+    ['예수님의 양아버지 이름은?', '요셉', '야곱', '베드로', '사가랴'],
+    ['천사가 마리아에게 예수님의 탄생을 알려 준 천사는?', '가브리엘', '미가엘', '라파엘', '우리엘'],
+    ['예수님이 태어나신 마을은?', '베들레헴', '나사렛', '여리고', '가버나움'],
+    ['아기 예수님이 누우신 곳은?', '구유', '요람', '침대', '바구니'],
+    ['동방 박사들을 예수님께 인도한 것은?', '별', '구름', '불기둥', '천사'],
+    ['동방 박사들이 예수님께 드린 선물은?', '황금, 유향, 몰약', '은, 보석', '사과, 포도', '책, 연필'],
+    ['예수님이 어릴 때 자라신 마을은?', '나사렛', '베들레헴', '예루살렘', '여리고'],
+    ['예수님께 세례를 베푼 사람은?', '세례 요한', '베드로', '사도 요한', '바울'],
+    ['예수님이 세례를 받으신 강은?', '요단강', '나일강', '유프라테스강', '한강'],
+    ['예수님이 세례받으실 때 하늘에서 내려온 것은?', '비둘기 같은 성령님', '불', '별', '구름'],
+    ['예수님이 광야에서 금식하신 기간은?', '40일', '7일', '3일', '100일'],
+    ['예수님이 처음 제자로 부르신 베드로와 안드레의 직업은?', '어부', '군인', '의사', '농부'],
+    ['예수님의 제자는 모두 몇 명이었나요?', '12명', '7명', '10명', '70명'],
+    ['세리였다가 예수님의 제자가 된 사람은?', '마태', '베드로', '도마', '빌립'],
+    ['예수님이 사랑하시는 제자로 불린 사람은?', '요한', '야고보', '빌립', '마태'],
+    ['눈으로 보아야 믿겠다고 말한 제자는?', '도마', '빌립', '안드레', '마태'],
+    ['예수님을 은 삼십에 팔아넘긴 제자는?', '가룟 유다', '베드로', '도마', '요한'],
+    ['예수님을 세 번 모른다고 한 제자는?', '베드로', '요한', '안드레', '야고보'],
+    ['예수님이 가르쳐 주신 기도는 어떤 말로 시작하나요?', '하늘에 계신 우리 아버지여', '사랑하는 주님', '거룩하신 예수님', '주여 주여'],
+    ['예수님이 물을 포도주로 바꾸신 곳은?', '가나 혼인 잔치', '베다니', '예루살렘 성전', '갈릴리 바다'],
+    ['오병이어에서 어린아이가 가져온 것은?', '떡 5개와 물고기 2마리', '떡 2개와 물고기 5마리', '떡 7개와 물고기 3마리', '떡 12개와 물고기 1마리'],
+    ['오병이어로 배불리 먹고 남은 조각을 모은 바구니는 몇 개였나요?', '12 바구니', '5 바구니', '7 바구니', '1 바구니'],
+    ['예수님이 폭풍을 잠잠하게 하신 곳은?', '갈릴리 바다', '요단강', '홍해', '사해'],
+    ['예수님이 바다 위를 걸어오실 때 따라 걷다가 빠진 제자는?', '베드로', '요한', '도마', '마태'],
+    ['친구들이 중풍병자를 예수님께 데려가려고 뜯은 것은?', '지붕', '벽', '문', '바닥'],
+    ['12년 동안 혈루증을 앓던 여인이 만진 것은?', '예수님의 옷자락', '예수님의 손', '예수님의 발', '예수님의 지팡이'],
+    ['예수님이 죽은 지 나흘 된 사람을 살리셨어요. 그 사람은?', '나사로', '야이로', '디모데', '바디매오'],
+    ['예수님을 보려고 뽕나무에 올라간 사람은?', '삭개오', '니고데모', '바디매오', '나사로'],
+    ['"선한 사마리아 사람" 이야기에서 강도 만난 사람을 도운 사람은?', '사마리아 사람', '제사장', '레위인', '로마 군인'],
+    ['집을 반석 위에 지은 지혜로운 사람은 무엇을 이겼나요?', '비와 바람', '불', '지진', '눈'],
+    ['잃어버린 양 한 마리를 찾으러 간 목자는 나머지 양들을 어떻게 했나요?', '남겨 두고 찾으러 갔어요', '모두 데려갔어요', '팔았어요', '포기했어요'],
+    ['탕자의 비유에서 아들이 돌아오자 아버지는 어떻게 했나요?', '달려가 안아 주었어요', '야단쳐서 쫓아냈어요', '모른 척했어요', '문을 닫았어요'],
+    ['예수님이 말씀하신 겨자씨는 어떤 씨앗인가요?', '모든 씨 중에 가장 작은 씨', '가장 큰 씨', '눈에 안 보이는 씨', '돌처럼 단단한 씨'],
+    ['열 처녀의 비유에서 슬기로운 처녀들이 준비한 것은?', '기름', '금', '빵', '물'],
+    ['마르다와 마리아 중 예수님 발 앞에 앉아 말씀을 들은 사람은?', '마리아', '마르다', '둘 다 요리만 했어요', '둘 다 외출했어요'],
+    ['예수님이 어린아이처럼 되어야 들어갈 수 있다고 하신 곳은?', '하나님 나라', '학교', '성전', '왕궁'],
+    ['예수님이 성전에서 장사하는 사람들에게 화내신 이유는?', '성전은 기도하는 집이기 때문에', '시장이 필요해서', '돈을 걷으려고', '문을 닫으려고'],
+    ['예수님이 예루살렘에 들어가실 때 타신 동물은?', '어린 나귀', '말', '낙타', '소'],
+    ['예수님이 예루살렘에 들어가실 때 사람들이 흔든 것은?', '종려나무 가지', '깃발', '꽃다발', '손수건'],
+    ['예수님이 마지막 만찬에서 제자들의 무엇을 씻기셨나요?', '발', '손', '얼굴', '머리'],
+    ['예수님이 잡히시기 전에 기도하신 곳은?', '겟세마네 동산', '가나', '베다니', '갈릴리'],
+    ['예수님이 십자가에 못 박히신 언덕은?', '골고다', '시내산', '갈멜산', '시온산'],
+    ['예수님의 무덤 입구를 막고 있던 것은?', '큰 돌', '나무문', '철문', '두꺼운 천'],
+    ['예수님은 돌아가신 지 며칠째 되는 날 다시 살아나셨나요?', '사흘째', '첫째 날', '이레째', '40일째'],
+    ['부활하신 예수님을 맨 처음 만난 사람은?', '막달라 마리아', '베드로', '요한', '도마'],
+    ['부활하신 예수님이 제자들에게 하신 부탁은?', '온 세상에 복음을 전하라', '조용히 지내라', '성을 지켜라', '집으로 돌아가라'],
+    ['예수님이 부활하신 뒤 하늘로 올라가신 일을 무엇이라고 하나요?', '승천', '탄생', '변화산', '세례'],
+    ['오순절에 제자들에게 임하신 분은?', '성령님', '천사', '모세', '엘리야'],
+    ['오순절에 제자들 머리 위에 나타난 것은?', '불의 혀 같은 것', '별', '구름', '무지개'],
+    ['예수님을 만난 뒤 이름이 사울에서 바뀐 사람은?', '바울', '바나바', '디모데', '스데반'],
+    ['바울이 다메섹으로 가는 길에 본 것은?', '강한 빛', '무지개', '불붙은 떨기나무', '큰 물고기'],
+    ['바울의 직업은?', '천막 만드는 일', '어부', '의사', '농부'],
+    ['감옥에 갇힌 바울과 실라가 한밤중에 한 일은?', '기도하고 찬양했어요', '탈출을 계획했어요', '울면서 잠들었어요', '간수와 싸웠어요'],
+    ['디모데에게 어릴 때부터 믿음을 가르쳐 준 사람은?', '외할머니 로이스와 어머니 유니게', '마리아', '한나', '나오미'],
+    ['사도행전을 쓴 사람은?', '누가', '마가', '요한', '야고보'],
+    ['다음 중 복음서가 아닌 책은?', '사도행전', '마태복음', '마가복음', '요한복음'],
+    ['고린도전서 13장에서 믿음, 소망, 사랑 중 제일은?', '사랑', '믿음', '소망', '지혜'],
+    ['다음 중 성령의 열매는?', '기쁨', '미움', '시기', '다툼'],
+    ['하나님이 세상을 사랑하셔서 우리에게 주신 선물은?', '독생자 예수님', '금', '땅', '성'],
+    ['구약성경은 모두 몇 권인가요?', '39권', '27권', '66권', '12권'],
+    ['신약성경은 모두 몇 권인가요?', '27권', '39권', '66권', '12권'],
+    ['성경은 모두 몇 권일까요?', '66권', '39권', '27권', '100권'],
+    ['구약성경의 첫 번째 책은?', '창세기', '출애굽기', '시편', '마태복음'],
+    ['신약성경의 첫 번째 책은?', '마태복음', '요한복음', '사도행전', '로마서'],
+    ['성경의 마지막 책은?', '요한계시록', '말라기', '사도행전', '유다서']
   ];
+  const QUIZ_BANK = QUIZ_RAW.map(([q, ...c]) => ({ q, c, a: 0 }));
   const QUIZ_PER_GAME = 5;
   const QUIZ_REWARD = 20;
   const QUIZ_DAILY_MAX = 100;
   const quizState = { picked: [], idx: 0, correct: 0, locked: false, earnedToday: 0 };
   const kstDay = () => Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
+  const monthKeyOf = (offset = 0) => {
+    const d = new Date(Date.now() + 9 * 3600 * 1000);
+    const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + offset, 1));
+    return String(t.getUTCFullYear() * 100 + t.getUTCMonth() + 1);
+  };
+  const monthLabel = (key) => `${Number(key.slice(4))}월`;
+  const QUIZ_PRIZES = [500, 300, 100];
+  let quizPrizeMonths = [];
+  const rankingOf = (key) => students
+    .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
+  const MEDALS = ['🥇', '🥈', '🥉'];
+
+  function renderQuizBoard() {
+    const box = document.getElementById('quizBoard');
+    if (!box) return;
+    const me = getLoggedInStudent();
+    const key = monthKeyOf();
+    const rows = rankingOf(key);
+    const top = rows.slice(0, 10);
+    const prevKey = monthKeyOf(-1);
+    const prev = rankingOf(prevKey).slice(0, 3);
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let html = `<h3>${monthLabel(key)} 리더보드</h3><p class="quiz-board-hint">정답을 맞힌 개수가 점수예요. 매달 1일에 새로 시작해요! 1등 ${QUIZ_PRIZES[0]} · 2등 ${QUIZ_PRIZES[1]} · 3등 ${QUIZ_PRIZES[2]}코인</p>`;
+    if (!top.length) {
+      html += '<p class="quiz-board-empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</p>';
+    } else {
+      html += '<ol class="quiz-rank">' + top.map((r, i) => `<li class="${me && r.id === me.id ? 'me' : ''}"><span class="rk">${MEDALS[i] || i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}점</span></li>`).join('') + '</ol>';
+    }
+    if (me) {
+      const mine = rows.findIndex((r) => r.id === me.id);
+      html += `<p class="quiz-board-me">${mine >= 0 ? `내 순위: ${mine + 1}등 (${rows[mine].score}점)` : '이번 달 내 점수: 0점'}</p>`;
+    }
+    if (prev.length) {
+      const done = quizPrizeMonths.includes(prevKey);
+      html += `<div class="quiz-prev"><strong>${monthLabel(prevKey)} 우승자</strong> ${prev.map((r, i) => `${MEDALS[i]} ${esc(r.name)}`).join('  ')}${done ? '' : ' <em>(시상 준비 중)</em>'}</div>`;
+    }
+    box.innerHTML = html;
+  }
+
+  function updateQuizPrizeCard() {
+    const info = document.getElementById('quizPrizeInfo');
+    const btn = document.getElementById('quizPrizeBtn');
+    if (!info || !btn) return;
+    const prevKey = monthKeyOf(-1);
+    const winners = rankingOf(prevKey).slice(0, 3);
+    const done = quizPrizeMonths.includes(prevKey);
+    if (!winners.length) {
+      info.textContent = `${monthLabel(prevKey)}에는 퀴즈 기록이 없어요.`;
+      btn.disabled = true;
+    } else if (done) {
+      info.textContent = `${monthLabel(prevKey)} 시상을 이미 마쳤어요: ${winners.map((w, i) => `${i + 1}등 ${w.name}`).join(', ')}`;
+      btn.disabled = true;
+    } else {
+      info.textContent = `${monthLabel(prevKey)} 우승자: ${winners.map((w, i) => `${i + 1}등 ${w.name}(${w.score}점) +${QUIZ_PRIZES[i]}코인`).join(', ')}`;
+      btn.disabled = false;
+    }
+    btn.textContent = `${monthLabel(prevKey)} 퀴즈 시상하기`;
+  }
+
+  async function awardQuizPrizes() {
+    if (currentSession?.role !== 'teacher') return;
+    const prevKey = monthKeyOf(-1);
+    const winners = rankingOf(prevKey).slice(0, 3);
+    if (!winners.length) return;
+    if (!window.confirm(`${monthLabel(prevKey)} 퀴즈 우승자에게 코인을 지급할까요?\n` + winners.map((w, i) => `${i + 1}등 ${w.name} +${QUIZ_PRIZES[i]}코인`).join('\n'))) return;
+    try {
+      await runTransaction(db, async (tx) => {
+        const cls = await tx.get(classroomDocRef);
+        const awarded = (cls.data() || {}).quizPrizeMonths || [];
+        if (awarded.includes(prevKey)) throw new Error('이미 시상한 달이에요.');
+        const snaps = [];
+        for (const w of winners) snaps.push(await tx.get(doc(studentsColRef, w.id)));
+        snaps.forEach((snap, i) => {
+          if (!snap.exists()) return;
+          tx.update(snap.ref, { coins: Number(snap.data().coins || 0) + QUIZ_PRIZES[i] });
+        });
+        tx.set(classroomDocRef, { quizPrizeMonths: [...awarded, prevKey] }, { merge: true });
+      });
+      alert('시상이 완료되었어요!');
+    } catch (err) {
+      alert(`시상 실패: ${err.message}`);
+    }
+    updateQuizPrizeCard();
+  }
+  document.getElementById('quizPrizeBtn')?.addEventListener('click', awardQuizPrizes);
 
   async function loadQuizEarned() {
     const stu = getLoggedInStudent();
@@ -3781,6 +3989,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!body) return;
     await loadQuizEarned();
     paintQuizBadge();
+    renderQuizBoard();
     const full = quizState.earnedToday >= QUIZ_DAILY_MAX;
     body.innerHTML = `
       <h3>성경 퀴즈에 도전해요!</h3>
@@ -3865,21 +4074,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const want = quizState.correct * QUIZ_REWARD;
     let granted = 0;
     let failed = false;
-    if (want > 0) {
+    if (quizState.correct > 0) {
       try {
         const ref = doc(studentsColRef, stu.id);
         await runTransaction(db, async (tx) => {
           const d = (await tx.get(ref)).data();
           if (!d) throw new Error('학생 정보를 찾을 수 없습니다.');
           const day = kstDay();
+          const mk = monthKeyOf();
           const earned = d.gameDay === day ? Number(d.gameEarned || 0) : 0;
           granted = Math.max(0, Math.min(want, QUIZ_DAILY_MAX - earned));
-          if (granted <= 0) return;
-          tx.update(ref, { coins: d.coins + granted, gameDay: day, gameEarned: earned + granted });
+          const scores = { ...(d.quizScores || {}) };
+          scores[mk] = Number(scores[mk] || 0) + quizState.correct;
+          const patch = { quizScores: scores };
+          if (granted > 0) {
+            patch.coins = d.coins + granted;
+            patch.gameDay = day;
+            patch.gameEarned = earned + granted;
+          }
+          tx.update(ref, patch);
           quizState.earnedToday = earned + granted;
         });
       } catch (err) {
-        console.error('퀴즈 보상 저장 실패:', err);
+        console.error('퀴즈 결과 저장 실패:', err);
         failed = true;
         granted = 0;
       }
@@ -3895,6 +4112,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <p>${msg}</p>
       <button type="button" class="quiz-btn" id="quizAgainBtn">한 번 더</button>`;
     document.getElementById('quizAgainBtn')?.addEventListener('click', renderQuizStart);
+    setTimeout(renderQuizBoard, 600);
   }
 
   function switchTab(target) {
@@ -4085,6 +4303,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderTeacherPanel() {
     if (!teacherStudentList) return;
     syncClassNameUI();
+    updateQuizPrizeCard();
     teacherStudentList.innerHTML = '';
     students.forEach((stu) => {
       const li = document.createElement('li');
@@ -4224,8 +4443,10 @@ document.addEventListener('DOMContentLoaded', () => {
         className = data.className || className;
         const serverTeacherCleared = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
         teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
+        quizPrizeMonths = Array.isArray(data.quizPrizeMonths) ? data.quizPrizeMonths : [];
         syncClassNameUI();
         renderChat();
+        updateQuizPrizeCard();
       }));
 
       unsubs.push(onSnapshot(studentsColRef, (snap) => {
@@ -4348,7 +4569,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=55`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=56`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4405,7 +4626,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=55');
+  const audio = new Audio('./bgm/bgm.mp3?v=56');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';

@@ -11,7 +11,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="./style.css?v=55" />
+  <link rel="stylesheet" href="./style.css?v=56" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -188,7 +188,7 @@
         </button>
         <button id="quizTabBtn" type="button" class="tab-btn hidden">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5M4 5h16v14H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 6c-1.6-1.3-3.6-2-6-2v13c2.4 0 4.4.7 6 2 1.6-1.3 3.6-2 6-2V4c-2.4 0-4.4.7-6 2zM12 6v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <span>Bible Quiz</span>
         </button>
@@ -314,7 +314,7 @@
               <div class="custom-block section-card">
                 <div class="section-title-row">
                   <h3>달란트 상점 (TALENT STORE)</h3>
-                  <span class="hint-inline">카드를 누르면 3D 미리보기 · 한벌옷 1,500 · 신발 500 · 가브리엘 날개 1,500 · 미가엘 날개 3,000 코인</span>
+                  <span class="hint-inline">카드를 누르면 3D 미리보기 · 한벌옷 200 · 신발 100 · 가브리엘 날개 1,500 · 미가엘 날개 3,000 코인</span>
                 </div>
                 <div id="shopCategoryTabs" class="shop-tabs"></div>
                 <div id="shopItemGrid" class="shop-grid"></div>
@@ -328,12 +328,13 @@
       <section id="quizView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2>Bible Quiz</h2>
+            <h2><svg class="h2-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-1.6-1.3-3.6-2-6-2v13c2.4 0 4.4.7 6 2 1.6-1.3 3.6-2 6-2V4c-2.4 0-4.4.7-6 2zM12 6v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Bible Quiz</h2>
             <p class="panel-desc">문제를 맞힐 때마다 20코인! 하루에 최대 100코인까지 받을 수 있어요.</p>
           </div>
           <span id="quizDailyBadge" class="count-badge">오늘 0 / 100</span>
         </div>
         <div id="quizBody" class="quiz-card"></div>
+        <div id="quizBoard" class="quiz-card quiz-board"></div>
       </section>
 
       <!-- 3. 교사 관리 뷰 -->
@@ -359,6 +360,13 @@
               <button type="submit" class="game-btn blue-btn">저장</button>
             </form>
           </div>
+        </div>
+
+        <div class="teacher-card full-card">
+          <h3>성경 퀴즈 월간 시상</h3>
+          <p id="quizPrizeInfo" class="panel-desc"></p>
+          <button id="quizPrizeBtn" type="button" class="game-btn blue-btn">지난달 퀴즈 시상하기</button>
+          <p class="panel-desc">매달 1일 이후 한 번만 누르세요. 1등 500 · 2등 300 · 3등 100코인이 자동으로 지급돼요.</p>
         </div>
 
         <div class="teacher-card full-card">
@@ -409,8 +417,8 @@
     </button>
     <input id="bgmVolume" class="bgm-vol" type="range" min="0" max="100" value="35" aria-label="배경음악 볼륨" />
   </div>
-  <div id="buildTag">v55</div>
+  <div id="buildTag">v56</div>
 
-  <script type="module" src="./script.js?v=55"></script>
+  <script type="module" src="./script.js?v=56"></script>
 </body>
 </html>
