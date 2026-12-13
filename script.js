@@ -4819,8 +4819,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const holder = new T.Group();
         holder.add(model);
         scene.add(holder);
-        const clip = T.AnimationClip.findByName(gltf.animations, 'Running')
-          || T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
+        const clip = T.AnimationClip.findByName(gltf.animations, 'Walking')
+          || T.AnimationClip.findByName(gltf.animations, 'Running') || gltf.animations[0];
         if (clip) {
           clip.tracks.forEach((tr) => {
             if (tr.name.endsWith('.position')) {
