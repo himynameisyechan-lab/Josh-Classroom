@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v59');
+console.info('정릉제일교회 3D v60');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -128,7 +128,7 @@ const HAIR_OPTIONS = [
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
-const ITEM_PRICE_OVERRIDE = { wings_small: 1500 };
+const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
 const ITEM_PRICING = { outfit: 200, hair: 800, shoes: 100, wings: 3000, hat: 600, mount: 8000 };
 const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', wings: 'wings' };
 
@@ -140,6 +140,8 @@ const CLOTHES_CATALOG = [
   { id: 'outfit_suit', category: 'outfit', name: '솔로몬의 수트', gender: 'male', mask: [0.15, 0.76], legs: [0.10, 0.55], arms: { lo: 0.17, xmax: 0.315, ymin: 0.38, ymax: 0.77 } },
   { id: 'outfit_tennis', category: 'outfit', name: '미리암의 원피스', gender: 'female', mask: [0.40, 0.76], belly: { x: 0.14, y0: 0.50, y1: 0.66, all: false } },
   { id: 'outfit_esther', category: 'outfit', name: '에스더 드레스', gender: 'female', mask: [0.30, 0.76], belly: { x: 0.19, y0: 0.36, y1: 0.64, all: true }, arms: { lo: 0.09, xmax: 0.22, ymin: 0.38, ymax: 0.80 } },
+  { id: 'outfit_default_male', category: 'outfit', name: '기본 옷', gender: 'male', mask: [0.15, 0.76], isDefault: true, arms: { lo: 0.13, xmax: 0.245, ymin: 0.38, ymax: 0.74 } },
+  { id: 'outfit_default_female', category: 'outfit', name: '기본 옷', gender: 'female', mask: [0.15, 0.76], isDefault: true, arms: { lo: 0.25, xmax: 0.34, ymin: 0.38, ymax: 0.53 } },
   { id: 'shoes_sneakers', category: 'shoes', name: '복음의 신 스니커즈', gender: 'all', foot: { top: 0.20, ramp: 0.10 } },
   { id: 'shoes_boots', category: 'shoes', name: '여호수아의 부츠', gender: 'male', foot: { top: 0.34, ramp: 0.20 } },
   { id: 'shoes_platform', category: 'shoes', name: '룻의 플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
@@ -170,13 +172,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=59`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=60`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=59').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=60').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -185,7 +187,8 @@ function pickAvatarParts(gender, avatar) {
   const ok = (id, cat) => { const it = byId(id); return it && it.category === cat && itemFitsGender(it, gender) ? it : null; };
   return {
     hair: `hair_default_${gender}`,
-    outfit: ok(avatar?.outfit, 'outfit'),
+    // 입은 옷이 없으면 무료 기본 옷(남: 반팔 반바지 / 여: 가벼운 원피스)
+    outfit: ok(avatar?.outfit, 'outfit') || ok(`outfit_default_${gender}`, 'outfit'),
     shoes: ok(avatar?.shoes, 'shoes'),
     wings: ok(avatar?.wings, 'wings')
   };
@@ -383,7 +386,7 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v59 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v60 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -435,7 +438,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=59" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=60" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1853,7 +1856,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=59`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=60`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3002,7 +3005,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=59`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=60`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4805,14 +4808,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=59`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=60`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
         attachAvatarParts(model, sp.name, sp.name === 'male'
-          ? { outfit: 'outfit_windbreaker' }
-          : { outfit: 'outfit_esther' });
+          ? { outfit: 'outfit_default_male' }
+          : { outfit: 'outfit_default_female' });
         const holder = new T.Group();
         holder.add(model);
         scene.add(holder);
@@ -4862,7 +4865,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=59');
+  const audio = new Audio('./bgm/bgm.mp3?v=60');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
