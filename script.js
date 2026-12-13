@@ -1,3 +1,7 @@
+import * as THREE_LIB from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
+window.THREE = THREE_LIB;
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -1686,44 +1690,34 @@ document.addEventListener('DOMContentLoaded', () => {
     return { group: null, riderY: 0 };
   }
 
-  // 3D 캐릭터 모델 (male.bin / female.bin)
+  // 리깅된 기본 캐릭터 (male.glb / female.glb)
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const res = await fetch(`./${name}.bin`);
-      if (!res.ok) throw new Error(res.status);
-      const buf = await res.arrayBuffer();
-      const T = window.THREE;
-      const [vCount, tCount] = new Uint32Array(buf, 0, 2);
-      const geo = new T.BufferGeometry();
-      geo.setAttribute('position', new T.BufferAttribute(new Float32Array(buf, 8, vCount * 3), 3));
-      geo.setIndex(new T.BufferAttribute(new Uint32Array(buf, 8 + vCount * 12, tCount * 3), 1));
-      const srgb = new Uint8Array(buf, 8 + vCount * 12 + tCount * 12, vCount * 3);
-      geo.setAttribute('color', new T.BufferAttribute(Float32Array.from(srgb, (c) => Math.pow(c / 255, 2.2)), 3));
-      geo.computeVertexNormals();
-      bodyModels[name] = geo;
-      // 이미 그려진 캐릭터를 새 모델로 다시 그림
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb`);
+      bodyModels[name] = gltf;
+      console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
     } catch (err) {
-      console.warn(`${name} 모델을 불러오지 못해 기본 캐릭터를 사용합니다:`, err);
+      console.warn(`${name} 모델을 불러오지 못했습니다:`, err);
     }
   });
 
-  // 기본 차림일 때만 3D 모델 사용 (상점 아이템을 착용하면 블록 캐릭터)
   function buildModelCharacter(a) {
-    const basic = ['', undefined, 'top-basic', 'top-rose', 'bottom-basic', 'shoes-basic'];
-    const worn = ['top', 'bottom', 'shoes', 'dress', 'animalBody', 'eyewear', 'neck', 'wrist', 'hand', 'hat', 'back', 'mount'];
-    const geo = bodyModels[String(a?.hair).includes('female') ? 'female' : 'male'];
-    if (!geo || !worn.every((slot) => basic.includes(a?.[slot]))) return null;
+    const gltf = bodyModels[String(a?.hair).includes('female') ? 'female' : 'male'];
+    if (!gltf) return null;
     const T = window.THREE;
     const group = new T.Group();
-    const body = new T.Mesh(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
-    body.scale.setScalar(1.32);
-    body.position.y = 1.26;
-    body.castShadow = true;
+    const body = cloneRig(gltf.scene);
+    body.scale.setScalar(2.1);
+    body.traverse((o) => {
+      if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+    });
     group.add(body);
-    group.userData.body = body;
+    const mixer = new T.AnimationMixer(body);
+    const walk = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
+    group.userData.rig = { mixer, walk: mixer.clipAction(walk), last: null };
     return group;
   }
 
@@ -2784,8 +2778,13 @@ document.addEventListener('DOMContentLoaded', () => {
             entry.group.position.z += dz * lerpAlpha;
             entry.group.rotation.y += (entry.targetRot - entry.group.rotation.y) * lerpAlpha;
 
-            const body = entry.group.userData?.body;
-            if (body) body.position.y = 1.26 + (dist > 0.02 ? Math.abs(Math.sin(sec * 10)) * 0.12 : 0);
+            const rig = entry.group.userData?.rig;
+            if (rig) {
+              const dt = Math.min(0.05, sec - (rig.last ?? sec));
+              rig.last = sec;
+              if (dist > 0.02) rig.walk.play(); else rig.walk.stop();
+              rig.mixer.update(dt);
+            }
             const pivots = entry.group.userData?.limbPivots;
             if (pivots) {
               const swing = dist > 0.02 ? Math.sin(sec * 16) * 0.55 : 0;
