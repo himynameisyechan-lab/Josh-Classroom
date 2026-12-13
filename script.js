@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v16');
+console.info('정릉제일교회 3D v17');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -1695,7 +1695,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=16`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=17`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2842,7 +2842,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=16`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=17`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3941,7 +3941,7 @@ document.addEventListener('DOMContentLoaded', () => {
   syncClassNameUI();
 });
 
-/* ===== 로그인 화면: 남·여 캐릭터 3D 히어로 ===== */
+/* ===== 로그인 화면: 로그인 카드 양옆에 남·여 캐릭터 (달리기) ===== */
 (function initLoginHero() {
   const wrap = document.getElementById('loginHero3d');
   const loginEl = document.getElementById('loginScreen');
@@ -3955,48 +3955,54 @@ document.addEventListener('DOMContentLoaded', () => {
     wrap.appendChild(renderer.domElement);
 
     const scene = new T.Scene();
-    const camera = new T.PerspectiveCamera(28, 2, 0.1, 50);
-    camera.position.set(0, 1.35, 7.4);
-    camera.lookAt(0, 1.05, 0);
+    const FOV = 28, DIST = 12;
+    const camera = new T.PerspectiveCamera(FOV, 1, 0.1, 60);
+    camera.position.set(0, 0, DIST);
     scene.add(new T.HemisphereLight(0xffffff, 0xb9c4ff, 1.5));
     const sun = new T.DirectionalLight(0xfff1d0, 2.2);
-    sun.position.set(3, 6, 6);
+    sun.position.set(3, 6, 8);
     scene.add(sun);
 
-    const resize = () => {
-      const w = wrap.clientWidth || 400;
-      const h = wrap.clientHeight || 220;
+    const actors = [];
+    const layout = () => {
+      const w = wrap.clientWidth || 800;
+      const h = wrap.clientHeight || 500;
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      const worldH = 2 * Math.tan((FOV * Math.PI) / 360) * DIST;
+      const pxToWorld = worldH / h;
+      const flank = w >= 1000;
+      const hpx = flank ? Math.max(260, Math.min(430, h * 0.52)) : Math.min(h * 0.9, 170);
+      const xoff = flank ? Math.min(w / 2 - 150, 430) : Math.min(w * 0.22, 80);
+      actors.forEach((a) => {
+        const k = (hpx * pxToWorld) / a.height;
+        a.model.scale.setScalar(a.baseScale * k);
+        a.holder.position.set(0, 0, 0);
+        a.model.position.y = 0;
+        a.holder.updateMatrixWorld(true);
+        const b = new T.Box3().setFromObject(a.model);
+        a.model.position.y += -b.min.y;
+        a.holder.position.x = a.side * xoff * pxToWorld;
+        a.holder.position.y = flank ? -hpx * pxToWorld * 0.5 : -h * pxToWorld * 0.5 + 6 * pxToWorld;
+        a.yaw = -a.side * 0.55;
+      });
     };
-    resize();
-    window.addEventListener('resize', resize);
 
     const mixers = [];
-    const actors = [];
     const loader = new GLTFLoader();
-    const spots = [
-      { name: 'male', x: -1.25, yaw: 0.32 },
-      { name: 'female', x: 1.25, yaw: -0.32 }
-    ];
-    spots.forEach(async (sp) => {
+    [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=16`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=17`);
         const model = cloneRig(gltf.scene);
-        const box = new T.Box3().setFromObject(model);
-        const size = box.getSize(new T.Vector3());
-        const k = 2.3 / (size.y || 1);
-        model.scale.multiplyScalar(k);
-        const box2 = new T.Box3().setFromObject(model);
-        model.position.y -= box2.min.y;
+        const baseScale = model.scale.x || 1;
+        const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
         const holder = new T.Group();
-        holder.position.x = sp.x;
-        holder.rotation.y = sp.yaw;
         holder.add(model);
         scene.add(holder);
-        const clip = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
+        const clip = T.AnimationClip.findByName(gltf.animations, 'Running')
+          || T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
         if (clip) {
           clip.tracks.forEach((tr) => {
             if (tr.name.endsWith('.position')) {
@@ -4008,17 +4014,22 @@ document.addEventListener('DOMContentLoaded', () => {
           mixer.clipAction(clip).play();
           mixers.push(mixer);
         }
-        actors.push({ holder, yaw: sp.yaw, t: Math.random() * 6 });
+        actors.push({ holder, model, baseScale, height: size.y || 1, side: sp.side, yaw: 0, t: Math.random() * 6 });
+        layout();
         wrap.classList.add('ready');
       } catch (e) { console.warn('login hero load failed', sp.name, e); }
     });
+
+    layout();
+    window.addEventListener('resize', layout);
+    if (window.ResizeObserver) new ResizeObserver(layout).observe(wrap);
 
     const clock = new T.Clock();
     const tick = () => {
       if (loginEl.classList.contains('hidden')) { setTimeout(tick, 600); clock.getDelta(); return; }
       const dt = Math.min(clock.getDelta(), 0.05);
       mixers.forEach((m) => m.update(dt));
-      actors.forEach((a) => { a.t += dt; a.holder.rotation.y = a.yaw + Math.sin(a.t * 0.9) * 0.18; });
+      actors.forEach((a) => { a.t += dt; a.holder.rotation.y = a.yaw + Math.sin(a.t * 1.1) * 0.12; });
       renderer.render(scene, camera);
       requestAnimationFrame(tick);
     };
