@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v50');
+console.info('정릉제일교회 3D v51');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=50`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=51`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=50').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=51').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -381,7 +381,7 @@ function createWingVfx(kind, bodyMesh) {
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v50 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v51 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -433,7 +433,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=50" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=51" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1851,7 +1851,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=50`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=51`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -3000,7 +3000,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=50`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=51`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4158,7 +4158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=50`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=51`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
