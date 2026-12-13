@@ -1482,3 +1482,68 @@ button:focus-visible, .text-input:focus-visible, a:focus-visible { outline: 3px 
   .dpad-btn { width: 48px; height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .rays, .spark { animation: none !important; } .role-switch::before { transition: none; } }
+
+/* =====================================================
+   v14 · 밝은 테마 (낮의 성소) — v13 위에 덮어쓰기
+   ===================================================== */
+html, body {
+  background:
+    radial-gradient(900px 520px at 50% -8%, #ffe9b0 0%, transparent 62%),
+    radial-gradient(900px 600px at 100% 100%, #c9a8ff 0%, transparent 60%),
+    linear-gradient(180deg, #5f86ff 0%, #7a8cff 50%, #9a86f0 100%);
+  background-attachment: fixed;
+}
+.login-backdrop-glow { background: radial-gradient(circle, rgba(255, 236, 170, .6) 0%, rgba(255, 255, 255, .15) 45%, transparent 70%); }
+.sanctuary .rays { background: repeating-conic-gradient(from 0deg, rgba(255, 255, 255, .22) 0deg 6deg, transparent 6deg 18deg); }
+.sanctuary .rose { opacity: .85; }
+.sanctuary .arch { border-color: rgba(255, 233, 163, .8); background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 190, 210, .14) 60%, transparent); }
+.capacity-notice { color: #fff; opacity: 1; text-shadow: 0 1px 6px rgba(30, 20, 100, .5); }
+
+/* 카드·패널: 밝은 유리 */
+.login-card { background: linear-gradient(180deg, rgba(255, 255, 255, .94), rgba(238, 240, 255, .92)); box-shadow: 0 24px 60px rgba(40, 30, 120, .35), 0 0 50px rgba(255, 233, 163, .5); }
+.login-role-emblem strong { color: #2a2f7a; }
+.login-role-emblem p { color: #5b628f; }
+.emblem-icon { background: radial-gradient(circle at 35% 30%, #fff, #dfe4ff) !important; }
+.field-label { color: #2a2f7a; }
+.role-switch { background: rgba(60, 70, 160, .12); border-color: rgba(60, 70, 160, .12); }
+.role-switch-btn { color: #5b628f; }
+.text-input, .select-input { background: #fff; color: #1f2455; border: 2px solid #d3d9ff; box-shadow: inset 0 2px 4px rgba(60, 70, 160, .08); }
+.text-input::placeholder { color: #9aa0cc; }
+.text-input:focus, .select-input:focus { border-color: #f5b73a; box-shadow: 0 0 0 4px rgba(245, 183, 58, .3); }
+
+.topbar { background: linear-gradient(180deg, rgba(255, 255, 255, .28), rgba(255, 255, 255, .14)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgba(40, 30, 120, .18); }
+.header-title { color: #fff; text-shadow: 0 2px 6px rgba(30, 20, 100, .5); }
+.session-badge { background: rgba(255, 255, 255, .25); border-color: rgba(255, 255, 255, .5); color: #fff; }
+.tab-nav { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .35); }
+.tab-btn { color: #fff; }
+.tab-btn:hover { background: rgba(255, 255, 255, .25); }
+.ghost-btn { background: rgba(255, 255, 255, .22); border-color: rgba(255, 255, 255, .5); color: #fff; }
+.ghost-btn:hover { background: rgba(255, 255, 255, .36); }
+
+.view-panel { background: linear-gradient(180deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .16)); border: 1px solid rgba(255, 255, 255, .5); box-shadow: 0 20px 50px rgba(40, 30, 120, .25), inset 0 1px 0 rgba(255, 255, 255, .6); }
+.panel-header h2 { color: #fff; text-shadow: 0 2px 6px rgba(30, 20, 100, .45); }
+.panel-desc { color: #f0f2ff; }
+.panel-desc strong { color: #fff0b8; }
+.count-badge { color: #0b5a3e; background: #d9fff0; border-color: #7fe6bd; }
+.roster-chip { background: rgba(255, 255, 255, .85); color: #2a2f7a; border-color: #fff; }
+.roster-chip.active { color: #2b1700; }
+
+.classroom-stage-wrap { box-shadow: 0 0 0 2px rgba(255, 255, 255, .6), 0 18px 40px rgba(40, 30, 120, .35), 0 0 40px rgba(255, 233, 163, .5); }
+.chat-panel { background: rgba(255, 255, 255, .88); border-color: #fff; }
+.chat-header strong { color: #2a2f7a; }
+.chat-messages { background: #f1f3ff; box-shadow: inset 0 2px 6px rgba(60, 70, 160, .12); }
+.chat-item { background: #fff; color: #23285f; box-shadow: 0 1px 3px rgba(60, 70, 160, .15); }
+.chat-sender { color: #c27a00; }
+.chat-time { color: #8d93c0; }
+
+.teacher-card, .studio-preview-card, .section-card { background: rgba(255, 255, 255, .88); border-color: #fff; }
+.teacher-card h3, .custom-block h3 { color: #2a2f7a; }
+.student-row { background: #f1f3ff; border-color: #dfe3ff; }
+.student-meta, .student-meta strong, .radio-label, .gender-radio-group { color: #23285f; }
+.small-btn { background: #e6e9ff; border-color: #c9d0ff; color: #2a2f7a; }
+.small-btn:hover:not(:disabled) { background: #d6dbff; }
+.danger-btn { color: #c22a45; background: #ffe3e8; border-color: #ffb4be; }
+.coin-direct-input { background: #fff; color: #1f2455; border-color: #c9d0ff; }
+.hint-inline, .sub-label { color: #5b628f; }
+.shop-item-card { background: #fff; border-color: #dfe3ff; color: #23285f; }
+#buildTag { color: #fff; }
