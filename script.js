@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v46');
+console.info('정릉제일교회 3D v48');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=46`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=48`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=46').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=48').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -279,6 +279,7 @@ function reshapeBody(bodyMesh, gender, outfit, shoes) {
 // 날개는 뼈대에 붙은 SkinnedMesh 라서, 이펙트는 같은 몸 좌표계(모델 공간)에 따로 붙인다.
 const wingVfxList = [];
 let wingVfxLastSec = null;
+let wingVfxErr = false;
 let wingGlowTex = null;
 function getWingGlowTexture() {
   if (wingGlowTex) return wingGlowTex;
@@ -379,6 +380,8 @@ function createWingVfx(kind, bodyMesh) {
 // 렌더 루프에서 매 프레임 호출 (sec: 초 단위 시간). 사라진 캐릭터의 이펙트는 자동으로 정리한다.
 function tickWingVfx() {
   const sec = performance.now() * 0.001;
+  const tag = document.getElementById('buildTag');
+  if (tag) tag.textContent = `v48 fx:${wingVfxList.length}${wingVfxErr ? ' err' : ''}`;
   const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
   wingVfxLastSec = sec;
   for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
@@ -415,7 +418,7 @@ async function attachAvatarParts(model, gender, avatar) {
     sm.scale.copy(bodyMesh.scale);
     bodyMesh.parent.add(sm);
     sm.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
-    if (ids[gi] && ids[gi].startsWith('wings_')) { try { createWingVfx(ids[gi], bodyMesh); } catch (e) { console.warn('wing vfx failed', e); } }
+    if (ids[gi] && ids[gi].startsWith('wings_')) { try { createWingVfx(ids[gi], bodyMesh); } catch (e) { console.warn('wing vfx failed', e); wingVfxErr = true; } }
   });
 }
 
@@ -430,7 +433,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=46" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=48" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1193,7 +1196,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function syncClassNameUI() {
     if (loginClassTitle) loginClassTitle.textContent = className;
-    if (headerClassTitle) headerClassTitle.textContent = 'Dream Tree Class';
+    
     if (classNameInput && document.activeElement !== classNameInput) {
       classNameInput.value = className;
     }
@@ -1848,7 +1851,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=46`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=48`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2997,7 +3000,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=46`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=48`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3360,8 +3363,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const isShopMode = currentStudioMode === 'shop';
     if (studioPanelTitle) {
       studioPanelTitle.textContent = isShopMode
-        ? '달란트 상점 (TALENT STORE)'
-        : '내 옷장 & 아바타 꾸미기';
+        ? 'Talent Shop'
+        : 'My Wardrobe';
     }
     wardrobeSectionGroup?.classList.toggle('hidden', isShopMode);
     shopSectionGroup?.classList.toggle('hidden', !isShopMode);
@@ -4155,13 +4158,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=46`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=48`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
         attachAvatarParts(model, sp.name, sp.name === 'male'
-          ? { outfit: 'outfit_suit' }
+          ? { outfit: 'outfit_windbreaker' }
           : { outfit: 'outfit_esther' });
         const holder = new T.Group();
         holder.add(model);

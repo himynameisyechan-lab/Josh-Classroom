@@ -11,7 +11,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="./style.css?v=46" />
+  <link rel="stylesheet" href="./style.css?v=48" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -148,14 +148,14 @@
   <div id="mainApp" class="app-shell hidden">
     <header class="topbar">
       <div class="topbar-left">
-        <div class="church-emblem" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 2v4M10 4h4M5 11l7-5 7 5v9H5v-9zm5 9v-5h4v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+        <div class="brand-block">
+          <div class="logo-church">JEONGNEUNG FIRST CHURCH</div>
+          <div class="logo-orn" aria-hidden="true"><i></i>
+            <svg viewBox="0 0 40 32"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 30V16"/><path d="M20 18C20 10 14 5 6 5c0 8 5 13 14 13z"/><path d="M20 15c0-7 5-11 13-11 0 7-4 11-13 11z"/></g></svg>
+          <i></i></div>
+          <div class="logo-main"><span class="bk">Dream Tree Class</span><span class="fr">Dream Tree Class</span></div>
         </div>
-        <div>
-          <h1 id="headerClassTitle" class="header-title">Dream Tree Class</h1>
-          <div class="topbar-meta">
+        <div class="topbar-meta">
             <span id="sessionBadge" class="session-badge">SESSION</span>
             <span id="headerCoinBadge" class="header-coin-pill hidden">
               <svg class="coin-svg" viewBox="0 0 20 20" aria-hidden="true">
@@ -165,7 +165,6 @@
               <span id="headerCoinText">0 코인</span>
             </span>
           </div>
-        </div>
       </div>
 
       <nav class="tab-nav" aria-label="메인 메뉴">
@@ -206,7 +205,7 @@
       <section id="classroomView" class="view-panel">
         <div class="panel-header">
           <div>
-            <h2>3D 예배당 보기</h2>
+            <h2>3D Chapel</h2>
             <p class="panel-desc">조종 대상: <strong id="controlTargetName">교사 관전 모드</strong> · 방향키 또는 화면 패드로 이동</p>
           </div>
           <span id="classroomCountBadge" class="count-badge">0명 온라인</span>
@@ -266,7 +265,7 @@
       <section id="studioView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2 id="studioPanelTitle">내 옷장 &amp; 아바타 꾸미기</h2>
+            <h2 id="studioPanelTitle">My Wardrobe</h2>
             <p class="panel-desc">학생: <strong id="studioStudentLabel">학생</strong></p>
           </div>
           <div class="coin-pill">
@@ -345,7 +344,7 @@
       <section id="teacherView" class="view-panel hidden">
         <div class="panel-header">
           <div>
-            <h2>교사 관리 패널</h2>
+            <h2>Teacher Panel</h2>
             <p class="panel-desc">부서/반 이름, 학생 계정(최대 30명) 및 달란트 코인을 관리합니다.</p>
           </div>
         </div>
@@ -407,8 +406,8 @@
     </main>
   </div>
 
-  <div id="buildTag">v46</div>
+  <div id="buildTag">v48</div>
 
-  <script type="module" src="./script.js?v=46"></script>
+  <script type="module" src="./script.js?v=48"></script>
 </body>
 </html>
