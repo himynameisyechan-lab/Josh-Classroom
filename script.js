@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v40');
+console.info('정릉제일교회 3D v41');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -140,7 +140,7 @@ const CLOTHES_CATALOG = [
   { id: 'outfit_esther', category: 'outfit', name: '에스더 드레스', gender: 'female', mask: [0.30, 0.76], belly: { x: 0.19, y0: 0.36, y1: 0.64, all: true }, arms: { lo: 0.09, xmax: 0.22, ymin: 0.38, ymax: 0.80 } },
   { id: 'shoes_sneakers', category: 'shoes', name: '클라우드 스니커즈', gender: 'all', foot: { top: 0.20, ramp: 0.10 } },
   { id: 'shoes_boots', category: 'shoes', name: '택티컬 부츠', gender: 'male', foot: { top: 0.34, ramp: 0.20 } },
-  { id: 'shoes_platform', category: 'shoes', name: '플랫폼 슈즈', gender: 'female', foot: { top: 0.36, ramp: 0.20 } },
+  { id: 'shoes_platform', category: 'shoes', name: '플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
   { id: 'wings_small', category: 'wings', name: '아기 천사 날개', gender: 'all' },
   { id: 'wings_archangel', category: 'wings', name: '대천사 날개', gender: 'all' }
 ].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICING[it.category] }));
@@ -168,13 +168,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=40`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=41`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=40').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=41').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -216,7 +216,7 @@ function reshapeBody(bodyMesh, gender, outfit, shoes) {
   }
   // 2) 신발: 발·발목을 신발 안쪽으로 접어 넣기
   if (shoes?.foot) {
-    const FT = shoes.foot.top; const FR = shoes.foot.ramp; const FS = 0.97;
+    const FT = shoes.foot.top; const FR = shoes.foot.ramp; const FS = shoes.foot.fs || 0.97; const LIFT = shoes.foot.lift || 0.05;
     const orig = new Float32Array(n * 3);
     for (let i = 0; i < n; i += 1) { orig[i * 3] = posAttr.getX(i); orig[i * 3 + 1] = posAttr.getY(i); orig[i * 3 + 2] = posAttr.getZ(i); }
     [-1, 1].forEach((sg) => {
@@ -236,7 +236,7 @@ function reshapeBody(bodyMesh, gender, outfit, shoes) {
         }
       }
     });
-    for (let i = 0; i < n; i += 1) { if (orig[i * 3 + 1] < 0.05) posAttr.setY(i, 0.05); }
+    for (let i = 0; i < n; i += 1) { if (orig[i * 3 + 1] < LIFT) posAttr.setY(i, LIFT); }
   }
   // 3) 옷이 덮는 부분의 몸 삼각형 숨기기
   const src = g.index.array;
@@ -275,6 +275,121 @@ function reshapeBody(bodyMesh, gender, outfit, shoes) {
   bodyMesh.geometry = ng;
 }
 
+// ---------- 날개 이펙트 (후광 / 광채 / 떠오르는 반짝이) ----------
+// 날개는 뼈대에 붙은 SkinnedMesh 라서, 이펙트는 같은 몸 좌표계(모델 공간)에 따로 붙인다.
+const wingVfxList = [];
+let wingVfxLastSec = null;
+let wingGlowTex = null;
+function getWingGlowTexture() {
+  if (wingGlowTex) return wingGlowTex;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255, 244, 190, 1)');
+  grad.addColorStop(0.4, 'rgba(255, 214, 80, 0.55)');
+  grad.addColorStop(1, 'rgba(255, 200, 40, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  wingGlowTex = new THREE_LIB.CanvasTexture(c);
+  wingGlowTex.colorSpace = THREE_LIB.SRGBColorSpace;
+  return wingGlowTex;
+}
+function isInScene(o) {
+  let p = o;
+  while (p.parent) p = p.parent;
+  return !!p.isScene;
+}
+function makeWingParticles(count, box, size, color) {
+  const T = THREE_LIB;
+  const geo = new T.BufferGeometry();
+  const pos = new Float32Array(count * 3);
+  const spd = new Float32Array(count);
+  const spawn = (i, fresh) => {
+    pos[i * 3] = box.x0 + Math.random() * (box.x1 - box.x0);
+    pos[i * 3 + 1] = fresh ? box.y0 + Math.random() * (box.y1 - box.y0) : box.y0;
+    pos[i * 3 + 2] = box.z0 + Math.random() * (box.z1 - box.z0);
+  };
+  for (let i = 0; i < count; i += 1) { spawn(i, true); spd[i] = 0.05 + Math.random() * 0.08; }
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const mat = new T.PointsMaterial({
+    color, size, map: getWingGlowTexture(), transparent: true, opacity: 0.9,
+    blending: T.AdditiveBlending, depthWrite: false
+  });
+  const points = new T.Points(geo, mat);
+  points.frustumCulled = false;
+  const step = (dt) => {
+    for (let i = 0; i < count; i += 1) {
+      pos[i * 3 + 1] += spd[i] * dt * 3;
+      pos[i * 3] += Math.sin(pos[i * 3 + 1] * 7 + i) * dt * 0.02;
+      if (pos[i * 3 + 1] > box.y1) spawn(i, false);
+    }
+    geo.attributes.position.needsUpdate = true;
+  };
+  return { points, step };
+}
+function createWingVfx(kind, bodyMesh) {
+  if (!bodyMesh.parent) return;
+  const T = THREE_LIB;
+  const group = new T.Group();
+  group.position.copy(bodyMesh.position);
+  group.quaternion.copy(bodyMesh.quaternion);
+  group.scale.copy(bodyMesh.scale);
+  const world = (bodyMesh.parent?.scale?.x || 1) * (bodyMesh.scale?.x || 1);
+  const disposables = [];
+  const anim = [];
+  if (kind === 'wings_archangel') {
+    // 머리 위 후광
+    const haloMat = new T.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.9, blending: T.AdditiveBlending, depthWrite: false });
+    const halo = new T.Mesh(new T.TorusGeometry(0.17, 0.011, 12, 48), haloMat);
+    halo.position.set(0, 1.36, -0.09);
+    halo.rotation.x = Math.PI / 2 - 0.3;
+    group.add(halo);
+    disposables.push(halo.geometry, haloMat);
+    // 날개 뒤 광채
+    const glowMat = new T.SpriteMaterial({ map: getWingGlowTexture(), color: 0xffc94a, transparent: true, opacity: 0.4, blending: T.AdditiveBlending, depthWrite: false });
+    const glow = new T.Sprite(glowMat);
+    glow.position.set(0, 0.95, -0.32);
+    glow.scale.set(1.9, 1.9, 1);
+    group.add(glow);
+    disposables.push(glowMat);
+    // 반짝이 가루
+    const pt = makeWingParticles(46, { x0: -0.85, x1: 0.85, y0: 0.15, y1: 1.6, z0: -0.45, z1: -0.1 }, 0.07 * world, 0xffe27a);
+    group.add(pt.points);
+    disposables.push(pt.points.geometry, pt.points.material);
+    anim.push((dt, t) => {
+      halo.scale.setScalar(1 + Math.sin(t * 2.5) * 0.05);
+      halo.position.y = 1.36 + Math.sin(t * 1.6) * 0.012;
+      haloMat.opacity = 0.75 + Math.sin(t * 3) * 0.15;
+      glowMat.opacity = 0.36 + Math.sin(t * 2.2) * 0.08;
+      pt.step(dt);
+    });
+  } else {
+    // 아기 천사: 작은 반짝이 가루만
+    const pt = makeWingParticles(22, { x0: -0.5, x1: 0.5, y0: 0.4, y1: 1.05, z0: -0.24, z1: -0.05 }, 0.05 * world, 0xfff0a8);
+    group.add(pt.points);
+    disposables.push(pt.points.geometry, pt.points.material);
+    anim.push((dt) => { pt.step(dt); });
+  }
+  bodyMesh.parent.add(group);
+  wingVfxList.push({ group, disposables, anim });
+}
+// 렌더 루프에서 매 프레임 호출 (sec: 초 단위 시간). 사라진 캐릭터의 이펙트는 자동으로 정리한다.
+function tickWingVfx() {
+  const sec = performance.now() * 0.001;
+  const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
+  wingVfxLastSec = sec;
+  for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
+    const v = wingVfxList[i];
+    if (!isInScene(v.group)) {
+      v.disposables.forEach((d) => d.dispose && d.dispose());
+      wingVfxList.splice(i, 1);
+    } else {
+      v.anim.forEach((fn) => fn(dt, sec));
+    }
+  }
+}
+
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
 async function attachAvatarParts(model, gender, avatar) {
   const T = THREE_LIB;
@@ -285,7 +400,7 @@ async function attachAvatarParts(model, gender, avatar) {
   const ids = [parts.hair, parts.outfit?.id, parts.shoes?.id, parts.wings?.id].filter(Boolean);
   const gltfs = await Promise.all([avatarMaskReady, ...ids.map(loadItemGltf)]).then((r) => r.slice(1));
   reshapeBody(bodyMesh, gender, parts.outfit, parts.shoes);
-  gltfs.forEach((gltf) => {
+  gltfs.forEach((gltf, gi) => {
     if (!gltf) return;
     let mesh = null;
     gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
@@ -298,6 +413,7 @@ async function attachAvatarParts(model, gender, avatar) {
     sm.scale.copy(bodyMesh.scale);
     bodyMesh.parent.add(sm);
     sm.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
+    if (ids[gi] && ids[gi].startsWith('wings_')) createWingVfx(ids[gi], bodyMesh);
   });
 }
 
@@ -312,7 +428,7 @@ function getTierTag(price) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=40" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=41" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1075,7 +1191,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function syncClassNameUI() {
     if (loginClassTitle) loginClassTitle.textContent = className;
-    if (headerClassTitle) headerClassTitle.textContent = `${className} 3D 공간`;
+    if (headerClassTitle) headerClassTitle.textContent = 'Dream Tree Class';
     if (classNameInput && document.activeElement !== classNameInput) {
       classNameInput.value = className;
     }
@@ -1730,7 +1846,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=40`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=41`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2879,7 +2995,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=40`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=41`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -2962,6 +3078,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           room3D.updateCamera?.();
           animateAvatarEffects(room3D.effects, sec);
+          tickWingVfx();
           room3D.renderer.render(room3D.scene, room3D.camera);
         }
       }
@@ -3196,6 +3313,7 @@ document.addEventListener('DOMContentLoaded', () => {
             studio3D.avatarGroup.rotation.y += 0.012;
           }
           animateAvatarEffects(studio3D.effects, sec);
+          tickWingVfx();
           studio3D.renderer.render(studio3D.scene, studio3D.camera);
         }
       }
@@ -3267,9 +3385,7 @@ document.addEventListener('DOMContentLoaded', () => {
         studio3D.scene.remove(studio3D.avatarGroup);
         disposeGroup(studio3D.avatarGroup);
       }
-      const nextGroup = isShopMode
-        ? buildShopItemPreview(previewItem)
-        : buildRoblox3DCharacter(activeAvatar, studio3D.effects);
+      const nextGroup = buildRoblox3DCharacter(activeAvatar, studio3D.effects);
       if (nextGroup) {
         studio3D.scene.add(nextGroup);
         studio3D.avatarGroup = nextGroup;
@@ -4037,14 +4153,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=40`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=41`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
         model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
         attachAvatarParts(model, sp.name, sp.name === 'male'
-          ? { outfit: 'outfit_hoodie', shoes: 'shoes_sneakers' }
-          : { outfit: 'outfit_tennis', shoes: 'shoes_platform' });
+          ? { outfit: 'outfit_windbreaker' }
+          : { outfit: 'outfit_hoodie' });
         const holder = new T.Group();
         holder.add(model);
         scene.add(holder);
