@@ -1913,3 +1913,5 @@ body.fs-room .fs-chat-btn { left: 130px; }
 body.fs-room .chat-panel { display: none !important; position: fixed; right: 12px; top: 56px; bottom: 12px; width: min(340px, 42vw); z-index: 9100; flex-direction: column; background: rgba(6, 8, 28, .78) !important; }
 body.fs-room.fs-chat .chat-panel { display: flex !important; }
 body.fs-room .shalom-toast { z-index: 9200; }
+
+.classroom-canvas { background: #f7eedb; }

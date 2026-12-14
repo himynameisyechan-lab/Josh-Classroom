@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v102');
+console.info('정릉제일교회 3D v105');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=102`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=105`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=102').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=105').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -861,7 +861,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v102 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v105 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -895,7 +895,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=102" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=105" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -2359,7 +2359,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=102`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=105`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2374,7 +2374,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=102').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=105').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3351,7 +3351,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const height = classroom3dCanvasWrap.clientHeight || 540;
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color('#1E293B');
+      scene.background = new THREE.Color('#F7EEDB');
 
       const camera = new THREE.PerspectiveCamera(48, width / height, 0.1, 140);
       const HOME_TARGET = new THREE.Vector3(0, 1, 5.5);
@@ -3487,8 +3487,8 @@ document.addEventListener('DOMContentLoaded', () => {
       carpet.position.set(0, 0.01, 9.525);
       carpet.receiveShadow = true;
 
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(44, 8.8, 0.3), wallMat);
-      backWall.position.set(0, 4.25, -6.2);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(44, 11.5, 0.3), wallMat);
+      backWall.position.set(0, 5.6, -6.2);
       scene.add(backWall);
 
       const oldPillars = [];
@@ -3562,8 +3562,8 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=102`);
-          if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall'].includes(name)) {
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=105`);
+          if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
           build(model);
@@ -3578,7 +3578,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const b0 = new THREE.Box3().setFromObject(m);
         const sz = b0.getSize(new THREE.Vector3());
         const ct = b0.getCenter(new THREE.Vector3());
-        const H = 8.65;
+        const H = 11.35;
         const sy = H / sz.y;
         const half = (sz.z * sy) / 2;
         const addTile = (cx, cz, rotY, len, stage, wn, wp) => {
@@ -3596,21 +3596,46 @@ document.addEventListener('DOMContentLoaded', () => {
           scene.add(g);
         };
         const wallRun = (n, from, total) => Array.from({ length: n }, (_, i) => from + (i + 0.5) * (total / n));
-        wallRun(5, -22, 44).forEach((x) => { addTile(x, -6.05 + half, 0, 44 / 5, true, [0, 1], [0, -6.05]); addTile(x, 23.5 - half, Math.PI, 44 / 5, false, [0, -1], [0, 23.5]); });
-        wallRun(4, -6.5, 30).forEach((z) => { addTile(-22 + half, z, Math.PI / 2, 30 / 4, false, [1, 0], [-22, 0]); addTile(22 - half, z, -Math.PI / 2, 30 / 4, false, [-1, 0], [22, 0]); });
+        const fw = 44 - half * 2;
+        wallRun(4, -22 + half * 2, fw).forEach((x) => { addTile(x, -6.05 + half, 0, fw / 4, true, [0, 1], [0, -6.05]); addTile(x, 23.5 - half, Math.PI, fw / 4, false, [0, -1], [0, 23.5]); });
+        wallRun(3, -6.05, 29.55).forEach((z) => { addTile(-22 + half, z, Math.PI / 2, 29.55 / 3, false, [1, 0], [-22, 0]); addTile(22 - half, z, -Math.PI / 2, 29.55 / 3, false, [-1, 0], [22, 0]); });
+      });
+      // 아치 창문: 벽 3곳 (앞벽 왼쪽, 왼쪽 벽, 오른쪽 벽)
+      loadProp('win2', (m) => {
+        const b0 = new THREE.Box3().setFromObject(m);
+        const sz = b0.getSize(new THREE.Vector3());
+        const ct = b0.getCenter(new THREE.Vector3());
+        const k = 6.6 / sz.y;
+        const addWin = (cx, cz, rotY, wn, wp, stage) => {
+          const inner = m.clone(true);
+          inner.position.set(-ct.x, -b0.min.y, -ct.z);
+          const sc = new THREE.Group();
+          sc.scale.setScalar(k);
+          sc.add(inner);
+          const g = new THREE.Group();
+          g.rotation.y = rotY;
+          g.position.set(cx, 3.2, cz);
+          g.add(sc);
+          if (stage) g.userData.stage = true;
+          g.userData.wallN = wn; g.userData.wallP = wp;
+          scene.add(g);
+        };
+        addWin(-15, -6.05 + 0.4, 0, [0, 1], [0, -6.05], true);
+        addWin(-22 + 0.4, 8, Math.PI / 2, [1, 0], [-22, 0], false);
+        addWin(22 - 0.4, 8, -Math.PI / 2, [-1, 0], [22, 0], false);
       });
       loadProp('pony', (m) => place(m, 'h', 6.8, 13.5, 0, -0.8, -0.45));
-      loadProp('rug', (m) => place(m, 'w', 10.5, 0, 0.02, 6, 0));
+      loadProp('rug', (m) => place(m, 'w', 16.8, 0, 0.02, 6, 0));
 
-      const sideWallL = new THREE.Mesh(new THREE.PlaneGeometry(30, 8.8), wallMat);
+      const sideWallL = new THREE.Mesh(new THREE.PlaneGeometry(30, 11.5), wallMat);
       sideWallL.rotation.y = Math.PI / 2;
-      sideWallL.position.set(-22, 4.25, 8.5);
-      const sideWallR = new THREE.Mesh(new THREE.PlaneGeometry(30, 8.8), wallMat);
+      sideWallL.position.set(-22, 5.6, 8.5);
+      const sideWallR = new THREE.Mesh(new THREE.PlaneGeometry(30, 11.5), wallMat);
       sideWallR.rotation.y = -Math.PI / 2;
-      sideWallR.position.set(22, 4.25, 8.5);
-      const entryWall = new THREE.Mesh(new THREE.PlaneGeometry(44, 8.8), wallMat);
+      sideWallR.position.set(22, 5.6, 8.5);
+      const entryWall = new THREE.Mesh(new THREE.PlaneGeometry(44, 11.5), wallMat);
       entryWall.rotation.y = Math.PI;
-      entryWall.position.set(0, 4.25, 23.5);
+      entryWall.position.set(0, 5.6, 23.5);
       scene.add(sideWallL, sideWallR, entryWall);
 
       // 강단 뒤 벽 장식은 '강단 쪽'에서 볼 때 숨김
@@ -5713,7 +5738,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=102`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=105`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5770,7 +5795,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=102');
+  const audio = new Audio('./bgm/bgm.mp3?v=105');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
