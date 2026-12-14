@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v73');
+console.info('정릉제일교회 3D v74');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -45,6 +45,7 @@ const firebaseConfig = {
 };
 
 const MAX_STUDENTS = 30;
+const QUIZ_COUNTED_ROUNDS = 3; // 하루에 순위 점수로 인정되는 퀴즈 판 수
 const ONLINE_TIMEOUT_MS = 300000;
 const HEARTBEAT_INTERVAL_MS = 120000;
 
@@ -179,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=73`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=74`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=73').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=74').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -545,7 +546,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v73 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v74 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -578,7 +579,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=73" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=74" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1997,7 +1998,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=73`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=74`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2012,7 +2013,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=73').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=74').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3159,7 +3160,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=73`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=74`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4183,6 +4184,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const d = (await getDoc(doc(studentsColRef, stu.id))).data() || {};
       quizState.earnedToday = d.gameDay === kstDay() ? Number(d.gameEarned || 0) : 0;
+      quizState.roundsToday = d.quizDay === kstDay() ? Number(d.quizRounds || 0) : 0;
     } catch (err) {
       console.warn('퀴즈 기록 읽기 실패', err);
     }
@@ -4191,7 +4193,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function paintQuizBadge() {
     const badge = document.getElementById('quizDailyBadge');
-    if (badge) badge.textContent = `오늘 ${quizState.earnedToday} / ${QUIZ_DAILY_MAX} 코인`;
+    if (badge) badge.textContent = `오늘 ${quizState.earnedToday} / ${QUIZ_DAILY_MAX} 코인 · 순위 ${Math.min(quizState.roundsToday || 0, QUIZ_COUNTED_ROUNDS)}/${QUIZ_COUNTED_ROUNDS}판`;
   }
 
   async function renderQuizStart() {
@@ -4284,6 +4286,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const want = quizState.correct * QUIZ_REWARD;
     let granted = 0;
     let failed = false;
+    let counted = false;
+    let roundsToday = quizState.roundsToday || 0;
     if (quizState.correct > 0) {
       try {
         const ref = doc(studentsColRef, stu.id);
@@ -4294,16 +4298,25 @@ document.addEventListener('DOMContentLoaded', () => {
           const mk = monthKeyOf();
           const earned = d.gameDay === day ? Number(d.gameEarned || 0) : 0;
           granted = Math.max(0, Math.min(want, QUIZ_DAILY_MAX - earned));
-          const scores = { ...(d.quizScores || {}) };
-          scores[mk] = Number(scores[mk] || 0) + quizState.correct;
-          const patch = { quizScores: scores };
+          const rounds = d.quizDay === day ? Number(d.quizRounds || 0) : 0;
+          counted = rounds < QUIZ_COUNTED_ROUNDS;
+          const patch = {};
+          if (counted) {
+            const scores = { ...(d.quizScores || {}) };
+            scores[mk] = Number(scores[mk] || 0) + quizState.correct;
+            patch.quizScores = scores;
+            patch.quizDay = day;
+            patch.quizRounds = rounds + 1;
+          }
+          roundsToday = counted ? rounds + 1 : rounds;
           if (granted > 0) {
             patch.coins = d.coins + granted;
             patch.gameDay = day;
             patch.gameEarned = earned + granted;
           }
-          tx.update(ref, patch);
+          if (Object.keys(patch).length) tx.update(ref, patch);
           quizState.earnedToday = earned + granted;
+          quizState.roundsToday = roundsToday;
         });
       } catch (err) {
         console.error('퀴즈 결과 저장 실패:', err);
@@ -4312,6 +4325,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
     paintQuizBadge();
+    const rankNote = failed || quizState.correct === 0 ? ''
+      : counted ? `순위에 반영됐어요 (오늘 ${roundsToday}/${QUIZ_COUNTED_ROUNDS}판)`
+        : `오늘 순위에 반영되는 ${QUIZ_COUNTED_ROUNDS}판을 모두 했어요. 더 풀어도 순위 점수는 오르지 않아요.`;
     const msg = failed
       ? '코인을 저장하지 못했어요. 잠시 뒤에 다시 해 주세요.'
       : granted > 0 ? `${granted}코인을 받았어요!`
@@ -4320,6 +4336,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <h3>${quizState.picked.length}문제 중 ${quizState.correct}문제 정답!</h3>
       <div class="quiz-big">${failed ? '' : `+${granted}`}</div>
       <p>${msg}</p>
+      ${rankNote ? `<p>${rankNote}</p>` : ''}
       <button type="button" class="quiz-btn" id="quizAgainBtn">한 번 더</button>`;
     document.getElementById('quizAgainBtn')?.addEventListener('click', renderQuizStart);
     setTimeout(renderQuizBoard, 600);
@@ -5079,7 +5096,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=73`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=74`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5136,7 +5153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=73');
+  const audio = new Audio('./bgm/bgm.mp3?v=74');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
