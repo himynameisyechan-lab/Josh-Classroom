@@ -4772,7 +4772,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = ['🥇', '🥈', '🥉'];
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=142" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -4788,7 +4788,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!top.length) {
       html += '<p class="quiz-board-empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</p>';
     } else {
-      html += '<ol class="quiz-rank">' + top.map((r, i) => `<li class="${me && r.id === me.id ? 'me' : ''}"><span class="rk">${MEDALS[i] || i + 1}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}점</span></li>`).join('') + '</ol>';
+      html += '<ol class="quiz-rank">' + top.map((r, i) => `<li class="${i < 3 ? 'r' + (i + 1) : ''} ${me && r.id === me.id ? 'me' : ''}"><span class="rk">${MEDALS[i] || `<span class="rn">${i + 1}</span>`}</span><span class="nm">${esc(r.name)}</span><span class="sc">${r.score}점</span></li>`).join('') + '</ol>';
     }
     if (me) {
       const mine = rows.findIndex((r) => r.id === me.id);
