@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v81');
+console.info('정릉제일교회 3D v83');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=81`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=83`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=81').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=83').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -419,6 +419,66 @@ function createGmSummon() {
   const dispose = () => { [pillarGeo, coreGeo, glow.geometry, ring.geometry, ring2.geometry, dustGeo].forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); };
   return { group, update, dispose };
 }
+/* ===== 이달의 칭호 로그인 효과: 캐릭터를 은은한 금빛이 감싸고 가루가 올라간다 (약 2.5초) ===== */
+let crownTex = null;
+function createMonthlyFx() {
+  const T = THREE_LIB;
+  if (!summonTex) summonTex = makeSummonTextures();
+  if (!crownTex) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    g.shadowColor = '#f1d98a'; g.shadowBlur = 16;
+    drawCrown(g, 64, 66, 1.6, '#fdf2c4');
+    crownTex = new T.CanvasTexture(c); crownTex.colorSpace = T.SRGBColorSpace;
+  }
+  const DUR = 2.5;
+  const group = new T.Group();
+  const sprMat = (map, extra = {}) => new T.SpriteMaterial({ map, transparent: true, depthWrite: false, ...extra });
+  const auraMat = sprMat(summonTex.glow, { depthTest: false, color: 0xfff0b8 });
+  const aura = new T.Sprite(auraMat); aura.scale.set(1.9, 3.4, 1); aura.position.y = 1.35; aura.renderOrder = 12;
+  const crownMat = sprMat(crownTex, { depthTest: false });
+  const crown = new T.Sprite(crownMat); crown.scale.set(0.55, 0.55, 1); crown.renderOrder = 13;
+  const glowMat = new T.MeshBasicMaterial({ map: summonTex.glow, transparent: true, depthWrite: false, side: T.DoubleSide });
+  const glow = new T.Mesh(new T.CircleGeometry(1.5, 40), glowMat);
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.03; glow.renderOrder = 3;
+  const ringMat = new T.MeshBasicMaterial({ color: 0xf1d98a, transparent: true, depthWrite: false, side: T.DoubleSide });
+  const ring = new T.Mesh(new T.RingGeometry(0.94, 1.0, 64), ringMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = 3;
+  group.add(glow, ring, aura, crown);
+  const dustGeo = new T.SphereGeometry(1, 8, 6);
+  const dust = [];
+  for (let i = 0; i < 12; i += 1) {
+    const m = new T.MeshBasicMaterial({ color: i % 2 ? 0xfff1b0 : 0xffffff, transparent: true, depthWrite: false });
+    const d = new T.Mesh(dustGeo, m); d.renderOrder = 14;
+    d.userData = { r: 0.25 + Math.random() * 0.55, a: Math.random() * Math.PI * 2, y0: Math.random() * 0.6, sp: 0.5 + Math.random() * 0.7, size: 0.018 + Math.random() * 0.02, delay: Math.random() * 0.5 };
+    group.add(d); dust.push(d);
+  }
+  const mats = [auraMat, crownMat, glowMat, ringMat, ...dust.map((d) => d.material)];
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const update = (t) => {
+    if (t >= DUR) return false;
+    const fade = t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) / 1.0);
+    const intro = ease(t / 0.6);
+    auraMat.opacity = fade * intro * 0.38;
+    glowMat.opacity = fade * intro * 0.8;
+    const rs = 0.4 + ease(t / 0.8) * 0.9;
+    ring.scale.set(rs, rs, 1); ringMat.opacity = fade * 0.8;
+    crown.position.y = 3.0 + ease(t / 1.2) * 0.25;
+    crownMat.opacity = fade * Math.min(1, Math.max(0, (t - 0.4) / 0.5)) * 0.95;
+    dust.forEach((d) => {
+      const u = d.userData; const lt = t - u.delay;
+      if (lt < 0) { d.visible = false; return; }
+      d.visible = true;
+      const y = u.y0 + lt * u.sp * 1.6;
+      d.position.set(Math.cos(u.a + lt) * u.r, y, Math.sin(u.a + lt) * u.r);
+      d.scale.setScalar(u.size);
+      d.material.opacity = fade * Math.min(1, lt * 3) * Math.max(0, 1 - y / 2.8);
+    });
+    return true;
+  };
+  const dispose = () => { [glow.geometry, ring.geometry, dustGeo].forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); };
+  return { group, update, dispose };
+}
 function createWingVfx(kind, bodyMesh) {
   if (!bodyMesh.parent) return;
   const T = THREE_LIB;
@@ -543,7 +603,7 @@ const TITLE_DEFS = [
   { id: 'manner', en: 'WEEKLY GRACE & MANNERS', ko: '이번주 매너왕', tier: 'blue' },
   { id: 'focus', en: 'WEEKLY FOCUS MASTER', ko: '이번주 집중왕', tier: 'blue' }
 ];
-const TITLE_COLORS = { gold: { line: '#ffcc4d', fill: 'rgba(255,185,46,0.30)', text: '#ffe9a3', edge: '#6b3500' }, blue: { line: '#7fd3ff', fill: 'rgba(110,200,255,0.26)', text: '#eefaff', edge: '#0d4a75' } };
+const TITLE_COLORS = { gold: { line: '#f1d98a', fill: 'rgba(176,140,40,0.42)', text: '#fdf2c4', edge: '#3f3008' }, blue: { line: '#7fd3ff', fill: 'rgba(110,200,255,0.26)', text: '#eefaff', edge: '#0d4a75' } };
 let titleHolders = {};
 function titleIdsOf(studentId) {
   return TITLE_DEFS.filter((d) => studentId && titleHolders[d.id] === studentId).map((d) => d.id);
@@ -554,43 +614,46 @@ function drawStar4(g, sx, sy, r, q, fill) {
   g.lineTo(sx, sy + r); g.lineTo(sx - q, sy + q); g.lineTo(sx - r, sy); g.lineTo(sx - q, sy - q);
   g.closePath(); g.fillStyle = fill; g.fill();
 }
+function drawCrown(g, cx, cy, sc, fill) {
+  g.fillStyle = fill; g.beginPath();
+  g.moveTo(cx - 26 * sc, cy + 16 * sc); g.lineTo(cx - 30 * sc, cy - 14 * sc); g.lineTo(cx - 14 * sc, cy + 2 * sc);
+  g.lineTo(cx, cy - 20 * sc); g.lineTo(cx + 14 * sc, cy + 2 * sc); g.lineTo(cx + 30 * sc, cy - 14 * sc);
+  g.lineTo(cx + 26 * sc, cy + 16 * sc); g.closePath(); g.fill();
+}
+function hasMonthlyTitle(studentId) {
+  return titleIdsOf(studentId).some((id) => TITLE_DEFS.find((d) => d.id === id)?.tier === 'gold');
+}
 function makeTitleTexture(def) {
   const c = document.createElement('canvas');
   c.width = 2048; c.height = 128;
   const g = c.getContext('2d');
   const col = TITLE_COLORS[def.tier] || TITLE_COLORS.gold;
-  const grand = def.tier === 'gold'; // 이달의 칭호: 금색 + 화려하게
-  if (grand) {
-    const bg = g.createLinearGradient(0, 0, 0, 128);
-    bg.addColorStop(0, 'rgba(255,214,102,0.45)'); bg.addColorStop(0.5, 'rgba(255,170,30,0.30)'); bg.addColorStop(1, 'rgba(255,214,102,0.45)');
-    g.fillStyle = bg; g.fillRect(0, 0, 2048, 128);
-    g.fillStyle = '#fff0b0'; g.fillRect(0, 5, 2048, 6); g.fillRect(0, 117, 2048, 6);
-    g.fillStyle = '#ffb92e'; g.fillRect(0, 15, 2048, 2); g.fillRect(0, 111, 2048, 2);
+  const royal = def.tier === 'gold'; // 이달의 칭호: 앤틱 골드 + 이중 테두리 + 왕관
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  const units = 2; const unit = 2048 / units;
+  if (royal) {
+    g.fillStyle = 'rgba(176,140,40,0.42)'; g.fillRect(0, 0, 2048, 128);
+    g.strokeStyle = '#f1d98a'; g.lineWidth = 3;
+    g.strokeRect(8, 8, 2032, 112); g.strokeRect(17, 17, 2014, 94);
+    g.font = '700 40px "Noto Serif KR", Georgia, "Times New Roman", serif';
+    if ('letterSpacing' in g) g.letterSpacing = '3px';
+    for (let k = 0; k < units; k += 1) {
+      const x = unit * k + unit * 0.45;
+      g.lineWidth = 8; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
+      g.fillStyle = col.text; g.fillText(def.en, x, 66);
+      drawCrown(g, unit * k + unit * 0.945, 66, 0.8, '#fdf2c4');
+    }
   } else {
     g.fillStyle = col.fill; g.fillRect(0, 0, 2048, 128);
     g.fillStyle = col.line; g.fillRect(0, 8, 2048, 4); g.fillRect(0, 116, 2048, 4);
-  }
-  g.font = `${grand ? 900 : 800} ${grand ? 54 : 46}px "Noto Serif KR", Georgia, "Times New Roman", serif`;
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  if ('letterSpacing' in g) g.letterSpacing = grand ? '5px' : '3px';
-  const units = 2; const unit = 2048 / units;
-  for (let k = 0; k < units; k += 1) {
-    const x = unit * k + unit * 0.46;
-    g.lineWidth = grand ? 12 : 9; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
-    if (grand) {
-      const tg = g.createLinearGradient(0, 36, 0, 96);
-      tg.addColorStop(0, '#fffbe0'); tg.addColorStop(0.5, '#ffd54a'); tg.addColorStop(1, '#ffb300');
-      g.fillStyle = tg;
-    } else g.fillStyle = col.text;
-    g.fillText(def.en, x, 66);
-    const sx = unit * k + unit * 0.955;
-    if (grand) {
-      drawStar4(g, sx, 64, 26, 7, '#ffe27a');
-      drawStar4(g, sx, 64, 12, 4, '#ffffff');
-      drawStar4(g, sx - 44, 44, 9, 3, '#fff3b8');
-      drawStar4(g, sx + 40, 86, 8, 3, '#fff3b8');
-      drawStar4(g, unit * k + unit * 0.05, 64, 14, 4, '#ffe27a');
-    } else drawStar4(g, sx, 64, 16, 5, col.line);
+    g.font = '800 44px "Noto Serif KR", Georgia, "Times New Roman", serif';
+    if ('letterSpacing' in g) g.letterSpacing = '3px';
+    for (let k = 0; k < units; k += 1) {
+      const x = unit * k + unit * 0.46;
+      g.lineWidth = 9; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
+      g.fillStyle = col.text; g.fillText(def.en, x, 66);
+      drawStar4(g, unit * k + unit * 0.955, 64, 16, 5, col.line);
+    }
   }
   const tex = new THREE_LIB.CanvasTexture(c);
   tex.colorSpace = THREE_LIB.SRGBColorSpace;
@@ -755,7 +818,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v81 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v83 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -789,7 +852,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=81" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=83" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1118,6 +1181,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) {
           joinedName = stu.name;
           if (isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now()); // GM 입장: 소환 효과
+          else if (hasMonthlyTitle(stu.id)) room3D.pendingMonthlyFx.set(stu.id, Date.now()); // 이달의 칭호: 은은한 빛
         }
       }
     });
@@ -1166,6 +1230,7 @@ document.addEventListener('DOMContentLoaded', () => {
     studentEntries: new Map(),
     gmSummons: [],
     pendingGmSummons: new Map(),
+    pendingMonthlyFx: new Map(),
     effects: [],
     initialized: false
   };
@@ -2251,7 +2316,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=81`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=83`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2266,7 +2331,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=81').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=83').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3431,7 +3496,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=81`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=83`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3522,6 +3587,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!en?.group) return;
             room3D.pendingGmSummons.delete(id);
             const fx = createGmSummon();
+            room3D.scene.add(fx.group);
+            room3D.gmSummons.push({ id, fx, t0: sec });
+          });
+          room3D.pendingMonthlyFx.forEach((ts, id) => {
+            if (Date.now() - ts > 10000) { room3D.pendingMonthlyFx.delete(id); return; }
+            const en = room3D.studentEntries.get(id);
+            if (!en?.group) return;
+            room3D.pendingMonthlyFx.delete(id);
+            const fx = createMonthlyFx();
             room3D.scene.add(fx.group);
             room3D.gmSummons.push({ id, fx, t0: sec });
           });
@@ -4186,6 +4260,7 @@ document.addEventListener('DOMContentLoaded', () => {
       teacherTabBtn?.classList.add('hidden');
       changePwBtn?.classList.remove('hidden');
       if (stu && isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now());
+      else if (stu && hasMonthlyTitle(stu.id)) room3D.pendingMonthlyFx.set(stu.id, Date.now());
       recordDailyLogin(currentSession.studentId);
       syncClassNameUI();
       startPresenceHeartbeat(currentSession.studentId);
@@ -5508,7 +5583,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=81`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=83`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5565,7 +5640,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=81');
+  const audio = new Audio('./bgm/bgm.mp3?v=83');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
