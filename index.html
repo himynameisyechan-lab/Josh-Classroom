@@ -11,7 +11,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="./style.css?v=83" />
+  <link rel="stylesheet" href="./style.css?v=85" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -243,6 +243,14 @@
         <div class="classroom-stage-wrap">
           <div id="shalomToast" class="shalom-toast hidden" aria-live="polite"></div>
           <div id="classroom3dCanvasWrap" class="canvas-wrap classroom-canvas"></div>
+          <button type="button" id="fsBtn" class="fs-btn hidden" aria-label="전체화면">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span id="fsBtnText">전체화면</span>
+          </button>
+          <button type="button" id="fsChatBtn" class="fs-btn fs-chat-btn hidden" aria-label="채팅 켜기 끄기">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+            <span id="fsChatText">채팅 켜기</span>
+          </button>
 
           <button type="button" id="camTurnBtn" class="cam-turn-btn" aria-label="화면 돌리기">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z" fill="currentColor"/></svg>
@@ -477,8 +485,8 @@
     </button>
     <input id="bgmVolume" class="bgm-vol" type="range" min="0" max="100" value="35" aria-label="배경음악 볼륨" />
   </div>
-  <div id="buildTag">v83</div>
+  <div id="buildTag">v85</div>
 
-  <script type="module" src="./script.js?v=83"></script>
+  <script type="module" src="./script.js?v=85"></script>
 </body>
 </html>

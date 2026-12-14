@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v83');
+console.info('정릉제일교회 3D v85');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=83`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=85`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=83').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=85').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -818,7 +818,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v83 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v85 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -852,7 +852,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=83" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=85" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -2316,7 +2316,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=83`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=85`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2331,7 +2331,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=83').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=85').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3496,7 +3496,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=83`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=85`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3510,6 +3510,7 @@ document.addEventListener('DOMContentLoaded', () => {
           place(m.clone(true), 'h', 4.4, 16.9, 1.0, wz, -Math.PI / 2);
         });
       }, () => scene.remove(oldWindows));
+      loadProp('door', (m) => place(m, 'h', 3.7, 0, 0, 16.38, Math.PI));
       loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
       loadProp('piano', (m) => place(m, 'w', 2.8, 2.2, 0.24, -4.6, 0));
       loadProp('pew', (m) => {
@@ -3639,6 +3640,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (classroomDpad) classroomDpad.classList.toggle('hidden', !loggedStudent);
     document.getElementById('emoteBar')?.classList.toggle('hidden', !loggedStudent);
+    if (!document.body.classList.contains('fs-room')) document.getElementById('fsBtn')?.classList.toggle('hidden', currentSession?.role !== 'teacher');
     if (nametagOverlay) nametagOverlay.innerHTML = '';
 
     if (onlineStudents.length === 0 && nametagOverlay) {
@@ -3791,6 +3793,48 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('pointerleave', stopHold);
     });
   }
+  // ===== 교사 전체화면: 교실만 크게 (채팅은 켜고 끌 수 있음) =====
+  const fsBtn = document.getElementById('fsBtn');
+  const fsChatBtn = document.getElementById('fsChatBtn');
+  function setFsRoom(on) {
+    document.body.classList.toggle('fs-room', on);
+    if (!on) document.body.classList.remove('fs-chat');
+    fsBtn?.classList.toggle('hidden', !(currentSession?.role === 'teacher') || on);
+    fsChatBtn?.classList.toggle('hidden', !on);
+    if (fsBtn) fsBtn.querySelector('#fsBtnText').textContent = '전체화면';
+    if (fsChatBtn) fsChatBtn.querySelector('#fsChatText').textContent = '채팅 켜기';
+    const closeBtn = document.getElementById('fsCloseBtn');
+    if (on && !closeBtn) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = 'fsCloseBtn'; b.className = 'fs-btn';
+      b.innerHTML = '<span>✕ 나가기</span>';
+      b.addEventListener('click', () => exitFsRoom());
+      document.querySelector('.classroom-stage-wrap')?.appendChild(b);
+    }
+    if (!on) document.getElementById('fsCloseBtn')?.remove();
+    setTimeout(resizeAll3D, 60);
+    setTimeout(resizeAll3D, 400);
+  }
+  function enterFsRoom() {
+    if (currentSession?.role !== 'teacher') return;
+    setFsRoom(true);
+    const el = document.documentElement;
+    try { (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); } catch (e) { /* 아이폰 등은 화면 덮기 방식만 사용 */ }
+  }
+  function exitFsRoom() {
+    setFsRoom(false);
+    try { if (document.fullscreenElement) document.exitFullscreen?.(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen?.(); } catch (e) { /* ignore */ }
+  }
+  fsBtn?.addEventListener('click', enterFsRoom);
+  fsChatBtn?.addEventListener('click', () => {
+    const on = document.body.classList.toggle('fs-chat');
+    fsChatBtn.querySelector('#fsChatText').textContent = on ? '채팅 끄기' : '채팅 켜기';
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('fs-room')) setFsRoom(false);
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('fs-room')) exitFsRoom(); });
+
   // ===== 춤 / 점프: 내 화면에서 바로 재생 + 내 문서에 신호를 남겨 친구 화면에도 보이게 =====
   const emoteSeen = new Map();
   function playEmoteFor(studentId, kind) {
@@ -5071,6 +5115,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   logoutBtn?.addEventListener('click', async () => {
+    if (document.body.classList.contains('fs-room')) exitFsRoom();
     const leavingRole = currentSession?.role || null;
     const leavingStudentId = leavingRole === 'student' ? currentSession.studentId : null;
     const clearedTime = Date.now();
@@ -5583,7 +5628,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=83`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=85`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5640,7 +5685,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=83');
+  const audio = new Audio('./bgm/bgm.mp3?v=85');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
