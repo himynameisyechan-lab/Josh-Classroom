@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v70');
+console.info('정릉제일교회 3D v71');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -172,13 +172,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=70`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=71`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=70').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=71').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -469,18 +469,25 @@ function createGmVfx(bodyMesh) {
   const tex = makeGmBandTexture();
   disposables.push(tex);
   const bands = [];
-  [{ r: 1.18, tilt: 0.22, speed: 0.55 }, { r: 1.38, tilt: -0.24, speed: -0.42 }].forEach((cfg) => {
-    const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, depthWrite: false, depthTest: true });
+  // 투명 띠는 그리는 순서가 섞이기 쉬워서, 띠마다 '뒤쪽 면'과 '앞쪽 면'을 따로 만들어
+  // 큰 띠 뒤 → 작은 띠 뒤 → 작은 띠 앞 → 큰 띠 앞 순서로 그린다.
+  [{ r: 1.38, tilt: -0.24, speed: -0.42, back: 6, front: 9 }, { r: 1.18, tilt: 0.22, speed: 0.55, back: 7, front: 8 }].forEach((cfg) => {
     const geo = new T.CylinderGeometry(cfg.r, cfg.r, 0.24, 96, 1, true);
-    const mesh = new T.Mesh(geo, mat);
-    mesh.renderOrder = 6;
     const pivot = new T.Group();
     pivot.position.set(0, 0.74, 0);
     pivot.rotation.z = cfg.tilt;
-    pivot.add(mesh);
+    const spin = new T.Group();
+    pivot.add(spin);
+    [['back', T.BackSide, cfg.back], ['front', T.FrontSide, cfg.front]].forEach(([, side, order]) => {
+      const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side, depthWrite: false, depthTest: true });
+      const mesh = new T.Mesh(geo, mat);
+      mesh.renderOrder = order;
+      spin.add(mesh);
+      disposables.push(mat);
+    });
     group.add(pivot);
-    disposables.push(geo, mat);
-    bands.push({ mesh, speed: cfg.speed });
+    disposables.push(geo);
+    bands.push({ mesh: spin, speed: cfg.speed });
   });
   const anim = [(dt, t) => {
     bands.forEach((b) => { b.mesh.rotation.y = t * b.speed; });
@@ -531,7 +538,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v70 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v71 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -564,7 +571,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=70" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=71" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1982,7 +1989,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=70`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=71`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -1997,7 +2004,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=70').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=71').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3144,7 +3151,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=70`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=71`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4913,7 +4920,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=70`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=71`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4970,7 +4977,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=70');
+  const audio = new Audio('./bgm/bgm.mp3?v=71');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
