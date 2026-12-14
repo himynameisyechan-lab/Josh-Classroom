@@ -1862,3 +1862,27 @@ html, body {
 .pw-dialog h3 { margin: 0 0 4px; font-size: 18px; }
 .pw-msg { min-height: 18px; margin: 0; font-size: 13px; color: #c0392b; }
 .pw-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* 춤 / 점프 버튼 + 작아진 조작 키 (모바일 기준: 32px) */
+.emote-bar { position: absolute; right: 120px; bottom: 10px; z-index: 15; display: flex; gap: 4px; align-items: flex-end; touch-action: manipulation; }
+.emote-btn { width: 32px; height: 32px; border: 0; border-radius: 10px; color: #2b1700; background: linear-gradient(180deg, #fff0b8, #ffcf5a 55%, #f0a82a); box-shadow: 0 2px 0 #8a5412, 0 4px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6); display: flex; align-items: center; justify-content: center; cursor: pointer; user-select: none; padding: 0; }
+.emote-btn svg { width: 18px; height: 18px; }
+.emote-btn:active, .emote-btn:disabled { transform: translateY(2px); box-shadow: 0 0 0 #8a5412; filter: brightness(.9); }
+.classroom-stage-wrap .dpad-pad { right: 10px; bottom: 10px; gap: 3px; }
+.classroom-stage-wrap .dpad-middle { gap: 3px; }
+.classroom-stage-wrap .dpad-pad .dpad-btn { width: 32px; height: 32px; border-radius: 10px; box-shadow: 0 2px 0 #1c2f8a, 0 4px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.4); }
+.classroom-stage-wrap .dpad-pad .dpad-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #8a5412; }
+.classroom-stage-wrap .dpad-pad .dpad-btn svg { width: 13px; height: 13px; }
+.classroom-stage-wrap .cam-turn-btn { right: 10px; top: 10px; bottom: auto; height: 26px; padding: 0 8px; gap: 4px; font-size: 10px; border-radius: 10px; box-shadow: 0 2px 0 #8a5412, 0 4px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6); }
+.classroom-stage-wrap .cam-turn-btn svg { width: 12px; height: 12px; }
+@media (min-width: 701px) {
+  .emote-bar { right: 178px; bottom: 24px; gap: 6px; }
+  .emote-btn { width: 44px; height: 44px; border-radius: 13px; }
+  .emote-btn svg { width: 24px; height: 24px; }
+  .classroom-stage-wrap .dpad-pad { right: 24px; bottom: 24px; gap: 6px; }
+  .classroom-stage-wrap .dpad-middle { gap: 6px; }
+  .classroom-stage-wrap .dpad-pad .dpad-btn { width: 44px; height: 44px; border-radius: 13px; }
+  .classroom-stage-wrap .dpad-pad .dpad-btn svg { width: 17px; height: 17px; }
+  .classroom-stage-wrap .cam-turn-btn { right: 24px; top: 20px; height: 32px; padding: 0 12px; font-size: 13px; border-radius: 12px; }
+  .classroom-stage-wrap .cam-turn-btn svg { width: 16px; height: 16px; }
+}

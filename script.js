@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v78');
+console.info('정릉제일교회 3D v80');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=78`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=80`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=78').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=80').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -300,7 +300,7 @@ function makeSparkleStar(color) {
   const T = THREE_LIB;
   if (!sparkleGeo) sparkleGeo = new T.OctahedronGeometry(1, 0);
   const mk = (c) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
-  const outline = mk(0xb36b00); // 밝은 바닥/날개 위에서도 보이도록 진한 금색 테두리
+  const outline = mk(0xc8902a); // 밝은 바닥/날개 위에서도 보이도록 은은한 금색 테두리
   const body = mk(color);
   const core = mk(0xffffff);
   const star = new T.Group();
@@ -312,11 +312,112 @@ function makeSparkleStar(color) {
       star.add(m);
     });
   };
-  add(outline, 0.42, 1.45, 30);
-  add(body, 0.30, 1.2, 31);
-  add(core, 0.14, 0.62, 32);
+  add(outline, 0.30, 1.35, 30);
+  add(body, 0.20, 1.1, 31);
+  add(core, 0.09, 0.55, 32);
   star.visible = false;
   return { star, mats: [outline, body, core] };
+}
+/* ===== GM 소환 효과: 발밑에 금빛 원이 퍼지고 은은한 금빛 기둥이 하늘까지 솟았다가 사라진다 (약 3.2초) ===== */
+function makeSummonTextures() {
+  const T = THREE_LIB;
+  const mk = (w, h, draw) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    draw(c.getContext('2d'), w, h);
+    const t = new T.CanvasTexture(c);
+    t.colorSpace = T.SRGBColorSpace;
+    return t;
+  };
+  // 기둥: 위(하늘)로 갈수록 투명, 아래는 진한 금빛 (캔버스 위쪽 = 기둥 꼭대기)
+  const pillar = mk(8, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, 'rgba(255,240,190,0)');
+    gr.addColorStop(0.55, 'rgba(255,226,140,0.28)');
+    gr.addColorStop(1, 'rgba(255,214,102,0.8)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const core = mk(8, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.6, 'rgba(255,252,235,0.3)');
+    gr.addColorStop(1, 'rgba(255,255,255,0.85)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  const glow = mk(128, 128, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+    gr.addColorStop(0, 'rgba(255,236,160,0.95)');
+    gr.addColorStop(0.5, 'rgba(255,214,102,0.4)');
+    gr.addColorStop(1, 'rgba(255,214,102,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+  return { pillar, core, glow };
+}
+let summonTex = null;
+function createGmSummon() {
+  const T = THREE_LIB;
+  if (!summonTex) summonTex = makeSummonTextures();
+  const DUR = 3.2;
+  const H = 16;
+  const group = new T.Group();
+  const basic = (opts) => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, ...opts });
+  const pillarGeo = new T.CylinderGeometry(0.72, 0.8, H, 40, 1, true); pillarGeo.translate(0, H / 2, 0);
+  const coreGeo = new T.CylinderGeometry(0.26, 0.3, H, 24, 1, true); coreGeo.translate(0, H / 2, 0);
+  const pillarMat = basic({ map: summonTex.pillar });
+  const coreMat = basic({ map: summonTex.core });
+  const pillar = new T.Mesh(pillarGeo, pillarMat); pillar.renderOrder = 4;
+  const core = new T.Mesh(coreGeo, coreMat); core.renderOrder = 5;
+  const glowMat = basic({ map: summonTex.glow });
+  const glow = new T.Mesh(new T.CircleGeometry(1.7, 40), glowMat);
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.03; glow.renderOrder = 3;
+  const ringMat = basic({ color: 0xffd966 });
+  const ring = new T.Mesh(new T.RingGeometry(0.93, 1.0, 64), ringMat);
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = 3;
+  const ring2Mat = basic({ color: 0xfff4c8 });
+  const ring2 = new T.Mesh(new T.RingGeometry(0.93, 1.0, 64), ring2Mat);
+  ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.06; ring2.renderOrder = 3;
+  group.add(glow, ring, ring2, pillar, core);
+  // 기둥을 따라 올라가는 반짝이 가루
+  const dustGeo = new T.SphereGeometry(1, 8, 6);
+  const dust = [];
+  for (let i = 0; i < 16; i += 1) {
+    const m = basic({ color: i % 2 ? 0xfff1b0 : 0xffffff });
+    const d = new T.Mesh(dustGeo, m);
+    d.renderOrder = 6;
+    const a = Math.random() * Math.PI * 2;
+    d.userData = { r: 0.15 + Math.random() * 0.6, a, y0: Math.random() * 2, sp: 2.5 + Math.random() * 3.5, size: 0.02 + Math.random() * 0.03, delay: Math.random() * 0.6 };
+    group.add(d); dust.push(d);
+  }
+  const mats = [pillarMat, coreMat, glowMat, ringMat, ring2Mat, ...dust.map((d) => d.material)];
+  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const update = (t) => {
+    if (t >= DUR) return false;
+    const grow = ease((t - 0.25) / 0.7);               // 기둥이 솟는 정도
+    const fade = t < 2.0 ? 1 : Math.max(0, 1 - (t - 2.0) / 1.2); // 마지막에 옅어짐
+    const intro = ease(t / 0.5);
+    pillar.scale.set(1, Math.max(0.001, grow), 1);
+    core.scale.set(1, Math.max(0.001, grow), 1);
+    const wob = 1 + Math.sin(t * 5) * 0.03;
+    pillar.scale.x = pillar.scale.z = wob;
+    pillarMat.opacity = fade * intro * 0.95;
+    coreMat.opacity = fade * intro * 0.8;
+    glowMat.opacity = fade * intro * 0.9;
+    const rs = 0.3 + ease(t / 0.6) * 1.05;
+    ring.scale.set(rs, rs, 1); ring2.scale.set(rs * 0.68, rs * 0.68, 1);
+    ringMat.opacity = fade * 0.85; ring2Mat.opacity = fade * 0.6;
+    dust.forEach((d) => {
+      const u = d.userData; const lt = t - u.delay;
+      if (lt < 0) { d.visible = false; return; }
+      d.visible = true;
+      const y = (u.y0 + lt * u.sp) % (H * 0.7);
+      d.position.set(Math.cos(u.a + lt) * u.r, y, Math.sin(u.a + lt) * u.r);
+      d.scale.setScalar(u.size);
+      d.material.opacity = fade * Math.min(1, y * 2) * Math.max(0, 1 - y / (H * 0.7));
+    });
+    return true;
+  };
+  const dispose = () => { [pillarGeo, coreGeo, glow.geometry, ring.geometry, ring2.geometry, dustGeo].forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); };
+  return { group, update, dispose };
 }
 function createWingVfx(kind, bodyMesh) {
   if (!bodyMesh.parent) return;
@@ -368,7 +469,7 @@ function createWingVfx(kind, bodyMesh) {
     });
   }
   // 3초마다 터지는 반짝이
-  const COUNT = kind === 'wings_archangel' ? 10 : 7;
+  const COUNT = kind === 'wings_archangel' ? 6 : 4;
   const LIFE = 1.3;
   const PERIOD = 3;
   const colors = [0xfff3b0, 0xffd45a, 0xffffff, 0xffe27a];
@@ -379,8 +480,8 @@ function createWingVfx(kind, bodyMesh) {
     disposables.push(...s.mats);
     stars.push({ ...s, born: 0, x: 0, y: 0, z: 0, size: 0.05, spin: 0, delay: 0 });
   }
-  const ringMat = new T.MeshBasicMaterial({ color: 0xffc933, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, side: T.DoubleSide });
-  const ring = new T.Mesh(new T.TorusGeometry(1, 0.035, 8, 56), ringMat);
+  const ringMat = new T.MeshBasicMaterial({ color: 0xffd966, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, side: T.DoubleSide });
+  const ring = new T.Mesh(new T.TorusGeometry(1, 0.018, 8, 56), ringMat);
   ring.rotation.x = Math.PI / 2;
   ring.position.y = 0.03;
   ring.renderOrder = 29;
@@ -401,7 +502,7 @@ function createWingVfx(kind, bodyMesh) {
         st.x = Math.cos(ang) * r;
         st.z = Math.sin(ang) * r * 0.55;
         st.y = 0.05 + Math.random() * 1.5;
-        st.size = 0.035 + Math.random() * 0.045;
+        st.size = 0.016 + Math.random() * 0.02;
         st.spin = (Math.random() - 0.5) * 3;
         st.delay = Math.random() * 0.45;
         st.born = t;
@@ -425,7 +526,7 @@ function createWingVfx(kind, bodyMesh) {
     if (ring.visible) {
       const r = 0.15 + ringU * 0.85;
       ring.scale.set(r, r, r);
-      ringMat.opacity = (1 - ringU) * 0.9;
+      ringMat.opacity = (1 - ringU) * 0.5;
     }
   });
   group.matrixAutoUpdate = false;
@@ -546,7 +647,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v78 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v80 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -579,7 +680,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=78" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=80" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -905,7 +1006,10 @@ document.addEventListener('DOMContentLoaded', () => {
     students.forEach((stu) => {
       if (isStudentOnline(stu, now)) {
         nextOnlineIds.add(stu.id);
-        if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) joinedName = stu.name;
+        if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) {
+          joinedName = stu.name;
+          if (isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now()); // GM 입장: 소환 효과
+        }
       }
     });
     let leftName = null;
@@ -951,6 +1055,8 @@ document.addEventListener('DOMContentLoaded', () => {
     renderer: null,
     boardMesh: null,
     studentEntries: new Map(),
+    gmSummons: [],
+    pendingGmSummons: new Map(),
     effects: [],
     initialized: false
   };
@@ -2036,7 +2142,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=78`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=80`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2051,7 +2157,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=78').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=80').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2074,7 +2180,25 @@ document.addEventListener('DOMContentLoaded', () => {
     attachAvatarParts(body, gender, (a?._gm && bodyModels.gm) ? { ...a, _gmModel: true } : a);
     const mixer = new T.AnimationMixer(body);
     const walk = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
-    group.userData.rig = { mixer, walk: mixer.clipAction(walk), last: null };
+    const rig = { mixer, walk: mixer.clipAction(walk), last: null, clips: gltf.animations, emote: null };
+    // 춤 / 점프: 한 번 재생하고 끝나면 원래 자세로
+    rig.playEmote = (kind) => {
+      const clip = T.AnimationClip.findByName(gltf.animations, kind === 'jump' ? '_360_Power_Spin_Jump' : 'ymca_dance');
+      if (!clip) return 0;
+      if (rig.emote) { rig.emote.stop(); rig.emote = null; }
+      const act = mixer.clipAction(clip);
+      act.reset();
+      act.setLoop(T.LoopOnce, 1);
+      act.clampWhenFinished = false;
+      rig.walk.stop();
+      act.play();
+      rig.emote = act;
+      return clip.duration;
+    };
+    mixer.addEventListener('finished', (e) => {
+      if (rig.emote && e.action === rig.emote) { rig.emote.stop(); rig.emote = null; }
+    });
+    group.userData.rig = rig;
     return group;
   }
 
@@ -3198,7 +3322,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=78`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=80`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3266,7 +3390,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (rig) {
               const dt = Math.min(0.05, sec - (rig.last ?? sec));
               rig.last = sec;
-              if (dist > 0.02) rig.walk.play(); else rig.walk.stop();
+              if (rig.emote && dist > 0.05) { rig.emote.stop(); rig.emote = null; }
+              if (!rig.emote) {
+                if (dist > 0.02) rig.walk.play(); else rig.walk.stop();
+              }
               rig.mixer.update(dt);
             }
             const pivots = entry.group.userData?.limbPivots;
@@ -3278,6 +3405,27 @@ document.addEventListener('DOMContentLoaded', () => {
               pivots.armPivots[1].rotation.x = swing * 0.8;
             }
           });
+
+          // GM 소환 효과: 캐릭터가 화면에 나타나면 시작하고, 캐릭터 위치를 따라간다
+          room3D.pendingGmSummons.forEach((ts, id) => {
+            if (Date.now() - ts > 10000) { room3D.pendingGmSummons.delete(id); return; } // 오래된 신호는 버림
+            const en = room3D.studentEntries.get(id);
+            if (!en?.group) return;
+            room3D.pendingGmSummons.delete(id);
+            const fx = createGmSummon();
+            room3D.scene.add(fx.group);
+            room3D.gmSummons.push({ id, fx, t0: sec });
+          });
+          for (let i = room3D.gmSummons.length - 1; i >= 0; i -= 1) {
+            const g = room3D.gmSummons[i];
+            const en = room3D.studentEntries.get(g.id);
+            if (en?.group) g.fx.group.position.set(en.group.position.x, 0, en.group.position.z);
+            if (!g.fx.update(sec - g.t0)) {
+              room3D.scene.remove(g.fx.group);
+              g.fx.dispose();
+              room3D.gmSummons.splice(i, 1);
+            }
+          }
 
           room3D.updateCamera?.();
           animateAvatarEffects(room3D.effects, sec);
@@ -3307,6 +3455,7 @@ document.addEventListener('DOMContentLoaded', () => {
         : '교사 관전 모드';
     }
     if (classroomDpad) classroomDpad.classList.toggle('hidden', !loggedStudent);
+    document.getElementById('emoteBar')?.classList.toggle('hidden', !loggedStudent);
     if (nametagOverlay) nametagOverlay.innerHTML = '';
 
     if (onlineStudents.length === 0 && nametagOverlay) {
@@ -3458,6 +3607,49 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('pointerleave', stopHold);
     });
   }
+  // ===== 춤 / 점프: 내 화면에서 바로 재생 + 내 문서에 신호를 남겨 친구 화면에도 보이게 =====
+  const emoteSeen = new Map();
+  function playEmoteFor(studentId, kind) {
+    const entry = room3D.studentEntries.get(studentId);
+    const rig = entry?.group?.userData?.rig;
+    return rig?.playEmote ? rig.playEmote(kind) : 0;
+  }
+  let emoteCooling = false;
+  async function sendEmote(kind) {
+    const me = getLoggedInStudent();
+    if (!me || emoteCooling) return;
+    const dur = playEmoteFor(me.id, kind);
+    if (!dur) return;
+    emoteCooling = true;
+    const btns = [document.getElementById('danceBtn'), document.getElementById('jumpBtn')];
+    btns.forEach((b) => { if (b) b.disabled = true; });
+    setTimeout(() => { emoteCooling = false; btns.forEach((b) => { if (b) b.disabled = false; }); }, Math.max(2000, dur * 1000 + 300));
+    try {
+      const at = Math.max(Date.now(), Number(me.emoteAt || 0) + 1600);
+      me.emote = kind; me.emoteAt = at;
+      emoteSeen.set(me.id, at);
+      await updateDoc(doc(studentsColRef, me.id), { emote: kind, emoteAt: at });
+    } catch (err) {
+      console.warn('동작 신호 보내기 실패:', err);
+    }
+  }
+  document.getElementById('danceBtn')?.addEventListener('click', () => sendEmote('dance'));
+  document.getElementById('jumpBtn')?.addEventListener('click', () => sendEmote('jump'));
+  // 친구가 보낸 동작 신호 받기 (처음 불러올 때와 오래된 신호는 무시)
+  function handleEmoteSignals() {
+    const meId = currentSession?.role === 'student' ? currentSession.studentId : null;
+    students.forEach((stu) => {
+      const at = Number(stu.emoteAt || 0);
+      if (!at || emoteSeen.get(stu.id) === at) return;
+      const first = !emoteSeen.has(stu.id);
+      emoteSeen.set(stu.id, at);
+      if (first || stu.id === meId) return;
+      if (Math.abs(Date.now() - at) > 15000) return;
+      if (stu.emote === 'dance' || stu.emote === 'jump') playEmoteFor(stu.id, stu.emote);
+    });
+  }
+  window.__handleEmoteSignals = handleEmoteSignals;
+
   window.addEventListener('pointerup', stopHold);
   window.addEventListener('pointercancel', stopHold);
 
@@ -3881,6 +4073,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.add('hidden');
       changePwBtn?.classList.remove('hidden');
+      if (stu && isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now());
       recordDailyLogin(currentSession.studentId);
       syncClassNameUI();
       startPresenceHeartbeat(currentSession.studentId);
@@ -5026,6 +5219,7 @@ document.addEventListener('DOMContentLoaded', () => {
         students = list.slice(0, MAX_STUDENTS);
 
         applyPresenceChange(prevById);
+        window.__handleEmoteSignals?.();
 
         syncClassNameUI();
 
@@ -5137,7 +5331,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=78`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=80`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5194,7 +5388,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=78');
+  const audio = new Audio('./bgm/bgm.mp3?v=80');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
