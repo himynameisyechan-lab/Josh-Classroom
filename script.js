@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v71');
+console.info('정릉제일교회 3D v73');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -28,6 +28,9 @@ import {
   inMemoryPersistence,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
+  updatePassword,
   signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
@@ -50,6 +53,10 @@ const db = getFirestore(app);
 const auth = initializeAuth(app, { persistence: inMemoryPersistence });
 const signupAuth = initializeAuth(initializeApp(firebaseConfig, 'signup'), { persistence: inMemoryPersistence });
 const toEmail = (id) => `${id.trim().toLowerCase()}@church.example`;
+// 비밀번호 초기화를 하면 새 로그인 계정(아이디.r2, .r3 …)으로 옮겨 가므로 버전별 이메일을 만든다
+const MAX_AUTH_VER = 5;
+const toEmailV = (id, ver) => (ver > 1 ? `${id.trim().toLowerCase()}.r${ver}@church.example` : toEmail(id));
+const RESET_PASSWORD = '000000';
 const classroomDocRef = doc(db, 'classrooms', 'main');
 const studentsColRef = collection(db, 'classrooms', 'main', 'students');
 const messagesColRef = collection(db, 'classrooms', 'main', 'messages');
@@ -172,13 +179,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=71`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=73`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=71').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=73').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -538,7 +545,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v71 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v73 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -571,7 +578,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=71" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=73" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -824,6 +831,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const headerClassTitle = document.getElementById('headerClassTitle');
   const classroomTabBtn = document.getElementById('classroomTabBtn');
   const wardrobeTabBtn = document.getElementById('wardrobeTabBtn');
+  const changePwBtn = document.getElementById('changePwBtn');
   const shopTabBtn = document.getElementById('shopTabBtn');
   const teacherTabBtn = document.getElementById('teacherTabBtn');
   const logoutBtn = document.getElementById('logoutBtn');
@@ -1989,7 +1997,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=71`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=73`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2004,7 +2012,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=71').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=73').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3151,7 +3159,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=71`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=73`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3821,6 +3829,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('friendsTabBtn')?.classList.add('hidden');
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.remove('hidden');
+      changePwBtn?.classList.add('hidden');
       syncClassNameUI();
       switchTab(initialTab === 'wardrobe' || initialTab === 'shop' ? 'classroom' : initialTab);
     } else {
@@ -3832,6 +3841,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('friendsTabBtn')?.classList.remove('hidden');
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.add('hidden');
+      changePwBtn?.classList.remove('hidden');
       recordDailyLogin(currentSession.studentId);
       syncClassNameUI();
       startPresenceHeartbeat(currentSession.studentId);
@@ -4512,6 +4522,58 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('friendsTabBtn')?.addEventListener('click', () => switchTab('friends'));
   document.getElementById('hallTabBtn')?.addEventListener('click', () => switchTab('hall'));
 
+  // 학생이 직접 비밀번호를 바꾸는 창
+  changePwBtn?.addEventListener('click', () => {
+    if (currentSession?.role !== 'student') return;
+    if (document.getElementById('pwDialog')) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'pwDialog';
+    wrap.className = 'pw-dialog-back';
+    wrap.innerHTML = `
+      <form class="pw-dialog" autocomplete="off">
+        <h3>비밀번호 변경</h3>
+        <input type="password" class="text-input" id="pwOld" placeholder="지금 비밀번호" required />
+        <input type="password" class="text-input" id="pwNew" placeholder="새 비밀번호 (6자 이상)" minlength="6" required />
+        <input type="password" class="text-input" id="pwNew2" placeholder="새 비밀번호 한 번 더" minlength="6" required />
+        <p class="pw-msg" id="pwMsg"></p>
+        <div class="pw-actions">
+          <button type="button" class="ghost-btn" id="pwCancel">취소</button>
+          <button type="submit" class="small-btn" id="pwSave">변경하기</button>
+        </div>
+      </form>`;
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.querySelector('#pwCancel').addEventListener('click', close);
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+    wrap.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = wrap.querySelector('#pwMsg');
+      const oldPw = wrap.querySelector('#pwOld').value;
+      const n1 = wrap.querySelector('#pwNew').value;
+      const n2 = wrap.querySelector('#pwNew2').value;
+      if (n1.length < 6) { msg.textContent = '새 비밀번호는 6자 이상이어야 해요.'; return; }
+      if (n1 !== n2) { msg.textContent = '새 비밀번호 두 개가 서로 달라요.'; return; }
+      if (n1 === oldPw) { msg.textContent = '지금 비밀번호와 다른 것으로 정해 주세요.'; return; }
+      const btn = wrap.querySelector('#pwSave');
+      btn.disabled = true; msg.textContent = '변경 중…';
+      try {
+        const user = auth.currentUser;
+        const cred = EmailAuthProvider.credential(user.email, oldPw);
+        await reauthenticateWithCredential(user, cred);
+        await updatePassword(user, n1);
+        close();
+        alert('비밀번호가 변경되었어요. 다음 로그인부터 새 비밀번호를 사용하세요.');
+      } catch (err) {
+        const c = err?.code || '';
+        msg.textContent = /wrong-password|invalid-credential/.test(c) ? '지금 비밀번호가 맞지 않아요.'
+          : /too-many/.test(c) ? '시도가 너무 많아요. 잠시 후 다시 해 주세요.'
+          : `변경 실패: ${err.message}`;
+        btn.disabled = false;
+      }
+    });
+    wrap.querySelector('#pwOld').focus();
+  });
+
   logoutBtn?.addEventListener('click', async () => {
     const leavingRole = currentSession?.role || null;
     const leavingStudentId = leavingRole === 'student' ? currentSession.studentId : null;
@@ -4554,9 +4616,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function login(id, password, role) {
     try {
-      const { user } = await signInWithEmailAndPassword(auth, toEmail(id), password);
-      const ref = role === 'teacher' ? doc(db, 'teachers', user.uid) : doc(studentsColRef, user.uid);
-      if (!(await getDoc(ref)).exists()) throw new Error('권한 없음');
+      let user = null;
+      let usedVer = 1;
+      if (role === 'teacher') {
+        ({ user } = await signInWithEmailAndPassword(auth, toEmail(id), password));
+        if (!(await getDoc(doc(db, 'teachers', user.uid))).exists()) throw new Error('권한 없음');
+      } else {
+        // 초기화된 계정이면 새 버전 이메일로 로그인된다. 마지막으로 성공한 버전을 먼저 시도.
+        const key = `authVer:${id.trim().toLowerCase()}`;
+        let hint = 1;
+        try { hint = Number(localStorage.getItem(key)) || 1; } catch (e) { /* ignore */ }
+        const order = [hint, ...[1, 2, 3, 4, 5].filter((v) => v !== hint)].filter((v) => v <= MAX_AUTH_VER);
+        let lastErr = null;
+        for (const ver of order) {
+          try {
+            const cred = await signInWithEmailAndPassword(auth, toEmailV(id, ver), password);
+            if (!(await getDoc(doc(studentsColRef, cred.user.uid))).exists()) {
+              await signOut(auth);
+              lastErr = new Error('옛 계정');
+              continue;
+            }
+            user = cred.user;
+            usedVer = ver;
+            break;
+          } catch (err) {
+            lastErr = err;
+            if (/too-many-requests/.test(err?.code || '')) break;
+          }
+        }
+        if (!user) throw lastErr || new Error('로그인 실패');
+        try { localStorage.setItem(key, String(usedVer)); } catch (e) { /* ignore */ }
+      }
       const loginTime = Date.now();
       setLocalClearedAt(role === 'teacher' ? 'teacher' : user.uid, loginTime);
       await startSync();
@@ -4566,7 +4656,9 @@ document.addEventListener('DOMContentLoaded', () => {
       console.error(err);
       stopSync();
       await signOut(auth);
-      alert('로그인할 수 없습니다. 아이디와 비밀번호를 확인해 주세요.');
+      alert(/too-many-requests/.test(err?.code || '')
+        ? '시도가 너무 많아요. 잠시 후 다시 해 주세요.'
+        : '로그인할 수 없습니다. 아이디와 비밀번호를 확인해 주세요.');
     }
   }
 
@@ -4618,6 +4710,8 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         await setDoc(doc(studentsColRef, user.uid), {
           name,
+          loginId: loginId.toLowerCase(),
+          authVer: 1,
           gender: female ? 'female' : 'male',
           coins: 0,
           x: spawn.x,
@@ -4649,6 +4743,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // 비밀번호 초기화: 새 로그인 계정(비번 000000)을 만들고 학생 정보를 그대로 옮긴 뒤 옛 정보를 지운다
+  async function resetStudentPassword(stu, btn) {
+    if (currentSession?.role !== 'teacher') return;
+    if (!stu.loginId) return alert('먼저 이 학생의 "아이디 입력"을 눌러 로그인 아이디를 등록해 주세요.');
+    const curVer = Number(stu.authVer) || 1;
+    const newVer = curVer + 1;
+    if (newVer > MAX_AUTH_VER) return alert('이 학생은 더 이상 초기화할 수 없어요 (최대 4번). 선생님께 문의해 주세요.');
+    if (!confirm(`${stu.name} 학생의 비밀번호를 ${RESET_PASSWORD}(으)로 초기화할까요?\n코인·옷·기록은 그대로 유지됩니다.`)) return;
+    btn.disabled = true;
+    const oldRef = doc(studentsColRef, stu.id);
+    try {
+      const snap = await getDoc(oldRef);
+      if (!snap.exists()) throw new Error('학생 정보를 찾을 수 없어요.');
+      const raw = snap.data();
+      const email = toEmailV(stu.loginId, newVer);
+      let uid;
+      try {
+        ({ user: { uid } } = await createUserWithEmailAndPassword(signupAuth, email, RESET_PASSWORD));
+      } catch (err) {
+        if (err?.code !== 'auth/email-already-in-use') throw err;
+        ({ user: { uid } } = await signInWithEmailAndPassword(signupAuth, email, RESET_PASSWORD));
+      }
+      await setDoc(doc(studentsColRef, uid), {
+        ...raw, loginId: stu.loginId.toLowerCase(), authVer: newVer, online: false, lastSeen: 0
+      });
+      await deleteDoc(oldRef);
+      alert(`${stu.name} 학생의 비밀번호가 ${RESET_PASSWORD}(으)로 초기화되었어요.\n로그인 후 "비밀번호 변경"으로 바꾸도록 안내해 주세요.`);
+    } catch (err) {
+      console.error('비번 초기화 실패:', err);
+      alert(`초기화 실패: ${err.message}`);
+    } finally {
+      try { await signOut(signupAuth); } catch (e) { /* ignore */ }
+      btn.disabled = false;
+    }
+  }
+
   function renderTeacherPanel() {
     if (!teacherStudentList) return;
     syncClassNameUI();
@@ -4664,6 +4794,30 @@ document.addEventListener('DOMContentLoaded', () => {
       nameEl.textContent = stu.name;
       const genderText = stu.gender === 'female' ? '여' : '남';
       info.append(nameEl, ` (${genderText}) · ${stu.coins} 코인`);
+
+      const idLine = document.createElement('div');
+      idLine.className = 'student-login-id';
+      if (stu.loginId) {
+        idLine.textContent = `아이디: ${stu.loginId}`;
+      } else {
+        idLine.textContent = '아이디: (미등록) ';
+        const setIdBtn = document.createElement('button');
+        setIdBtn.type = 'button';
+        setIdBtn.className = 'small-btn';
+        setIdBtn.textContent = '아이디 입력';
+        setIdBtn.addEventListener('click', async () => {
+          const v = (prompt(`${stu.name} 학생의 로그인 아이디를 입력해 주세요 (영문·숫자 3~20자)`) || '').trim().toLowerCase();
+          if (!v) return;
+          if (!/^[a-z0-9]{3,20}$/.test(v)) return alert('영문·숫자 3~20자로 입력해 주세요.');
+          try {
+            await updateDoc(doc(studentsColRef, stu.id), { loginId: v });
+          } catch (err) {
+            alert(`저장 실패: ${err.message}`);
+          }
+        });
+        idLine.appendChild(setIdBtn);
+      }
+      info.appendChild(idLine);
 
       if (isStudentOnline(stu)) {
         const badge = document.createElement('span');
@@ -4755,7 +4909,12 @@ document.addEventListener('DOMContentLoaded', () => {
           alert(`삭제 실패: ${err.message}`);
         }
       });
-      actions.appendChild(delBtn);
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'small-btn';
+      resetBtn.textContent = '비번 초기화';
+      resetBtn.addEventListener('click', () => resetStudentPassword(stu, resetBtn));
+      actions.append(resetBtn, delBtn);
 
       li.append(info, actions);
       teacherStudentList.appendChild(li);
@@ -4920,7 +5079,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=71`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=73`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -4977,7 +5136,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=71');
+  const audio = new Audio('./bgm/bgm.mp3?v=73');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';

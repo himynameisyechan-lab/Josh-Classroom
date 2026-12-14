@@ -1855,3 +1855,10 @@ html, body {
 .church-dday .dd-num { padding: 1px 8px; border-radius: 999px; font-size: 12px; color: #3a2000; background: linear-gradient(180deg, #fff3b8, #ffd34e 60%, #f0a020); }
 .church-dday .dd-num.today { background: linear-gradient(180deg, #ffd0d8, #ff7b95); color: #5a0014; }
 @media (max-width: 820px) { .church-dday .dd-name { display: none; } }
+
+.student-login-id { margin-top: 4px; font-size: 13px; opacity: .85; }
+.pw-dialog-back { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pw-dialog { width: min(340px, 100%); background: #fff; color: #222; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.pw-dialog h3 { margin: 0 0 4px; font-size: 18px; }
+.pw-msg { min-height: 18px; margin: 0; font-size: 13px; color: #c0392b; }
+.pw-actions { display: flex; justify-content: flex-end; gap: 8px; }
