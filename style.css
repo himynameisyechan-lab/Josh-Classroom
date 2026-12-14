@@ -1941,3 +1941,6 @@ body.fs-room .shalom-toast { z-index: 9200; }
   .login-garland { --lgw: clamp(260px, calc(50vw - 270px), 560px); --lgm: max(24px, calc(50vh - 250px)); justify-content: flex-start; padding-left: calc(50% - 220px - var(--lgw) - 24px); }
 }
 @media (prefers-reduced-motion: reduce) { .login-garland .lg-swing, .login-garland .lg-spark { animation: none; } }
+
+/* v125 · OPEN BETA 표시 */
+.capacity-notice { display: inline-block; align-self: center; margin-top: 4px; padding: 5px 18px 5px 20px; border-radius: 999px; font-family: var(--font-display, 'Pretendard', sans-serif); font-size: 12px; font-weight: 800; letter-spacing: .34em; color: #fff4c9; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 226, 150, .75); text-shadow: 0 1px 6px rgba(40, 30, 120, .5); box-shadow: 0 0 14px rgba(255, 220, 130, .35); }
