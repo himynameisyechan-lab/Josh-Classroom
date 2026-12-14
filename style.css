@@ -1915,3 +1915,29 @@ body.fs-room.fs-chat .chat-panel { display: flex !important; }
 body.fs-room .shalom-toast { z-index: 9200; }
 
 .classroom-canvas { background: #f7eedb; }
+
+
+/* =====================================================
+   v122 · 로그인 화면: 걷는 아이들 대신 풍선 가랜드를 위에서 걸어둠
+   ===================================================== */
+.login-garland { --lgw: min(340px, 82vw); --lgm: 46px; position: absolute; left: 0; right: 0; top: 0; z-index: 1; pointer-events: none; display: flex; justify-content: center; }
+.login-garland .lg-swing { position: relative; margin-top: var(--lgm); width: var(--lgw); transform-origin: 50% calc(-1 * var(--lgm)); animation: lgSwing 7s ease-in-out infinite; filter: drop-shadow(0 10px 14px rgba(70, 50, 140, .35)); }
+.login-garland img { display: block; width: 100%; height: auto; user-select: none; position: relative; z-index: 1; }
+.login-garland .lg-rope { position: absolute; top: calc(-1 * var(--lgm)); height: calc(var(--lgm) + 70px); width: 3px; z-index: 0; border-radius: 2px; background: linear-gradient(180deg, #f6e3a6, #c99a2e); box-shadow: 0 0 6px rgba(255, 224, 140, .6); }
+.login-garland .lg-rope.l { left: 24%; }
+.login-garland .lg-rope.r { right: 24%; }
+.login-garland .lg-spark { position: absolute; z-index: 2; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, rgba(255, 238, 170, .9) 35%, rgba(255, 220, 120, 0) 72%); animation: lgTwinkle 3.2s ease-in-out infinite; }
+.login-garland .lg-spark.a { left: 6%; top: 28%; }
+.login-garland .lg-spark.b { right: 8%; top: 20%; animation-delay: .9s; }
+.login-garland .lg-spark.c { left: 28%; top: 6%; animation-delay: 1.7s; width: 8px; height: 8px; }
+.login-garland .lg-spark.d { right: 22%; top: 70%; animation-delay: 2.4s; width: 8px; height: 8px; }
+@keyframes lgSwing { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.1deg); } }
+@keyframes lgTwinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.25); } }
+@media (max-width: 999px) {
+  .login-screen { align-items: flex-start; }
+  .login-wrapper { margin-top: 190px; }
+}
+@media (min-width: 1000px) {
+  .login-garland { --lgw: clamp(260px, calc(50vw - 270px), 560px); --lgm: max(24px, calc(50vh - 250px)); justify-content: flex-start; padding-left: calc(50% - 220px - var(--lgw) - 24px); }
+}
+@media (prefers-reduced-motion: reduce) { .login-garland .lg-swing, .login-garland .lg-spark { animation: none; } }
