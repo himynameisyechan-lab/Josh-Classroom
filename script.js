@@ -3499,7 +3499,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const loadProp = async (name, build, fallback) => {
         try {
           const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=86`);
-          if (['door', 'pillar', 'cross'].includes(name)) {
+          if (['door', 'pillar', 'cross', 'vase'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
           build(model);
@@ -3527,6 +3527,9 @@ document.addEventListener('DOMContentLoaded', () => {
       loadProp('cross', (m) => {
         place(m, 'h', 4.6, 0, 1.5, -5.85);
         scene.remove(crossGroup);
+      });
+      loadProp('vase', (m) => {
+        [-10.4, 10.4].forEach((vx) => [2.4, 8, 13.6, 19.2].forEach((vz) => place(m.clone(true), 'h', 1.15, vx, 0, vz)));
       });
       loadProp('door', (m) => place(m, 'h', 5.6, 0, 0, 23.1, Math.PI));
       loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
