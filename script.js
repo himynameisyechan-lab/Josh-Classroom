@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v74');
+console.info('정릉제일교회 3D v75');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -46,8 +46,8 @@ const firebaseConfig = {
 
 const MAX_STUDENTS = 30;
 const QUIZ_COUNTED_ROUNDS = 3; // 하루에 순위 점수로 인정되는 퀴즈 판 수
-const ONLINE_TIMEOUT_MS = 300000;
-const HEARTBEAT_INTERVAL_MS = 120000;
+const ONLINE_TIMEOUT_MS = 90000;
+const HEARTBEAT_INTERVAL_MS = 30000;
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=74`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=75`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=74').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=75').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -546,7 +546,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v74 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v75 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -579,7 +579,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=74" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=75" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -897,6 +897,44 @@ document.addEventListener('DOMContentLoaded', () => {
   selectTeacherRoleBtn?.addEventListener('click', () => setLoginRoleTab('teacher'));
 
   let shalomTimer = null;
+  // 접속/퇴장 변화를 알린다 (입장: 샬롬 환영, 퇴장: 로그아웃 알림)
+  function applyPresenceChange(prevById) {
+    const now = Date.now();
+    const nextOnlineIds = new Set();
+    let joinedName = null;
+    students.forEach((stu) => {
+      if (isStudentOnline(stu, now)) {
+        nextOnlineIds.add(stu.id);
+        if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) joinedName = stu.name;
+      }
+    });
+    let leftName = null;
+    if (hasLoadedInitialStudents) {
+      knownOnlineIds.forEach((id) => {
+        if (nextOnlineIds.has(id)) return;
+        if (currentSession?.role === 'student' && currentSession.studentId === id) return;
+        const prev = (prevById && prevById.get(id)) || students.find((s) => s.id === id);
+        if (prev?.name) leftName = prev.name;
+      });
+    }
+    knownOnlineIds = nextOnlineIds;
+    hasLoadedInitialStudents = true;
+    const inRoom = currentSession && classroomView && !classroomView.classList.contains('hidden');
+    if (inRoom) {
+      if (leftName) showToastText(`${leftName}님이 로그아웃했어요`);
+      else if (joinedName) showShalomToast(joinedName);
+    }
+    return Boolean(joinedName || leftName);
+  }
+
+  function showToastText(text) {
+    if (!shalomToast) return;
+    shalomToast.textContent = text;
+    shalomToast.classList.remove('hidden');
+    clearTimeout(shalomTimer);
+    shalomTimer = setTimeout(() => shalomToast.classList.add('hidden'), 2200);
+  }
+
   function showShalomToast(nickname) {
     if (!shalomToast || !nickname) return;
     shalomToast.textContent = `샬롬, ${nickname}님 환영합니다`;
@@ -1998,7 +2036,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=74`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=75`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2013,7 +2051,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=74').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=75').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3160,7 +3198,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=74`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=75`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -4981,29 +5019,13 @@ document.addEventListener('DOMContentLoaded', () => {
         snap.docs.forEach((d, idx) => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
+        const prevById = new Map(students.map((s) => [s.id, s]));
         const mine = getLoggedInStudent();
         const next = mine && list.find((s) => s.id === mine.id);
         if (next) Object.assign(next, { x: mine.x, z: mine.z, rot: mine.rot });
         students = list.slice(0, MAX_STUDENTS);
 
-        const now = Date.now();
-        const nextOnlineIds = new Set();
-        let newlyJoinedName = null;
-
-        students.forEach((stu) => {
-          if (isStudentOnline(stu, now)) {
-            nextOnlineIds.add(stu.id);
-            if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) {
-              newlyJoinedName = stu.name;
-            }
-          }
-        });
-        knownOnlineIds = nextOnlineIds;
-        hasLoadedInitialStudents = true;
-
-        if (newlyJoinedName && currentSession && classroomView && !classroomView.classList.contains('hidden')) {
-          showShalomToast(newlyJoinedName);
-        }
+        applyPresenceChange(prevById);
 
         syncClassNameUI();
 
@@ -5036,6 +5058,25 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(() => {
     if (currentSession && studioView?.classList.contains('hidden')) refreshActiveView();
   }, 60000);
+
+  // 연결이 갑자기 끊긴 친구도 빨리 사라지도록 15초마다 접속 상태를 다시 확인
+  setInterval(() => {
+    if (!currentSession || !hasLoadedInitialStudents) return;
+    if (applyPresenceChange(null) && studioView?.classList.contains('hidden')) refreshActiveView();
+  }, 15000);
+
+  // 다른 앱/탭으로 20초 넘게 나가 있으면 오프라인 처리, 돌아오면 다시 온라인
+  let hiddenTimer = null;
+  document.addEventListener('visibilitychange', () => {
+    if (currentSession?.role !== 'student') return;
+    const id = currentSession.studentId;
+    clearTimeout(hiddenTimer);
+    if (document.hidden) {
+      hiddenTimer = setTimeout(() => setStudentPresence(id, false), 20000);
+    } else {
+      setStudentPresence(id, true);
+    }
+  });
 
   window.addEventListener('pagehide', () => {
     if (currentSession?.role === 'student') setStudentPresence(currentSession.studentId, false);
@@ -5096,7 +5137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=74`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=75`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5153,7 +5194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=74');
+  const audio = new Audio('./bgm/bgm.mp3?v=75');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
