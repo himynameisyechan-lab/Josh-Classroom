@@ -11,7 +11,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="./style.css?v=125" />
+  <link rel="stylesheet" href="./style.css?v=127" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -26,13 +26,6 @@
     <div class="sanctuary" aria-hidden="true">
       <div class="rays"></div>
       <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span><span class="spark s4"></span><span class="spark s5"></span><span class="spark s6"></span>
-    </div>
-    <div id="loginGarland" class="login-garland" aria-hidden="true">
-      <div class="lg-swing">
-        <i class="lg-rope l"></i><i class="lg-rope r"></i>
-        <img src="./login-garland.webp?v=125" alt="" draggable="false" />
-        <span class="lg-spark a"></span><span class="lg-spark b"></span><span class="lg-spark c"></span><span class="lg-spark d"></span>
-      </div>
     </div>
     <div class="login-wrapper">
       <div class="login-hero">
@@ -78,20 +71,7 @@
 
         <!-- 학생 로그인 폼 -->
         <form id="studentLoginForm" class="login-form-single">
-          <div class="login-role-emblem student">
-            <span class="emblem-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="12" cy="12" r="9" fill="#FBBF24" stroke="#B45309" stroke-width="2"/>
-                <path d="M12 7v10M9 10h6" stroke="#78350F" stroke-width="2.2" stroke-linecap="round"/>
-              </svg>
-            </span>
-            <div>
-              <strong>학생 입장</strong>
-              <p>내 3D 아바타로 예배당에 입장하세요</p>
-            </div>
-          </div>
-
-          <label class="field-label" for="studentIdInput">아이디</label>
+<label class="field-label" for="studentIdInput">아이디</label>
           <input
             id="studentIdInput"
             class="text-input"
@@ -114,19 +94,7 @@
 
         <!-- 교사 로그인 폼 -->
         <form id="teacherLoginForm" class="login-form-single hidden">
-          <div class="login-role-emblem teacher">
-            <span class="emblem-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 3v18M6 9h12" stroke="#60A5FA" stroke-width="2.6" stroke-linecap="round"/>
-              </svg>
-            </span>
-            <div>
-              <strong>교사 입장</strong>
-              <p>예배당 관전 및 학생·달란트 코인을 관리합니다</p>
-            </div>
-          </div>
-
-          <label class="field-label" for="teacherIdInput">교사 아이디</label>
+<label class="field-label" for="teacherIdInput">교사 아이디</label>
           <input
             id="teacherIdInput"
             class="text-input"
@@ -491,8 +459,8 @@
     </button>
     <input id="bgmVolume" class="bgm-vol" type="range" min="0" max="100" value="35" aria-label="배경음악 볼륨" />
   </div>
-  <div id="buildTag">v125</div>
+  <div id="buildTag">v129</div>
 
-  <script type="module" src="./script.js?v=125"></script>
+  <script type="module" src="./script.js?v=127"></script>
 </body>
 </html>

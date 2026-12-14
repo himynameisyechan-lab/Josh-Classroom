@@ -1935,7 +1935,7 @@ body.fs-room .shalom-toast { z-index: 9200; }
 @keyframes lgTwinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.25); } }
 @media (max-width: 999px) {
   .login-screen { align-items: flex-start; }
-  .login-wrapper { margin-top: 190px; }
+  .login-wrapper { margin-top: 0; }
 }
 @media (min-width: 1000px) {
   .login-garland { --lgw: clamp(260px, calc(50vw - 270px), 560px); --lgm: max(24px, calc(50vh - 250px)); justify-content: flex-start; padding-left: calc(50% - 220px - var(--lgw) - 24px); }
