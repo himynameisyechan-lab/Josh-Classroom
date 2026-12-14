@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v80');
+console.info('정릉제일교회 3D v81');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=80`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=81`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=80').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=81').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -534,6 +534,114 @@ function createWingVfx(kind, bodyMesh) {
 }
 // ---------- GM 전용 이펙트: 'GM' 글자가 캐릭터 둘레를 돈다 (보기용 표시일 뿐, 권한과는 무관) ----------
 const GM_NAMES = ['예찬'];
+/* ===== 칭호: 교사가 칭호마다 받을 학생 한 명을 고른다 (classrooms/main.titleHolders) ===== */
+const TITLE_DEFS = [
+  { id: 'quiz', en: 'MONTHLY QUIZ CHAMPION', ko: '이달의 퀴즈왕', tier: 'gold' },
+  { id: 'give', en: 'MONTHLY GENEROUS HEART', ko: '이달의 기부왕', tier: 'gold' },
+  { id: 'attend', en: 'MONTHLY FAITHFUL ONE', ko: '이달의 출석왕', tier: 'gold' },
+  { id: 'kind', en: 'WEEKLY KINDNESS STAR', ko: '이번주 친절왕', tier: 'blue' },
+  { id: 'manner', en: 'WEEKLY GRACE & MANNERS', ko: '이번주 매너왕', tier: 'blue' },
+  { id: 'focus', en: 'WEEKLY FOCUS MASTER', ko: '이번주 집중왕', tier: 'blue' }
+];
+const TITLE_COLORS = { gold: { line: '#ffcc4d', fill: 'rgba(255,185,46,0.30)', text: '#ffe9a3', edge: '#6b3500' }, blue: { line: '#7fd3ff', fill: 'rgba(110,200,255,0.26)', text: '#eefaff', edge: '#0d4a75' } };
+let titleHolders = {};
+function titleIdsOf(studentId) {
+  return TITLE_DEFS.filter((d) => studentId && titleHolders[d.id] === studentId).map((d) => d.id);
+}
+function drawStar4(g, sx, sy, r, q, fill) {
+  g.beginPath();
+  g.moveTo(sx, sy - r); g.lineTo(sx + q, sy - q); g.lineTo(sx + r, sy); g.lineTo(sx + q, sy + q);
+  g.lineTo(sx, sy + r); g.lineTo(sx - q, sy + q); g.lineTo(sx - r, sy); g.lineTo(sx - q, sy - q);
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+function makeTitleTexture(def) {
+  const c = document.createElement('canvas');
+  c.width = 2048; c.height = 128;
+  const g = c.getContext('2d');
+  const col = TITLE_COLORS[def.tier] || TITLE_COLORS.gold;
+  const grand = def.tier === 'gold'; // 이달의 칭호: 금색 + 화려하게
+  if (grand) {
+    const bg = g.createLinearGradient(0, 0, 0, 128);
+    bg.addColorStop(0, 'rgba(255,214,102,0.45)'); bg.addColorStop(0.5, 'rgba(255,170,30,0.30)'); bg.addColorStop(1, 'rgba(255,214,102,0.45)');
+    g.fillStyle = bg; g.fillRect(0, 0, 2048, 128);
+    g.fillStyle = '#fff0b0'; g.fillRect(0, 5, 2048, 6); g.fillRect(0, 117, 2048, 6);
+    g.fillStyle = '#ffb92e'; g.fillRect(0, 15, 2048, 2); g.fillRect(0, 111, 2048, 2);
+  } else {
+    g.fillStyle = col.fill; g.fillRect(0, 0, 2048, 128);
+    g.fillStyle = col.line; g.fillRect(0, 8, 2048, 4); g.fillRect(0, 116, 2048, 4);
+  }
+  g.font = `${grand ? 900 : 800} ${grand ? 54 : 46}px "Noto Serif KR", Georgia, "Times New Roman", serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  if ('letterSpacing' in g) g.letterSpacing = grand ? '5px' : '3px';
+  const units = 2; const unit = 2048 / units;
+  for (let k = 0; k < units; k += 1) {
+    const x = unit * k + unit * 0.46;
+    g.lineWidth = grand ? 12 : 9; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
+    if (grand) {
+      const tg = g.createLinearGradient(0, 36, 0, 96);
+      tg.addColorStop(0, '#fffbe0'); tg.addColorStop(0.5, '#ffd54a'); tg.addColorStop(1, '#ffb300');
+      g.fillStyle = tg;
+    } else g.fillStyle = col.text;
+    g.fillText(def.en, x, 66);
+    const sx = unit * k + unit * 0.955;
+    if (grand) {
+      drawStar4(g, sx, 64, 26, 7, '#ffe27a');
+      drawStar4(g, sx, 64, 12, 4, '#ffffff');
+      drawStar4(g, sx - 44, 44, 9, 3, '#fff3b8');
+      drawStar4(g, sx + 40, 86, 8, 3, '#fff3b8');
+      drawStar4(g, unit * k + unit * 0.05, 64, 14, 4, '#ffe27a');
+    } else drawStar4(g, sx, 64, 16, 5, col.line);
+  }
+  const tex = new THREE_LIB.CanvasTexture(c);
+  tex.colorSpace = THREE_LIB.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+// 칭호 띠: 5초마다 3초 동안 은은하게 나타났다 사라진다. 칭호가 여러 개면 돌아가며 하나씩.
+function createTitleVfx(bodyMesh, titleIds) {
+  if (!bodyMesh.parent) return;
+  const defs = titleIds.map((id) => TITLE_DEFS.find((d) => d.id === id)).filter(Boolean);
+  if (!defs.length) return;
+  const T = THREE_LIB;
+  const group = new T.Group();
+  const disposables = [];
+  const texs = defs.map(makeTitleTexture);
+  disposables.push(...texs);
+  const grand = defs.some((d) => d.tier === 'gold');
+  const geo = new T.CylinderGeometry(0.72, 0.72, 0.26, 80, 1, true);
+  const pivot = new T.Group();
+  pivot.position.set(0, 0.55, 0);
+  pivot.rotation.z = 0.05;
+  const spin = new T.Group();
+  pivot.add(spin);
+  const mats = [];
+  [[T.BackSide, 10], [T.FrontSide, 11]].forEach(([side, order]) => {
+    const mat = new T.MeshBasicMaterial({ map: texs[0], transparent: true, opacity: 0, side, depthWrite: false, depthTest: true });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.renderOrder = order;
+    spin.add(mesh);
+    mats.push(mat);
+    disposables.push(mat);
+  });
+  group.add(pivot);
+  disposables.push(geo);
+  const offset = Math.random() * 5;
+  let lastCycle = -1;
+  const anim = [(dt, t) => {
+    const tt = t + offset;
+    const cycle = Math.floor(tt / 5);
+    const ph = tt - cycle * 5;
+    if (cycle !== lastCycle) { lastCycle = cycle; mats.forEach((m) => { m.map = texs[cycle % texs.length]; m.needsUpdate = true; }); }
+    const a = ph < 0.8 ? ph / 0.8 : ph < 3 ? 1 : ph < 3.8 ? 1 - (ph - 3) / 0.8 : 0;
+    const cur = defs[cycle % defs.length];
+    const gold = cur.tier === 'gold';
+    mats[0].opacity = a * (gold ? 0.6 : 0.5);
+    mats[1].opacity = a * (gold ? 0.95 : 0.8);
+    spin.rotation.y = -tt * 0.35;
+  }];
+  group.matrixAutoUpdate = false;
+  wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
+}
 function isGmName(name) { return GM_NAMES.includes(String(name || '').trim()); }
 function makeGmBandTexture() {
   const W = 4096; const H = 128; const UNITS = 12;
@@ -647,7 +755,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v80 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v81 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -657,6 +765,7 @@ async function attachAvatarParts(model, gender, avatar) {
   model.traverse((o) => { if (o.isSkinnedMesh && !bodyMesh) bodyMesh = o; });
   if (!bodyMesh) return;
   if (avatar?._gm && avatar._gmModel) { try { createGmVfx(bodyMesh); } catch (e) { console.warn('gm vfx failed', e); wingVfxErr = true; } return; }
+  if (avatar?._titles?.length) { try { createTitleVfx(bodyMesh, avatar._titles); } catch (e) { console.warn('title vfx failed', e); } }
   const parts = pickAvatarParts(gender, avatar);
   if (parts.wings && bodyMesh.parent) { try { createWingVfx(parts.wings.id, bodyMesh); } catch (e) { console.warn('wing vfx failed', e); wingVfxErr = true; } }
   const ids = [parts.hair, parts.outfit?.id, parts.shoes?.id, parts.wings?.id].filter(Boolean);
@@ -680,7 +789,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=80" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=81" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -2142,7 +2251,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=80`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=81`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2157,7 +2266,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=80').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=81').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3322,7 +3431,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=80`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=81`);
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3491,7 +3600,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     onlineStudents.forEach((stu) => {
       const isMine = Boolean(loggedStudent && loggedStudent.id === stu.id);
-      const nextSig = `${JSON.stringify(stu.avatar)}|${isMine ? '1' : '0'}|${stu.name}`;
+      const nextSig = `${JSON.stringify(stu.avatar)}|${isMine ? '1' : '0'}|${stu.name}|t:${titleIdsOf(stu.id).join(',')}`;
       let entry = room3D.studentEntries.get(stu.id);
 
       if (!entry || entry.signature !== nextSig) {
@@ -3500,7 +3609,8 @@ document.addEventListener('DOMContentLoaded', () => {
           disposeGroup(entry.group);
         }
         const entryEffects = [];
-        const charGroup = buildRoblox3DCharacter(isGmName(stu.name) ? { ...stu.avatar, _gm: true } : stu.avatar, entryEffects);
+        const tIds = titleIdsOf(stu.id);
+        const charGroup = buildRoblox3DCharacter({ ...stu.avatar, ...(isGmName(stu.name) ? { _gm: true } : {}), _titles: tIds }, entryEffects);
         if (!charGroup) return;
         charGroup.userData.effects = entryEffects;
 
@@ -4059,6 +4169,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('quizTabBtn')?.classList.add('hidden');
       document.getElementById('friendsTabBtn')?.classList.add('hidden');
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
+      document.getElementById('titleTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.remove('hidden');
       changePwBtn?.classList.add('hidden');
       syncClassNameUI();
@@ -4071,6 +4182,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('quizTabBtn')?.classList.remove('hidden');
       document.getElementById('friendsTabBtn')?.classList.remove('hidden');
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
+      document.getElementById('titleTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.add('hidden');
       changePwBtn?.classList.remove('hidden');
       if (stu && isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now());
@@ -4678,6 +4790,60 @@ document.addEventListener('DOMContentLoaded', () => {
     renderFriends();
   }
 
+  function renderTitlesTab() {
+    const body = document.getElementById('titleBody');
+    if (!body) return;
+    const isTeacher = currentSession?.role === 'teacher';
+    const sorted = [...students].sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+    const desc = document.getElementById('titleDesc');
+    if (desc) desc.textContent = isTeacher
+      ? '칭호마다 받을 학생을 골라 주세요. 고르면 그 학생 캐릭터에 칭호 띠가 5초마다 나타나요.'
+      : '지금 칭호를 받은 친구들이에요. 캐릭터 주변에 칭호 띠가 5초마다 나타나요.';
+    body.innerHTML = '';
+    TITLE_DEFS.forEach((def) => {
+      const col = TITLE_COLORS[def.tier] || TITLE_COLORS.gold;
+      const card = document.createElement('div');
+      card.className = 'title-card';
+      card.style.setProperty('--tc', col.line);
+      const head = document.createElement('div');
+      head.className = 'title-card-head';
+      head.innerHTML = `<b class="title-en">${def.en}</b><small class="title-ko">${def.ko}</small>`;
+      card.appendChild(head);
+      const holderId = titleHolders[def.id] || '';
+      if (isTeacher) {
+        const sel = document.createElement('select');
+        sel.className = 'title-select';
+        const none = document.createElement('option');
+        none.value = ''; none.textContent = '(아직 없음)';
+        sel.appendChild(none);
+        sorted.forEach((st) => {
+          const o = document.createElement('option');
+          o.value = st.id;
+          o.textContent = `${st.loginId || '아이디 미등록'} · ${st.name}`;
+          sel.appendChild(o);
+        });
+        sel.value = students.some((st) => st.id === holderId) ? holderId : '';
+        sel.addEventListener('change', async () => {
+          sel.disabled = true;
+          try {
+            await updateDoc(classroomDocRef, { [`titleHolders.${def.id}`]: sel.value });
+          } catch (err) {
+            alert(`칭호 저장 실패: ${err.message}`);
+          }
+          sel.disabled = false;
+        });
+        card.appendChild(sel);
+      } else {
+        const who = students.find((st) => st.id === holderId);
+        const p = document.createElement('div');
+        p.className = 'title-holder';
+        p.textContent = who ? who.name : '(아직 없음)';
+        card.appendChild(p);
+      }
+      body.appendChild(card);
+    });
+  }
+
   function renderHall() {
     const body = document.getElementById('hallBody');
     if (!body) return;
@@ -4724,6 +4890,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('hallView')?.classList.add('hidden');
     document.getElementById('friendsTabBtn')?.classList.remove('active');
     document.getElementById('hallTabBtn')?.classList.remove('active');
+    document.getElementById('titleView')?.classList.add('hidden');
+    document.getElementById('titleTabBtn')?.classList.remove('active');
 
     classroomTabBtn?.classList.remove('active');
     wardrobeTabBtn?.classList.remove('active');
@@ -4751,6 +4919,10 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('hallView')?.classList.remove('hidden');
       document.getElementById('hallTabBtn')?.classList.add('active');
       renderHall();
+    } else if (target === 'titles') {
+      document.getElementById('titleView')?.classList.remove('hidden');
+      document.getElementById('titleTabBtn')?.classList.add('active');
+      renderTitlesTab();
     } else if (target === 'quiz') {
       document.getElementById('quizView')?.classList.remove('hidden');
       document.getElementById('quizTabBtn')?.classList.add('active');
@@ -4769,6 +4941,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('quizTabBtn')?.addEventListener('click', () => switchTab('quiz'));
   document.getElementById('friendsTabBtn')?.addEventListener('click', () => switchTab('friends'));
   document.getElementById('hallTabBtn')?.addEventListener('click', () => switchTab('hall'));
+  document.getElementById('titleTabBtn')?.addEventListener('click', () => switchTab('titles'));
 
   // 학생이 직접 비밀번호를 바꾸는 창
   changePwBtn?.addEventListener('click', () => {
@@ -5177,6 +5350,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderStudentStudio();
     } else if (teacherView && !teacherView.classList.contains('hidden')) {
       renderTeacherPanel();
+    } else if (!document.getElementById('titleView')?.classList.contains('hidden')) {
+      renderTitlesTab();
     } else if (!document.getElementById('hallView')?.classList.contains('hidden')) {
       renderHall();
     }
@@ -5202,7 +5377,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const serverTeacherCleared = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
         teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         quizPrizeMonths = Array.isArray(data.quizPrizeMonths) ? data.quizPrizeMonths : [];
+        titleHolders = (data.titleHolders && typeof data.titleHolders === 'object') ? data.titleHolders : {};
         syncClassNameUI();
+        if (hasLoadedInitialStudents) refreshActiveView();
         renderChat();
         updateQuizPrizeCard();
       }));
@@ -5331,7 +5508,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=80`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=81`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5388,7 +5565,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=80');
+  const audio = new Audio('./bgm/bgm.mp3?v=81');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';

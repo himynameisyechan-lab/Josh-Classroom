@@ -11,7 +11,7 @@
     rel="stylesheet"
   />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css" />
-  <link rel="stylesheet" href="./style.css?v=80" />
+  <link rel="stylesheet" href="./style.css?v=81" />
   <script type="importmap">
     { "imports": {
       "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -205,6 +205,12 @@
           </svg>
           <span>명예의 전당</span>
         </button>
+        <button id="titleTabBtn" type="button" class="tab-btn hidden">
+          <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 8l4 3 4-6 4 6 4-3-2 9H6L4 8zM6 20h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>칭호</span>
+        </button>
         <button id="teacherTabBtn" type="button" class="tab-btn hidden">
           <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -380,6 +386,17 @@
         <div id="hallBody" class="hall-body"></div>
       </section>
 
+      <!-- 칭호 -->
+      <section id="titleView" class="view-panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Titles</h2>
+            <p id="titleDesc" class="panel-desc"></p>
+          </div>
+        </div>
+        <div id="titleBody" class="title-grid"></div>
+      </section>
+
       <!-- 3. 교사 관리 뷰 -->
       <section id="teacherView" class="view-panel hidden">
         <div class="panel-header">
@@ -460,8 +477,8 @@
     </button>
     <input id="bgmVolume" class="bgm-vol" type="range" min="0" max="100" value="35" aria-label="배경음악 볼륨" />
   </div>
-  <div id="buildTag">v80</div>
+  <div id="buildTag">v81</div>
 
-  <script type="module" src="./script.js?v=80"></script>
+  <script type="module" src="./script.js?v=81"></script>
 </body>
 </html>
