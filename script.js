@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v106');
+console.info('정릉제일교회 3D v108');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=106`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=108`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=106').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=108').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -861,7 +861,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v106 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v108 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -895,7 +895,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=106" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=108" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -2359,7 +2359,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=106`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=108`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2374,7 +2374,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=106').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=108').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3563,8 +3563,8 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=106`);
-          if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2'].includes(name)) {
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=108`);
+          if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
           build(model);
@@ -3649,6 +3649,27 @@ document.addEventListener('DOMContentLoaded', () => {
         addWin(-15, -6.05 + 0.4, 0, [0, 1], [0, -6.05], true);
         addWin(-22 + 0.4, 8, Math.PI / 2, [1, 0], [-22, 0], false);
         addWin(22 - 0.4, 8, -Math.PI / 2, [-1, 0], [22, 0], false);
+      });
+      // 양 무드등 3개: 따뜻한 빛무리 포함
+      loadProp('lamp', (m) => {
+        m.traverse((o) => { if (o.isMesh && o.material) { o.material.emissive = new THREE.Color(0xfff3a8); o.material.emissiveIntensity = 0.25; } });
+        const gcv = document.createElement('canvas'); gcv.width = gcv.height = 128;
+        const gx = gcv.getContext('2d');
+        const gr = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gr.addColorStop(0, 'rgba(255,236,170,0.9)'); gr.addColorStop(0.4, 'rgba(255,214,120,0.4)'); gr.addColorStop(1, 'rgba(255,200,90,0)');
+        gx.fillStyle = gr; gx.fillRect(0, 0, 128, 128);
+        const gtex = new THREE.CanvasTexture(gcv);
+        [[-18.5, -3.2, 0.9], [-19, 17, 0.9], [19, 17, -0.9]].forEach(([lx, lz, ry]) => {
+          place(m.clone(true), 'h', 4.2, lx, 0, lz, ry);
+          const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: gtex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.32 }));
+          gs.position.set(lx, 3.9, lz);
+          gs.scale.set(3.2, 3.2, 1);
+          gs.renderOrder = 6;
+          scene.add(gs);
+          const pl = new THREE.PointLight(0xfff3a8, 14, 9, 1.4);
+          pl.position.set(lx, 3.9, lz);
+          scene.add(pl);
+        });
       });
       loadProp('pony', (m) => place(m, 'h', 6.8, 13.5, 0, -0.8, -0.45));
       loadProp('rug', (m) => place(m, 'w', 16.8, 0, 0.02, 6, 0));
@@ -5764,7 +5785,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=106`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=108`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5821,7 +5842,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=106');
+  const audio = new Audio('./bgm/bgm.mp3?v=108');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
