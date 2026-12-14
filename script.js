@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v141');
+console.info('정릉제일교회 3D v142');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -135,6 +135,8 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
+const COIN_IMG = './coin.webp?v=142';
+const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
 const ITEM_PRICING = { outfit: 200, hair: 800, shoes: 100, wings: 3000, hat: 600, mount: 8000 };
@@ -180,13 +182,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=141`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=142`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=141').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=142').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -861,7 +863,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v141 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v142 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -895,7 +897,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=141" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=142" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -2359,7 +2361,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=141`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=142`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2374,7 +2376,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=141').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=142').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3575,7 +3577,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=141`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=142`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -3843,7 +3845,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (nametagOverlay) {
           const chip = document.createElement('span');
           chip.className = `roster-chip ${isMine ? 'active' : ''}`;
-          chip.textContent = `${stu.name} · ${stu.coins} 코인`;
+          chip.append(`${stu.name} · `);
+          chip.insertAdjacentHTML('beforeend', `${coinImg('xs')}${Number(stu.coins) || 0} 코인`);
           nametagOverlay.appendChild(chip);
         }
       });
@@ -4147,7 +4150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studioPanelTitle) {
       const titleImg = studioPanelTitle.querySelector('img');
       if (titleImg) {
-        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=141' : './ptitle-mywardrobe.webp?v=141';
+        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=142' : './ptitle-mywardrobe.webp?v=142';
         titleImg.alt = isShopMode ? 'Talent Shop' : 'My Wardrobe';
       }
     }
@@ -4384,7 +4387,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <span class="cloth-art-box">${renderShopItemSVG(item)}</span>
               <div>
                 <div class="shop-item-title">${item.name}</div>
-                <div class="shop-item-meta">${item.price} 코인 · ${slotLabel}${effectTag}${isPreviewing ? ' · 미리보기' : ''}</div>
+                <div class="shop-item-meta">${coinImg('xs')}${item.price} 코인 · ${slotLabel}${effectTag}${isPreviewing ? ' · 미리보기' : ''}</div>
               </div>
             </div>
           `;
@@ -4415,7 +4418,8 @@ document.addEventListener('DOMContentLoaded', () => {
             buyBtn.disabled = true;
           } else {
             buyBtn.className = 'buy-btn';
-            buyBtn.textContent = canAfford ? `구매하기 (${item.price} 코인)` : `코인 부족 (${item.price} 필요)`;
+            if (canAfford) buyBtn.innerHTML = `구매하기 (${coinImg('xs')}${item.price} 코인)`;
+            else buyBtn.textContent = `코인 부족 (${item.price} 필요)`;
             buyBtn.disabled = !canAfford;
             buyBtn.addEventListener('click', async (e) => {
               e.stopPropagation();
@@ -5036,7 +5040,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const me = getLoggedInStudent();
     if (!grid || !me) return;
     const badge = document.getElementById('friendsCoinBadge');
-    if (badge) badge.textContent = `${me.coins} 코인`;
+    if (badge) badge.innerHTML = `${coinImg('sm')}${Number(me.coins) || 0} 코인`;
     const day = kstDay();
     const mk = monthKeyOf();
     let sentTo = new Set();
@@ -5074,7 +5078,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'friend-gift-btn';
-      btn.textContent = done ? '오늘 선물 완료' : poor ? '코인이 부족해요' : `🎁 ${GIFT_AMOUNT}코인 선물하기`;
+      if (done || poor) btn.textContent = done ? '오늘 선물 완료' : '코인이 부족해요';
+      else btn.innerHTML = `${coinImg('sm')}${GIFT_AMOUNT}코인 선물하기`;
       btn.disabled = done || poor;
       btn.addEventListener('click', () => giftFriend(fr, btn));
       card.appendChild(btn);
@@ -5171,9 +5176,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const body = document.getElementById('hallBody');
     if (!body) return;
     const cats = [
-      { key: 'loginCounts', title: '접속왕', unit: '일', icon: '🌟' },
-      { key: 'quizScores', title: '성경퀴즈왕', unit: '점', icon: '📖' },
-      { key: 'giftTotals', title: '기부왕', unit: '코인', icon: '🎁' }
+      { key: 'loginCounts', title: '접속왕', unit: '일', icon: 'hall-login' },
+      { key: 'quizScores', title: '성경퀴즈왕', unit: '점', icon: 'hall-quiz' },
+      { key: 'giftTotals', title: '기부왕', unit: '코인', icon: 'hall-gift' }
     ];
     const months = new Set([monthKeyOf()]);
     students.forEach((st) => cats.forEach((ct) => Object.keys(st[ct.key] || {}).forEach((k) => months.add(k))));
@@ -5190,7 +5195,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon">${ct.icon}</span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=142" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -5832,7 +5837,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=141`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=142`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5889,7 +5894,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=141');
+  const audio = new Audio('./bgm/bgm.mp3?v=142');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
