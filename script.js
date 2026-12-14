@@ -3465,7 +3465,7 @@ document.addEventListener('DOMContentLoaded', () => {
         new THREE.MeshStandardMaterial({ map: makeChurchBannerTexture(className), roughness: 0.6 })
       );
       boardMesh.position.set(0, 5.45, -5.96);
-      scene.add(boardMesh);
+      boardMesh.visible = false; // 현판 제거 (십자가로 대체)
 
       const oldPews = new THREE.Group();
       scene.add(oldPews);
@@ -3499,6 +3499,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const loadProp = async (name, build, fallback) => {
         try {
           const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=86`);
+          if (['door', 'pillar', 'cross'].includes(name)) {
+            model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
+          }
           build(model);
           if (fallback) fallback();
         } catch (err) {
@@ -3506,7 +3509,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       };
       loadProp('window', (m) => {
-        [-15, 15].forEach((wx) => place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85));
+        [-15, 15].forEach((wx) => {
+          place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85);
+          place(m.clone(true), 'h', 4.4, wx, 1.0, 23.35, Math.PI);
+        });
         [0, 5.5, 11, 16.5].forEach((wz) => {
           place(m.clone(true), 'h', 4.4, -21.9, 1.0, wz, Math.PI / 2);
           place(m.clone(true), 'h', 4.4, 21.9, 1.0, wz, -Math.PI / 2);
@@ -3515,11 +3521,16 @@ document.addEventListener('DOMContentLoaded', () => {
       loadProp('pillar', (m) => {
         [-21.2, -8.5, 8.5, 21.2].forEach((px) => place(m.clone(true), 'h', 6.2, px, 0, -5.4));
         [-21.4, 21.4].forEach((px) => [2.75, 8.25, 13.75].forEach((pz) => place(m.clone(true), 'h', 6.2, px, 0, pz)));
+        [-21.2, -8.5, 8.5, 21.2].forEach((px) => place(m.clone(true), 'h', 6.2, px, 0, 22.9, Math.PI));
         oldPillars.forEach((o) => scene.remove(o));
       });
-      loadProp('door', (m) => place(m, 'h', 5.6, 0, 0, 23.38, Math.PI));
+      loadProp('cross', (m) => {
+        place(m, 'h', 4.6, 0, 1.5, -5.85);
+        scene.remove(crossGroup);
+      });
+      loadProp('door', (m) => place(m, 'h', 5.6, 0, 0, 23.1, Math.PI));
       loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
-      loadProp('piano', (m) => place(m, 'w', 2.8, 2.2, 0.24, -4.6, 0));
+      loadProp('piano', (m) => place(m, 'w', 2.8, 6.2, 0, -4.4, 0));
       loadProp('pew', (m) => {
         [-13.6, -7.2, 7.2, 13.6].forEach((px) => [1, 3.8, 6.6, 9.4, 12.2, 15, 17.8].forEach((pz) => place(m.clone(true), 'w', 4.4, px, 0, pz, Math.PI)));
       }, () => scene.remove(oldPews));
