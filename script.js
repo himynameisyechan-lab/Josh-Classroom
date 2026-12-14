@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v92');
+console.info('정릉제일교회 3D v96');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -180,13 +180,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=92`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=96`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=92').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=96').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -769,8 +769,51 @@ function createGmVfx(bodyMesh) {
     disposables.push(geo);
     bands.push({ mesh: spin, speed: cfg.speed });
   });
+  // 은은한 광채: 몸 뒤의 부드러운 금빛 후광 + 바닥 빛 + 천천히 오르는 빛 알갱이
+  const glowCv = document.createElement('canvas');
+  glowCv.width = glowCv.height = 128;
+  const gg = glowCv.getContext('2d');
+  const grad = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(255,236,170,0.95)');
+  grad.addColorStop(0.35, 'rgba(255,214,110,0.45)');
+  grad.addColorStop(1, 'rgba(255,200,80,0)');
+  gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
+  const glowTex = new T.CanvasTexture(glowCv);
+  disposables.push(glowTex);
+  const auraMat = new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending, opacity: 0.32 });
+  const aura = new T.Sprite(auraMat);
+  aura.position.set(0, 0.62, -0.05);
+  aura.scale.set(1.9, 1.9, 1);
+  aura.renderOrder = 4;
+  group.add(aura);
+  disposables.push(auraMat);
+  const floorMat = new T.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.4 });
+  const floorGlow = new T.Mesh(new T.PlaneGeometry(1.7, 1.7), floorMat);
+  floorGlow.rotation.x = -Math.PI / 2;
+  floorGlow.position.set(0, 0.012, 0);
+  floorGlow.renderOrder = 3;
+  group.add(floorGlow);
+  disposables.push(floorMat, floorGlow.geometry);
+  const motes = [];
+  const moteMat = new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.7 });
+  disposables.push(moteMat);
+  for (let i = 0; i < 10; i += 1) {
+    const m = new T.Sprite(moteMat);
+    const sz = 0.05 + Math.random() * 0.05;
+    m.scale.set(sz, sz, 1);
+    m.renderOrder = 12;
+    group.add(m);
+    motes.push({ m, ang: Math.random() * Math.PI * 2, rad: 0.38 + Math.random() * 0.4, ph: Math.random(), sp: 0.12 + Math.random() * 0.1 });
+  }
   const anim = [(dt, t) => {
     bands.forEach((b) => { b.mesh.rotation.y = t * b.speed; });
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
+    auraMat.opacity = 0.26 + pulse * 0.14;
+    floorMat.opacity = 0.32 + pulse * 0.14;
+    motes.forEach((mt) => {
+      const u = (t * mt.sp + mt.ph) % 1;
+      mt.m.position.set(Math.cos(mt.ang + t * 0.3) * mt.rad, 0.05 + u * 1.2, Math.sin(mt.ang + t * 0.3) * mt.rad * 0.6);
+    });
   }];
   group.matrixAutoUpdate = false;
   wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
@@ -818,7 +861,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v92 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v96 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -852,7 +895,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=92" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=96" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -2316,7 +2359,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const bodyModels = {};
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=92`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=96`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2331,7 +2374,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=92').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=96').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2346,7 +2389,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const T = window.THREE;
     const group = new T.Group();
     const body = cloneRig(gltf.scene);
-    body.scale.setScalar(2.1);
+    body.scale.setScalar((a?._gm && bodyModels.gm) ? 2.5 : 2.1);
     body.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
     });
@@ -3339,6 +3382,26 @@ document.addEventListener('DOMContentLoaded', () => {
       classroom3dCanvasWrap.innerHTML = '';
       classroom3dCanvasWrap.appendChild(renderer.domElement);
       document.getElementById('camTurnBtn')?.addEventListener('click', () => { cam.turns += 1; });
+      renderer.domElement.style.touchAction = 'none';
+      // 줌: 마우스 휠 / 두 손가락 핀치
+      const ZOOM_MIN = 9, ZOOM_MAX = 42;
+      const setZoom = (d) => { cam.dist = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, d)); };
+      renderer.domElement.addEventListener('wheel', (e) => { e.preventDefault(); setZoom(cam.dist * (e.deltaY > 0 ? 1.08 : 0.92)); }, { passive: false });
+      const zPtrs = new Map();
+      let pinchStart = 0, pinchDist0 = 0;
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        zPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (zPtrs.size === 2) { const [a, b] = [...zPtrs.values()]; pinchStart = Math.hypot(a.x - b.x, a.y - b.y); pinchDist0 = cam.dist; }
+      });
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (!zPtrs.has(e.pointerId)) return;
+        zPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (zPtrs.size === 2 && pinchStart > 0) { const [a, b] = [...zPtrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (d > 0) setZoom(pinchDist0 * (pinchStart / d)); }
+      });
+      const zEnd = (e) => { zPtrs.delete(e.pointerId); pinchStart = 0; };
+      renderer.domElement.addEventListener('pointerup', zEnd);
+      renderer.domElement.addEventListener('pointercancel', zEnd);
+      renderer.domElement.addEventListener('pointerleave', zEnd);
 
       scene.add(new THREE.HemisphereLight(0xfffbeb, 0x334155, 1.65));
       const dirLight = new THREE.DirectionalLight(0xfffaf0, 1.5);
@@ -3417,14 +3480,14 @@ document.addEventListener('DOMContentLoaded', () => {
       carpet.receiveShadow = true;
       scene.add(carpet);
 
-      const backWall = new THREE.Mesh(new THREE.BoxGeometry(44, 6.6, 0.3), wallMat);
-      backWall.position.set(0, 3.15, -6.2);
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(44, 8.8, 0.3), wallMat);
+      backWall.position.set(0, 4.25, -6.2);
       scene.add(backWall);
 
       const oldPillars = [];
       [-21.7, -8.5, 8.5, 21.7].forEach((px) => {
-        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 6.6, 0.5), beamMat);
-        pillar.position.set(px, 3.15, -5.95);
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 8.8, 0.5), beamMat);
+        pillar.position.set(px, 4.25, -5.95);
         scene.add(pillar);
         oldPillars.push(pillar);
       });
@@ -3498,7 +3561,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=92`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=96`);
           if (['door', 'pillar', 'cross', 'vase', 'banner'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -3510,44 +3573,44 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       loadProp('window', (m) => {
         [-15, 15].forEach((wx) => {
-          place(m.clone(true), 'h', 4.4, wx, 1.0, -5.85);
-          place(m.clone(true), 'h', 4.4, wx, 1.0, 23.35, Math.PI);
+          place(m.clone(true), 'h', 5.6, wx, 1.6, -5.85);
+          place(m.clone(true), 'h', 5.6, wx, 1.6, 23.35, Math.PI);
         });
         [0, 5.5, 11, 16.5].forEach((wz) => {
-          place(m.clone(true), 'h', 4.4, -21.9, 1.0, wz, Math.PI / 2);
-          place(m.clone(true), 'h', 4.4, 21.9, 1.0, wz, -Math.PI / 2);
+          place(m.clone(true), 'h', 5.6, -21.9, 1.6, wz, Math.PI / 2);
+          place(m.clone(true), 'h', 5.6, 21.9, 1.6, wz, -Math.PI / 2);
         });
       }, () => scene.remove(oldWindows));
       loadProp('pillar', (m) => {
-        [-21.2, -8.5, 8.5, 21.2].forEach((px) => place(m.clone(true), 'h', 6.2, px, 0, -5.4));
-        [-21.4, 21.4].forEach((px) => [2.75, 8.25, 13.75].forEach((pz) => place(m.clone(true), 'h', 6.2, px, 0, pz)));
-        [-21.2, -8.5, 8.5, 21.2].forEach((px) => place(m.clone(true), 'h', 6.2, px, 0, 22.9, Math.PI));
+        [-21.2, -8.5, 8.5, 21.2].forEach((px) => place(m.clone(true), 'h', 8.4, px, 0, -5.4));
+        [-21.4, 21.4].forEach((px) => [2.75, 8.25, 13.75].forEach((pz) => place(m.clone(true), 'h', 8.4, px, 0, pz)));
+        [-21.2, -8.5, 8.5, 21.2].forEach((px) => place(m.clone(true), 'h', 8.4, px, 0, 22.9, Math.PI));
         oldPillars.forEach((o) => scene.remove(o));
       });
-      loadProp('banner', (m) => place(m, 'w', 11, 0, 0.3, -5.85));
+      loadProp('banner', (m) => place(m, 'w', 13.5, 0, 0.3, -5.85));
       loadProp('cross', (m) => {
-        place(m, 'h', 1.7, 0, 0.35, -5.3);
+        place(m, 'h', 2.0, 0, 0.35, -5.3);
         scene.remove(crossGroup);
       });
       loadProp('vase', (m) => {
         [-10.4, 10.4].forEach((vx) => [1, 3.8, 6.6, 9.4, 12.2, 15, 17.8].forEach((vz) => place(m.clone(true), 'h', 2.2, vx, 0, vz)));
       });
-      loadProp('door', (m) => place(m, 'h', 5.6, 0, 0, 23.1, Math.PI));
+      loadProp('door', (m) => place(m, 'h', 6.4, 0, 0, 23.1, Math.PI));
       loadProp('pulpit', (m) => place(m, 'h', 2.0, 0, 0.24, -4.2), () => scene.remove(pulpit));
       loadProp('piano', (m) => place(m, 'w', 2.8, 6.2, 0, -4.4, 0));
       loadProp('pew', (m) => {
         [-13.6, -7.2, 7.2, 13.6].forEach((px) => [1, 3.8, 6.6, 9.4, 12.2, 15, 17.8].forEach((pz) => place(m.clone(true), 'w', 4.4, px, 0, pz, Math.PI)));
       }, () => scene.remove(oldPews));
 
-      const sideWallL = new THREE.Mesh(new THREE.PlaneGeometry(30, 6.6), wallMat);
+      const sideWallL = new THREE.Mesh(new THREE.PlaneGeometry(30, 8.8), wallMat);
       sideWallL.rotation.y = Math.PI / 2;
-      sideWallL.position.set(-22, 3.15, 8.5);
-      const sideWallR = new THREE.Mesh(new THREE.PlaneGeometry(30, 6.6), wallMat);
+      sideWallL.position.set(-22, 4.25, 8.5);
+      const sideWallR = new THREE.Mesh(new THREE.PlaneGeometry(30, 8.8), wallMat);
       sideWallR.rotation.y = -Math.PI / 2;
-      sideWallR.position.set(22, 3.15, 8.5);
-      const entryWall = new THREE.Mesh(new THREE.PlaneGeometry(44, 6.6), wallMat);
+      sideWallR.position.set(22, 4.25, 8.5);
+      const entryWall = new THREE.Mesh(new THREE.PlaneGeometry(44, 8.8), wallMat);
       entryWall.rotation.y = Math.PI;
-      entryWall.position.set(0, 3.15, 23.5);
+      entryWall.position.set(0, 4.25, 23.5);
       scene.add(sideWallL, sideWallR, entryWall);
 
       // 강단 뒤 벽 장식은 '강단 쪽'에서 볼 때 숨김
@@ -3713,7 +3776,7 @@ document.addEventListener('DOMContentLoaded', () => {
         charGroup.userData.effects = entryEffects;
 
         const sprite = makeNameSprite(stu.name, isMine);
-        if (sprite) charGroup.add(sprite);
+        if (sprite) { if (isGmName(stu.name)) sprite.position.y = 3.5; charGroup.add(sprite); }
 
         if (isMine) {
           const ring = new THREE.Mesh(
@@ -5650,7 +5713,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=92`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=96`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -5707,7 +5770,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=92');
+  const audio = new Audio('./bgm/bgm.mp3?v=96');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
