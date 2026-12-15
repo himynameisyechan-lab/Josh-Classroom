@@ -1931,23 +1931,23 @@ body.fs-room .shalom-toast { z-index: 9200; }
 /* v125 · OPEN BETA 표시 */
 .capacity-notice { display: inline-block; align-self: center; margin-top: 4px; padding: 5px 18px 5px 20px; border-radius: 999px; font-family: var(--font-display, 'Pretendard', sans-serif); font-size: 12px; font-weight: 800; letter-spacing: .34em; color: #fff4c9; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 226, 150, .75); text-shadow: 0 1px 6px rgba(40, 30, 120, .5); box-shadow: 0 0 14px rgba(255, 220, 130, .35); }
 
-/* v196 로고 이미지 */
+/* v200 로고 이미지 */
 .game-logo .logo-img { display: block; width: min(560px, 94vw); height: auto; user-select: none; filter: drop-shadow(0 6px 22px rgba(255, 214, 120, .35)); }
 .game-logo .logo-kr { margin-top: -6px; }
 @media (max-width: 999px) { .game-logo .logo-img { width: min(430px, 96vw); } }
 
-/* v196 부제 아주 작게 */
+/* v200 부제 아주 작게 */
 .game-logo .logo-kr { margin-top: -2px; }
 .game-logo .login-title { font-size: 9px !important; letter-spacing: .3em; padding-left: .3em; font-weight: 500; opacity: .85; }
 
-/* v196 상단 로고 + 탭별 제목 이미지 */
+/* v200 상단 로고 + 탭별 제목 이미지 */
 .topbar .brand-block { display: flex; align-items: center; }
 .topbar .header-logo { display: block; height: 78px; width: auto; max-width: 100%; user-select: none; filter: drop-shadow(0 3px 10px rgba(255, 214, 120, .3)); }
 .panel-header h2.ptitle { background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: initial; color: inherit; filter: none; margin: 0; line-height: 0; font-size: 0; }
 .panel-header h2.ptitle img { display: block; height: 62px; width: auto; max-width: 100%; user-select: none; filter: drop-shadow(0 2px 8px rgba(40, 30, 120, .35)); }
 @media (max-width: 820px) { .topbar .header-logo { height: 54px; } .panel-header h2.ptitle img { height: 48px; } }
 
-/* v196 로고-부제 간격 + 반투명 로그인 카드 */
+/* v200 로고-부제 간격 + 반투명 로그인 카드 */
 .game-logo .logo-img { margin-bottom: -14px; }
 .game-logo .logo-kr { margin-top: 0; position: relative; z-index: 1; }
 .login-card { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(240, 242, 255, .14)); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); box-shadow: 0 24px 60px rgba(40, 30, 120, .28), inset 0 1px 0 rgba(255, 255, 255, .6); }
@@ -1957,15 +1957,15 @@ body.fs-room .shalom-toast { z-index: 9200; }
 .login-card .text-input { background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .7); }
 .login-card .text-input:focus { background: rgba(255, 255, 255, .92); }
 
-/* v196 탭-아이디 간격 + 포커스 시 하얘지지 않게 */
+/* v200 탭-아이디 간격 + 포커스 시 하얘지지 않게 */
 .login-card .role-switch { margin-bottom: 0; }
 .login-card .login-form-single { gap: 8px; }
 .login-card .login-form-single > .field-label:first-child { margin-top: 10px; }
 .login-card .text-input:focus { background: rgba(255, 255, 255, .5); border-color: rgba(230, 180, 80, .95); box-shadow: 0 0 0 3px rgba(240, 200, 100, .35); outline: none; }
-/* v196 입장하기 버튼: 글자를 정중앙에 */
+/* v200 입장하기 버튼: 글자를 정중앙에 */
 .login-card .full-btn { height: 54px; padding: 0 20px; display: flex; align-items: center; justify-content: center; line-height: 1; text-align: center; }
 
-/* v196 코인 이미지 */
+/* v200 코인 이미지 */
 .coin-ico { display: inline-block; width: 24px; height: 24px; object-fit: contain; vertical-align: middle; margin-right: 5px; flex: none; filter: drop-shadow(0 1px 2px rgba(110, 66, 0, .4)); user-select: none; }
 .coin-ico.sm { width: 20px; height: 20px; }
 .coin-ico.xs { width: 16px; height: 16px; margin-right: 3px; margin-top: -2px; }
@@ -1975,7 +1975,7 @@ body.fs-room .shalom-toast { z-index: 9200; }
 .hall-icon { display: flex; align-items: center; justify-content: center; height: 64px; }
 .hall-icon img { height: 64px; width: auto; max-width: 120px; object-fit: contain; user-select: none; filter: drop-shadow(0 4px 8px rgba(120, 80, 0, .18)); }
 
-/* v196 퀴즈 순위표: 1~3등 메달 + 4등부터 숫자 */
+/* v200 퀴즈 순위표: 1~3등 메달 + 4등부터 숫자 */
 .quiz-rank { gap: 10px; }
 .quiz-rank .rk { width: 40px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
 .quiz-rank .rn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #e4e6f7; color: #6b6fa0; font-weight: 800; font-size: 14px; }
@@ -2188,3 +2188,34 @@ body.maint-admin .login-card .role-switch{display:none}
 }
 
 .limited-badge { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #5a3a10; background: linear-gradient(180deg, #fff3cc, #f4d78f 55%, #dcae60); box-shadow: 0 1px 0 #b98a3e; }
+
+/* ===== 시즌 한정 스킨 창 ===== */
+.season-shop { position: relative; margin-top: 18px; padding: 22px 24px 26px; border-radius: 28px; border: 2px solid #e6c27a; box-shadow: 0 0 0 3px rgba(230,194,122,.25), 0 10px 26px rgba(40,40,90,.25); color: #fff;
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255,255,255,.55) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 14%, rgba(255,255,255,.5) 0 2px, transparent 3px),
+    radial-gradient(circle at 90% 70%, rgba(255,255,255,.45) 0 2px, transparent 3px),
+    radial-gradient(circle at 30% 82%, rgba(255,255,255,.4) 0 2px, transparent 3px),
+    linear-gradient(180deg, #6c7bb2, #8a90c6 60%, #a3a4d6); }
+.season-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.season-head h3 { margin: 0; font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(40,40,90,.4); display: flex; align-items: center; gap: 8px; }
+.season-head h3 .snow-ico { width: 24px; height: 24px; color: #dff0ff; }
+.season-head p { margin: 6px 0 0; font-size: 14px; color: #eef0ff; }
+.season-left { padding: 7px 16px; border-radius: 999px; border: 1.5px solid #e6c27a; background: rgba(255,255,255,.14); color: #fff3cc; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.season-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 320px)); gap: 20px; }
+.season-card { position: relative; padding: 26px 16px 16px; border-radius: 24px; border: 2px solid #e6c27a; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; overflow: hidden;
+  background: linear-gradient(180deg, #f7f9ff, #dfe6f8); box-shadow: 0 6px 18px rgba(40,40,90,.22), inset 0 0 0 4px rgba(255,255,255,.55); transition: transform .15s ease; }
+.season-card::before { content: ''; position: absolute; left: -6%; right: -6%; top: -14px; height: 34px; background: radial-gradient(ellipse at 20% 100%, #fff 0 38%, transparent 40%), radial-gradient(ellipse at 50% 100%, #fff 0 42%, transparent 44%), radial-gradient(ellipse at 80% 100%, #fff 0 36%, transparent 38%); opacity: .9; pointer-events: none; }
+.season-card:hover { transform: translateY(-2px); }
+.season-card.previewing { border-color: #f4b73a; box-shadow: 0 0 0 3px rgba(244,183,58,.45), 0 6px 18px rgba(40,40,90,.22); }
+.season-ribbon { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 3px 18px; border-radius: 8px; font-size: 13px; font-weight: 800; color: #5a3a10; background: linear-gradient(180deg, #fff3cc, #f4d78f 52%, #dcae60); box-shadow: 0 2px 0 #b98a3e; z-index: 1; white-space: nowrap; }
+.season-art { width: 100%; border-radius: 16px; overflow: hidden; background: #edf0ff; margin-top: 6px; }
+.season-art img { display: block; width: 100%; height: 210px; object-fit: contain; }
+.season-name { font-size: 20px; font-weight: 800; color: #1d2150; }
+.season-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.season-acts span { padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #4a4f78; background: #fff; border: 1px solid #cfd5ee; }
+.season-price { font-size: 13.5px; font-weight: 700; color: #a8731c; text-align: center; }
+.season-card .buy-btn { height: 42px; font-size: 14px; border-radius: 14px; background: linear-gradient(180deg,#fff3cc,#f4d78f 52%,#dcae60); color: #5a3a10; box-shadow: 0 3px 0 #b98a3e; }
+.season-card .buy-btn.owned { background: linear-gradient(180deg,#5b5e7c,#383b56); color: #d5d8e4; box-shadow: none; }
+.season-card .buy-btn:disabled:not(.owned) { opacity: .6; }
+@media (max-width: 640px) { .season-shop { padding: 16px 14px 20px; } .season-grid { grid-template-columns: 1fr; } .season-head h3 { font-size: 18px; } }

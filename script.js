@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v196');
+console.info('정릉제일교회 3D v200');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -141,7 +141,7 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=196';
+const COIN_IMG = './coin.webp?v=200';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -150,8 +150,8 @@ const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', win
 // 캐릭터 스킨: 몸 전체를 바꾸는 시즌 한정 캐릭터. 고유 동작 이름은 GLB 안의 애니메이션 이름
 // dance / jump 버튼에 연결되는 고유 동작. 배열이면 순서대로 이어서 재생 (web: 거미줄 표시)
 const SKIN_MODELS = {
-  skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', danceLabel: '댄스', jumpLabel: '무대인사' },
-  skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, danceLabel: '거미줄 타기', jumpLabel: '발차기' }
+  skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', scale: 2.9, danceLabel: '댄스', jumpLabel: '무대인사' },
+  skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, scale: 2.9, icons: ['web', 'kick'], danceLabel: '거미줄 타기', jumpLabel: '발차기' }
 };
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
@@ -198,13 +198,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=196`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=200`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=196').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=200').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -658,10 +658,19 @@ function createWingVfx(kind, bodyMesh) {
   wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
 }
 // ---------- GM 전용 이펙트: 'GM' 글자가 캐릭터 둘레를 돈다 (보기용 표시일 뿐, 권한과는 무관) ----------
+const EMOTE_ICONS = {
+  dance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2" fill="currentColor"/><path d="M12 8v6M12 10L6 5M12 10l6-5M12 14l-4 6M12 14l5 5"/></svg>',
+  jump: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="2.2" fill="currentColor"/><path d="M12 9v5M12 10l-5 3M12 10l5 3M12 14l-3 3M12 14l3 3"/><path d="M7 21h10" stroke-dasharray="1 3"/></svg>',
+  web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v8"/><circle cx="12" cy="14" r="2.2" fill="currentColor"/><path d="M12 16v3M12 17l-4 3M12 17l4 3M12 15l-4-1M12 15l4-1"/></svg>',
+  kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.2" fill="currentColor"/><path d="M8 8v6M8 10l-4 3M8 10l4-2M8 14l-3 6M8 14l11-3"/><path d="M20 8l-2 2M21 12h-2" /></svg>'
+};
+// 시즌 한정 스킨 판매 종료 시각 (예: '2027-02-28T23:59:59+09:00'). 비워 두면 기간 표시 없이 계속 판매
+const SEASON_LIMITED_END = '2027-01-31T23:59:59+09:00';
+const SNOWFLAKE_SVG = '<svg class="snow-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>';
 // ===== 계절 테마 (겨울 에디션 / 기본) =====
 let currentTheme = 'winter';
 try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
-function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=196`; }
+function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=200`; }
 function applyTheme(t) {
   if (t !== 'winter' && t !== 'spring') return;
   currentTheme = t;
@@ -669,7 +678,7 @@ function applyTheme(t) {
   document.body.dataset.theme = t;
   document.querySelectorAll('img[data-ti]').forEach((im) => {
     const want = themedImg(im.dataset.ti);
-    if (!im.src.endsWith(want.slice(1))) im.src = want;
+    if (!im.src.endsWith(want.slice(1)) && !(im.dataset.nw === '1' && t === 'winter')) im.src = want;
     if (im.classList.contains('fl')) {
       if (!im.dataset.sw) im.dataset.sw = im.getAttribute('style') || '';
       im.setAttribute('style', t === 'spring' ? (im.dataset.ss || '') : im.dataset.sw);
@@ -952,7 +961,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v196 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v200 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -986,7 +995,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=196" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=200" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1175,7 +1184,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=196');
+  const r = await fetch('./bible/index.json?v=200');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -1185,7 +1194,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=196`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=200`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -1754,7 +1763,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=196`;
+          im.src = `./chat-title-${tid}.webp?v=200`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -2116,7 +2125,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=196`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=200`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -2879,7 +2888,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=196`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=200`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2897,7 +2906,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=196').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=200').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2909,7 +2918,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=196`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=200`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2928,7 +2937,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const T = window.THREE;
     const group = new T.Group();
     const body = cloneRig(gltf.scene);
-    body.scale.setScalar((a?._gm && bodyModels.gm) ? 2.5 : 2.1);
+    const skinScale = useSkin && SKIN_MODELS[useSkin]?.scale ? SKIN_MODELS[useSkin].scale : 2.1;
+    body.scale.setScalar((a?._gm && bodyModels.gm) ? 2.5 : skinScale);
     body.traverse((o) => {
       if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
     });
@@ -2947,15 +2957,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const sc = useSkin ? SKIN_MODELS[useSkin] : null;
     let web = null;
     if (sc?.web) {
-      const geo = new T.CylinderGeometry(0.018, 0.018, 1, 6);
+      const geo = new T.CylinderGeometry(0.011, 0.011, 1, 6);
       geo.translate(0, 0.5, 0);
-      web = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#F8FAFF', transparent: true, opacity: 0.92 }));
-      web.position.set(-0.12, 2.75, 0);
+      const cv = document.createElement('canvas'); cv.width = 4; cv.height = 128;
+      const cx = cv.getContext('2d');
+      const gr = cx.createLinearGradient(0, 128, 0, 0); // 아래(손)에서 위(천장)로 점점 옅어진다
+      gr.addColorStop(0, 'rgba(176,186,206,0.95)'); gr.addColorStop(0.45, 'rgba(176,186,206,0.7)'); gr.addColorStop(1, 'rgba(176,186,206,0)');
+      cx.fillStyle = gr; cx.fillRect(0, 0, 4, 128);
+      const wtex = new T.CanvasTexture(cv);
+      web = new T.Mesh(geo, new T.MeshBasicMaterial({ map: wtex, transparent: true, depthWrite: false }));
+      web.position.set(-0.12 * skinScale / 2.1, 2.75 * skinScale / 2.1, 0);
       web.visible = false;
       group.add(web);
     }
     rig.stage = -1;
     rig.queue = [];
+    rig.kind = '';
     const startClip = (clip, stage) => {
       const prev = rig.emote;
       const act = mixer.clipAction(clip);
@@ -2978,6 +2995,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const clips = (Array.isArray(spec) ? spec : [spec]).map((n) => T.AnimationClip.findByName(gltf.animations, n));
       if (!clips.length || clips.some((c) => !c)) return 0;
       endEmote();
+      rig.kind = kind;
       rig.walk.stop();
       rig.hover?.stop();
       rig.queue = clips.slice(1);
@@ -2987,14 +3005,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // 거미줄: 쏘는 순간부터 위로 자라고, 내려올 때 사라진다
     rig.tick = () => {
       if (!web) return;
-      if (!rig.emote || rig.stage < 0) { web.visible = false; return; }
+      if (!rig.emote || rig.stage < 0 || rig.kind === 'jump') { web.visible = false; return; }
       const t = rig.emote.time;
       let p = 0;
       if (rig.stage === 0) p = Math.min(1, Math.max(0, (t - 0.4) / 0.35));
       else if (rig.stage === 1) p = 1;
       else p = t < 0.3 ? 1 : 0;
       web.visible = p > 0.01;
-      web.scale.y = Math.max(0.01, 4.2 * p);
+      web.scale.y = Math.max(0.01, 9 * (skinScale / 2.1) * p);
     };
     mixer.addEventListener('finished', (e) => {
       if (!rig.emote || e.action !== rig.emote) return;
@@ -4168,7 +4186,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=196`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=200`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4432,8 +4450,8 @@ document.addEventListener('DOMContentLoaded', () => {
     {
       const sk = loggedStudent && SKIN_MODELS[loggedStudent.avatar?.charSkin];
       const dB = document.getElementById('danceBtn'), jB = document.getElementById('jumpBtn');
-      if (dB) dB.title = sk ? sk.danceLabel : '춤';
-      if (jB) jB.title = sk ? sk.jumpLabel : '점프';
+      if (dB) { dB.title = sk ? sk.danceLabel : '춤'; dB.innerHTML = EMOTE_ICONS[(sk && sk.icons && sk.icons[0]) || 'dance']; }
+      if (jB) { jB.title = sk ? sk.jumpLabel : '점프'; jB.innerHTML = EMOTE_ICONS[(sk && sk.icons && sk.icons[1]) || 'jump']; }
     }
     if (!document.body.classList.contains('fs-room')) document.getElementById('fsBtn')?.classList.toggle('hidden', currentSession?.role !== 'teacher');
     if (nametagOverlay) nametagOverlay.innerHTML = '';
@@ -4489,7 +4507,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (floatY) charGroup.userData.floatY = floatY;
 
         const sprite = makeNameSprite(stu.name, isMine, isGmName(stu.name), tIds);
-        if (sprite) { if (isGmName(stu.name)) sprite.position.y = 3.5; charGroup.add(sprite); }
+        if (sprite) {
+          if (isGmName(stu.name)) sprite.position.y = 3.5;
+          else { const sk = SKIN_MODELS[skinIdOf(stu.avatar)]; if (sk?.scale) sprite.position.y = 3.05 + (sk.scale - 2.1) * 1.2; }
+          charGroup.add(sprite);
+        }
 
         if (isMine) {
           const ring = new THREE.Mesh(
@@ -4976,7 +4998,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (isShopMode) {
       if (shopCategoryTabs) {
         shopCategoryTabs.innerHTML = '';
-        ITEM_CATEGORIES.forEach((cat) => {
+        ITEM_CATEGORIES.filter((cat) => cat.id !== 'skin').forEach((cat) => {
           const tab = document.createElement('button');
           tab.type = 'button';
           tab.className = `shop-tab-btn ${currentShopCategory === cat.id ? 'active' : ''}`;
@@ -4992,13 +5014,32 @@ document.addEventListener('DOMContentLoaded', () => {
       if (shopItemGrid) {
         shopItemGrid.innerHTML = '';
         const filteredItems = CLOTHES_CATALOG.filter((item) => {
+          if (item.limited) return false; // 시즌 한정은 아래 별도 창에서 판매
           if (!itemFitsGender(item, student.gender)) return false;
           if (!item.comingSoon && item.price <= 0) return false;
           if (currentShopCategory === 'all') return true;
           return item.category === currentShopCategory;
         });
+        const seasonItems = CLOTHES_CATALOG.filter((item) => item.limited && itemFitsGender(item, student.gender));
+        const seasonEl = document.getElementById('seasonShop');
+        const seasonEnd = SEASON_LIMITED_END ? new Date(SEASON_LIMITED_END).getTime() : 0;
+        const seasonOver = Boolean(seasonEnd) && Date.now() >= seasonEnd;
+        let seasonGrid = null;
+        if (seasonEl) {
+          seasonEl.innerHTML = '';
+          seasonEl.classList.toggle('hidden', !seasonItems.length);
+          if (seasonItems.length) {
+            let left = '';
+            if (seasonEnd && !seasonOver) {
+              const ms = seasonEnd - Date.now();
+              left = `<span class="season-left">남은 기간: ${Math.floor(ms / 86400000)}일 ${Math.floor(ms % 86400000 / 3600000)}시간</span>`;
+            } else if (seasonOver) left = '<span class="season-left">판매 종료</span>';
+            seasonEl.innerHTML = `<div class="season-head"><div><h3>${SNOWFLAKE_SVG}시즌 한정 스킨 (SEASON LIMITED)${SNOWFLAKE_SVG}</h3><p>시즌이 끝나면 더 이상 살 수 없는 특별한 스킨이에요. 산 스킨은 계속 입을 수 있어요.</p></div>${left}</div><div class="season-grid"></div>`;
+            seasonGrid = seasonEl.querySelector('.season-grid');
+          }
+        }
 
-        filteredItems.forEach((item) => {
+        [...filteredItems, ...seasonItems].forEach((item) => {
           if (item.comingSoon) {
             const card = document.createElement('div');
             card.className = 'shop-item-card coming-soon-card';
@@ -5022,7 +5063,17 @@ document.addEventListener('DOMContentLoaded', () => {
           card.className = `shop-item-card ${item.price >= 3000 ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
           const slotLabel = SLOT_LABELS[item.slot] || '악세사리';
           const effectTag = '';
-          card.innerHTML = `
+          if (item.limited) {
+            const sk = SKIN_MODELS[item.id] || {};
+            card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
+            card.innerHTML = `
+              <div class="season-ribbon">시즌 한정</div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=200" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-name">${item.name}</div>
+              <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
+              <div class="season-price">${coinImg('xs')}${item.price} 코인 · 캐릭터 스킨 · ${item.gender === 'female' ? '여자' : '남자'} 전용${isPreviewing ? ' · 미리보기' : ''}</div>
+            `;
+          } else card.innerHTML = `
             <div class="shop-item-top">
               <span class="cloth-art-box">${renderShopItemSVG(item)}</span>
               <div>
@@ -5058,9 +5109,10 @@ document.addEventListener('DOMContentLoaded', () => {
             buyBtn.disabled = true;
           } else {
             buyBtn.className = 'buy-btn';
-            if (canAfford) buyBtn.innerHTML = `구매하기 (${coinImg('xs')}${item.price} 코인)`;
+            if (item.limited && seasonOver) { buyBtn.textContent = '판매가 끝났어요'; buyBtn.disabled = true; }
+            else if (canAfford) buyBtn.innerHTML = `구매하기 (${coinImg('xs')}${item.price} 코인)`;
             else buyBtn.textContent = `코인 부족 (${item.price} 필요)`;
-            buyBtn.disabled = !canAfford;
+            buyBtn.disabled = !canAfford || Boolean(item.limited && seasonOver);
             buyBtn.addEventListener('click', async (e) => {
               e.stopPropagation();
               buyBtn.disabled = true;
@@ -5112,7 +5164,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
 
           card.appendChild(buyBtn);
-          shopItemGrid.appendChild(card);
+          (item.limited ? seasonGrid : shopItemGrid)?.appendChild(card);
         });
       }
     }
@@ -5415,7 +5467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=196" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=200" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5842,7 +5894,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=196" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=200" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -6590,7 +6642,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=196`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=200`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6647,7 +6699,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=196');
+  const audio = new Audio('./bgm/bgm.mp3?v=200');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
