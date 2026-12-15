@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v192');
+console.info('정릉제일교회 3D v196');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -141,12 +141,18 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=192';
+const COIN_IMG = './coin.webp?v=196';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
-const ITEM_PRICING = { outfit: 200, hair: 800, shoes: 100, wings: 3000, hat: 600, mount: 8000 };
-const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', wings: 'wings' };
+const ITEM_PRICING = { outfit: 200, hair: 800, shoes: 100, wings: 3000, hat: 600, mount: 8000, skin: 1000 };
+const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', wings: 'wings', skin: 'charSkin' };
+// 캐릭터 스킨: 몸 전체를 바꾸는 시즌 한정 캐릭터. 고유 동작 이름은 GLB 안의 애니메이션 이름
+// dance / jump 버튼에 연결되는 고유 동작. 배열이면 순서대로 이어서 재생 (web: 거미줄 표시)
+const SKIN_MODELS = {
+  skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', danceLabel: '댄스', jumpLabel: '무대인사' },
+  skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, danceLabel: '거미줄 타기', jumpLabel: '발차기' }
+};
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
 const CLOTHES_CATALOG = [
@@ -162,39 +168,43 @@ const CLOTHES_CATALOG = [
   { id: 'shoes_boots', category: 'shoes', name: '여호수아의 부츠', gender: 'male', foot: { top: 0.34, ramp: 0.20 } },
   { id: 'shoes_platform', category: 'shoes', name: '룻의 플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
   { id: 'wings_small', category: 'wings', name: '가브리엘의 날개', gender: 'all' },
-  { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' }
+  { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' },
+  { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true },
+  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true }
 ].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICE_OVERRIDE[it.id] ?? ITEM_PRICING[it.category] }));
 
 const SLOT_LABELS = {
   outfit: '한벌옷',
   hairStyle: '헤어스타일',
   shoes: '신발',
-  wings: '날개/망토'
+  wings: '날개/망토',
+  charSkin: '캐릭터 스킨'
 };
 
 const ITEM_CATEGORIES = [
   { id: 'all', label: '전체' },
   { id: 'outfit', label: '한벌옷' },
   { id: 'shoes', label: '신발' },
-  { id: 'wings', label: '날개' }
+  { id: 'wings', label: '날개' },
+  { id: 'skin', label: '스킨' }
 ];
 
 const BASE_OWNED_IDS = [];
 const itemFitsGender = (item, gender) => !item.gender || item.gender === 'all' || item.gender === gender;
-const AVATAR_SLOTS = ['outfit', 'shoes', 'wings'];
+const AVATAR_SLOTS = ['outfit', 'shoes', 'wings', 'charSkin'];
 
 // ---------- 3D 아바타: 기본 몸 + 착용 파츠 (뼈를 공유하는 SkinnedMesh) ----------
 const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=192`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=196`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=192').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=196').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -648,6 +658,31 @@ function createWingVfx(kind, bodyMesh) {
   wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
 }
 // ---------- GM 전용 이펙트: 'GM' 글자가 캐릭터 둘레를 돈다 (보기용 표시일 뿐, 권한과는 무관) ----------
+// ===== 계절 테마 (겨울 에디션 / 기본) =====
+let currentTheme = 'winter';
+try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
+function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=196`; }
+function applyTheme(t) {
+  if (t !== 'winter' && t !== 'spring') return;
+  currentTheme = t;
+  try { localStorage.setItem('dtTheme', t); } catch (e) { /* ignore */ }
+  document.body.dataset.theme = t;
+  document.querySelectorAll('img[data-ti]').forEach((im) => {
+    const want = themedImg(im.dataset.ti);
+    if (!im.src.endsWith(want.slice(1))) im.src = want;
+    if (im.classList.contains('fl')) {
+      if (!im.dataset.sw) im.dataset.sw = im.getAttribute('style') || '';
+      im.setAttribute('style', t === 'spring' ? (im.dataset.ss || '') : im.dataset.sw);
+    }
+  });
+  const ts = document.getElementById('themeState');
+  if (ts) ts.textContent = t === 'winter' ? '겨울 에디션' : '기본';
+  const wb = document.getElementById('themeWinterBtn'), sb = document.getElementById('themeSpringBtn');
+  if (wb && sb) {
+    wb.classList.toggle('active-theme', t === 'winter'); sb.classList.toggle('active-theme', t === 'spring');
+    wb.setAttribute('aria-pressed', String(t === 'winter')); sb.setAttribute('aria-pressed', String(t === 'spring'));
+  }
+}
 const GM_NAMES = ['GM조시'].map(normName); // GM 계정 이름 (공백·대소문자 무시)
 /* ===== 칭호: 교사가 칭호마다 받을 학생 한 명을 고른다 (classrooms/main.titleHolders) ===== */
 const TITLE_DEFS = [
@@ -917,7 +952,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v192 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v196 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -951,7 +986,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=192" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=196" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1084,7 +1119,8 @@ function normalizeStudent(raw, idx = 0) {
       hairColor: raw.avatar?.hairColor || 'black',
       outfit: cleanSlot(raw.avatar?.outfit, 'outfit', inferredGender),
       shoes: cleanSlot(raw.avatar?.shoes, 'shoes', inferredGender),
-      wings: cleanSlot(raw.avatar?.wings, 'wings', inferredGender)
+      wings: cleanSlot(raw.avatar?.wings, 'wings', inferredGender),
+      charSkin: cleanSlot(raw.avatar?.charSkin, 'skin', inferredGender)
     }
   };
 }
@@ -1139,7 +1175,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=192');
+  const r = await fetch('./bible/index.json?v=196');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -1149,7 +1185,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=192`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=196`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -1718,7 +1754,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=192`;
+          im.src = `./chat-title-${tid}.webp?v=196`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -2080,7 +2116,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=192`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=196`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -2830,14 +2866,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // 리깅된 기본 캐릭터 (male.glb / female.glb)
   const bodyModels = {};
   const modelFailed = {};
+  function skinIdOf(a) {
+    const cfg = a?.charSkin && SKIN_MODELS[a.charSkin];
+    return cfg && cfg.gender === (String(a?.hair).includes('female') ? 'female' : 'male') ? a.charSkin : null;
+  }
   function modelPending(a) {
     if (a?._gm) return !bodyModels.gm && !modelFailed.gm;
+    const sk = skinIdOf(a);
+    if (sk) return !bodyModels[sk] && !modelFailed[sk];
     const g = String(a?.hair).includes('female') ? 'female' : 'male';
     return !bodyModels[g] && !modelFailed[g];
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=192`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=196`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2855,18 +2897,33 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=192').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=196').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
     }).catch((err) => { console.warn('gm.glb 를 불러오지 못했습니다:', err); modelFailed.gm = true; if (currentSession) refreshActiveView(); });
   }
 
+  // 캐릭터 스킨(케이팝스타 등)은 쓰는 사람이 화면에 있을 때 한 번만 불러온다
+  const skinLoading = {};
+  function ensureSkinModel(id) {
+    if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
+    skinLoading[id] = true;
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=196`).then((g) => {
+      bodyModels[id] = g;
+      room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
+      if (currentSession) refreshActiveView();
+    }).catch((err) => { console.warn(`${id} 를 불러오지 못했습니다:`, err); modelFailed[id] = true; if (currentSession) refreshActiveView(); });
+  }
+
   function buildModelCharacter(a) {
     const gender = String(a?.hair).includes('female') ? 'female' : 'male';
+    const skinId = skinIdOf(a);
+    if (skinId) { ensureSkinModel(skinId); if (!bodyModels[skinId] && !modelFailed[skinId]) return null; }
+    const useSkin = skinId && bodyModels[skinId] ? skinId : null;
     if (a?._gm) ensureGmModel();
     if (a?._gm && !bodyModels.gm && !modelFailed.gm) return null; // GM 모델 로드 전엔 남자 캐릭터로 대신하지 않음
-    const gltf = (a?._gm && bodyModels.gm) ? bodyModels.gm : bodyModels[gender];
+    const gltf = (a?._gm && bodyModels.gm) ? bodyModels.gm : (useSkin ? bodyModels[useSkin] : bodyModels[gender]);
     if (!gltf) return null;
     const T = window.THREE;
     const group = new T.Group();
@@ -2876,7 +2933,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
     });
     group.add(body);
-    attachAvatarParts(body, gender, (a?._gm && bodyModels.gm) ? { ...a, _gmModel: true } : a);
+    if (!useSkin) attachAvatarParts(body, gender, (a?._gm && bodyModels.gm) ? { ...a, _gmModel: true } : a);
     const mixer = new T.AnimationMixer(body);
     const walk = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
     const rig = { mixer, walk: mixer.clipAction(walk), last: null, clips: gltf.animations, emote: null };
@@ -2886,23 +2943,63 @@ document.addEventListener('DOMContentLoaded', () => {
       rig.hover = mixer.clipAction(hoverClip);
       rig.hover.setLoop(T.LoopRepeat, Infinity);
     }
-    // 춤 / 점프: 한 번 재생하고 끝나면 원래 자세로
-    rig.playEmote = (kind) => {
-      const clip = T.AnimationClip.findByName(gltf.animations, kind === 'jump' ? '_360_Power_Spin_Jump' : 'ymca_dance');
-      if (!clip) return 0;
-      if (rig.emote) { rig.emote.stop(); rig.emote = null; }
+    // 춤 / 점프: 한 번 재생하고 끝나면 원래 자세로. 스킨은 고유 동작(여러 동작을 이어서 재생 가능)
+    const sc = useSkin ? SKIN_MODELS[useSkin] : null;
+    let web = null;
+    if (sc?.web) {
+      const geo = new T.CylinderGeometry(0.018, 0.018, 1, 6);
+      geo.translate(0, 0.5, 0);
+      web = new T.Mesh(geo, new T.MeshBasicMaterial({ color: '#F8FAFF', transparent: true, opacity: 0.92 }));
+      web.position.set(-0.12, 2.75, 0);
+      web.visible = false;
+      group.add(web);
+    }
+    rig.stage = -1;
+    rig.queue = [];
+    const startClip = (clip, stage) => {
+      const prev = rig.emote;
       const act = mixer.clipAction(clip);
       act.reset();
       act.setLoop(T.LoopOnce, 1);
-      act.clampWhenFinished = false;
-      rig.walk.stop();
-      rig.hover?.stop();
+      act.clampWhenFinished = true; // 다음 동작이 시작될 때까지 마지막 자세를 유지 (한 프레임 튀는 것 방지)
       act.play();
       rig.emote = act;
-      return clip.duration;
+      rig.stage = stage;
+      if (prev && prev !== act) prev.stop();
+    };
+    const endEmote = () => {
+      if (rig.emote) { rig.emote.stop(); rig.emote = null; }
+      rig.queue = []; rig.stage = -1;
+      if (web) web.visible = false;
+    };
+    rig.endEmote = endEmote;
+    rig.playEmote = (kind) => {
+      const spec = sc ? (kind === 'jump' ? sc.jump : sc.dance) : (kind === 'jump' ? '_360_Power_Spin_Jump' : 'ymca_dance');
+      const clips = (Array.isArray(spec) ? spec : [spec]).map((n) => T.AnimationClip.findByName(gltf.animations, n));
+      if (!clips.length || clips.some((c) => !c)) return 0;
+      endEmote();
+      rig.walk.stop();
+      rig.hover?.stop();
+      rig.queue = clips.slice(1);
+      startClip(clips[0], 0);
+      return clips.reduce((sum, c) => sum + c.duration, 0);
+    };
+    // 거미줄: 쏘는 순간부터 위로 자라고, 내려올 때 사라진다
+    rig.tick = () => {
+      if (!web) return;
+      if (!rig.emote || rig.stage < 0) { web.visible = false; return; }
+      const t = rig.emote.time;
+      let p = 0;
+      if (rig.stage === 0) p = Math.min(1, Math.max(0, (t - 0.4) / 0.35));
+      else if (rig.stage === 1) p = 1;
+      else p = t < 0.3 ? 1 : 0;
+      web.visible = p > 0.01;
+      web.scale.y = Math.max(0.01, 4.2 * p);
     };
     mixer.addEventListener('finished', (e) => {
-      if (rig.emote && e.action === rig.emote) { rig.emote.stop(); rig.emote = null; }
+      if (!rig.emote || e.action !== rig.emote) return;
+      if (rig.queue.length) { const next = rig.queue.shift(); startClip(next, rig.stage + 1); return; }
+      endEmote();
     });
     group.userData.rig = rig;
     return group;
@@ -4071,7 +4168,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=192`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=196`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4253,7 +4350,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (rig) {
               const dt = Math.min(0.05, sec - (rig.last ?? sec));
               rig.last = sec;
-              if (rig.emote && dist > 0.05) { rig.emote.stop(); rig.emote = null; }
+              if (rig.emote && dist > 0.05) { if (rig.endEmote) rig.endEmote(); else { rig.emote.stop(); rig.emote = null; } }
               if (!rig.emote) {
                 if (floatY && rig.hover) {
                   rig.walk.stop();
@@ -4261,6 +4358,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 } else if (dist > 0.02 && !floatY) rig.walk.play(); else rig.walk.stop();
               }
               rig.mixer.update(dt);
+              rig.tick?.();
             }
             const pivots = entry.group.userData?.limbPivots;
             if (pivots) {
@@ -4331,6 +4429,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (classroomDpad) classroomDpad.classList.toggle('hidden', !loggedStudent);
     document.getElementById('emoteBar')?.classList.toggle('hidden', !loggedStudent);
+    {
+      const sk = loggedStudent && SKIN_MODELS[loggedStudent.avatar?.charSkin];
+      const dB = document.getElementById('danceBtn'), jB = document.getElementById('jumpBtn');
+      if (dB) dB.title = sk ? sk.danceLabel : '춤';
+      if (jB) jB.title = sk ? sk.jumpLabel : '점프';
+    }
     if (!document.body.classList.contains('fs-room')) document.getElementById('fsBtn')?.classList.toggle('hidden', currentSession?.role !== 'teacher');
     if (nametagOverlay) nametagOverlay.innerHTML = '';
 
@@ -4685,7 +4789,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studioPanelTitle) {
       const titleImg = studioPanelTitle.querySelector('img');
       if (titleImg) {
-        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=192' : './ptitle-mywardrobe.webp?v=192';
+        titleImg.dataset.ti = isShopMode ? 'ptitle-talentshop' : 'ptitle-mywardrobe';
+        titleImg.src = themedImg(titleImg.dataset.ti);
         titleImg.alt = isShopMode ? 'Talent Shop' : 'My Wardrobe';
       }
     }
@@ -4720,7 +4825,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const equippedNames = ['outfit', 'shoes', 'wings']
+    const equippedNames = ['outfit', 'shoes', 'wings', 'charSkin']
       .map((slot) => {
         const id = activeAvatar[slot];
         if (!id) return null;
@@ -4826,7 +4931,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // 장착 창
         const equip = document.createElement('div');
         equip.className = 'equip-grid';
-        const slots = { outfit: '👕', shoes: '👟', wings: '🪽' };
+        const slots = { outfit: '👕', shoes: '👟', wings: '🪽', charSkin: '★' };
         Object.entries(slots).forEach(([slot, emptyIcon]) => {
           const item = findItem(student.avatar[slot]);
           const cell = document.createElement('button');
@@ -4921,7 +5026,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="shop-item-top">
               <span class="cloth-art-box">${renderShopItemSVG(item)}</span>
               <div>
-                <div class="shop-item-title">${item.name}</div>
+                <div class="shop-item-title">${item.name}${item.limited ? ' <span class="limited-badge">시즌 한정</span>' : ''}</div>
                 <div class="shop-item-meta">${coinImg('xs')}${item.price} 코인 · ${slotLabel}${effectTag}${isPreviewing ? ' · 미리보기' : ''}</div>
               </div>
             </div>
@@ -4982,13 +5087,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     outfit: keepOwned(d.avatar?.outfit, 'outfit'),
                     shoes: keepOwned(d.avatar?.shoes, 'shoes'),
                     wings: keepOwned(d.avatar?.wings, 'wings'),
+                    charSkin: keepOwned(d.avatar?.charSkin, 'skin'),
                     [item.slot]: item.id
                   };
                   dbg = `\n\n[진단] 문서ID=${student.id === auth.currentUser?.uid ? '내 계정과 같음' : '내 계정과 다름!'}`
                     + ` / 아이템=${item.id}(${item.slot}, ${item.price})`
                     + ` / 코인 ${d.coins} (${typeof d.coins}) → ${d.coins - item.price}`
                     + ` / 보유 ${(d.ownedClothes || []).length}개${Array.isArray(d.ownedClothes) ? '' : ' (목록 아님!)'}`
-                    + ` / 입는옷 ${JSON.stringify([avatar.outfit, avatar.shoes, avatar.wings])}`
+                    + ` / 입는옷 ${JSON.stringify([avatar.outfit, avatar.shoes, avatar.wings, avatar.charSkin])}`
                     + ` / 원래 필드 ${Object.keys(d).join(',')}`;
                   tx.update(ref, {
                     coins: d.coins - item.price,
@@ -5309,7 +5415,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=192" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=196" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5600,7 +5706,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const done = sentTo.has(fr.id);
       const poor = (me.coins || 0) < GIFT_AMOUNT;
       const maxed = !done && sentTo.size >= GIFT_DAILY_LIMIT;
-      const wear = [nameOf(fr.avatar?.outfit), nameOf(fr.avatar?.shoes), nameOf(fr.avatar?.wings)].filter(Boolean);
+      const wear = [nameOf(fr.avatar?.charSkin), nameOf(fr.avatar?.outfit), nameOf(fr.avatar?.shoes), nameOf(fr.avatar?.wings)].filter(Boolean);
       const card = document.createElement('div');
       card.className = 'friend-card';
       card.innerHTML = `
@@ -5736,7 +5842,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=192" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=196" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -5873,20 +5979,39 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ===== 모바일: 아래로 스크롤하면 상단 메뉴를 숨기고, 위로 올리면 다시 보여줌 =====
   (() => {
+    // 흔들림 방지: 같은 방향으로 충분히 스크롤했을 때만 바꾸고, 바뀐 직후엔 잠깐 쉰다
     let lastY = window.scrollY;
+    let run = 0;            // 같은 방향으로 누적된 스크롤 거리 (아래 +, 위 -)
+    let lockUntil = 0;
     let ticking = false;
+    const HIDE_AFTER = 48, SHOW_AFTER = 28, TOP_SAFE = 70;
     const mq = window.matchMedia('(max-width: 820px)');
+    const body = document.body;
+    const set = (hidden) => {
+      if (body.classList.contains('topbar-hidden') === hidden) return;
+      body.classList.toggle('topbar-hidden', hidden);
+      lockUntil = performance.now() + 380;
+      run = 0;
+    };
     const update = () => {
       ticking = false;
       const y = Math.max(0, window.scrollY);
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
       const diff = y - lastY;
-      if (!mq.matches || y < 90) document.body.classList.remove('topbar-hidden');
-      else if (diff > 8) document.body.classList.add('topbar-hidden');
-      else if (diff < -8) document.body.classList.remove('topbar-hidden');
-      if (Math.abs(diff) > 8) lastY = y;
+      lastY = y;
+      if (!mq.matches || y < TOP_SAFE) { run = 0; set(false); return; }
+      // 맨 아래에서 튕기는 구간(iOS 고무줄)과 거의 스크롤할 게 없는 화면은 무시
+      if (maxY < 220 || y > maxY - 2) { run = 0; return; }
+      if (performance.now() < lockUntil) return;
+      if (!diff) return;
+      run = (Math.sign(run) === Math.sign(diff)) ? run + diff : diff;
+      if (run > HIDE_AFTER) set(true);
+      else if (run < -SHOW_AFTER) set(false);
     };
     window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-    mq.addEventListener?.('change', update);
+    mq.addEventListener?.('change', () => { lastY = window.scrollY; run = 0; set(false); });
+    // 탭을 눌러 화면이 바뀌면 메뉴를 다시 보이게
+    document.addEventListener('click', (e) => { if (e.target.closest?.('.tab-btn')) { run = 0; set(false); } }, true);
   })();
 
   // ===== 점검 모드 (선생님 ON/OFF) =====
@@ -5908,7 +6033,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setTimeout(() => alert('점검이 시작되어 로그아웃되었어요. 잠시 뒤에 다시 들어와 주세요.'), 300);
     }
   }
-  onSnapshot(maintRef, (snap) => { maintenance = Boolean(snap.data()?.maintenance); applyMaintenance(); }, (err) => console.warn('점검 상태를 읽지 못했어요:', err?.code));
+  onSnapshot(maintRef, (snap) => { maintenance = Boolean(snap.data()?.maintenance); const th = snap.data()?.theme; if (th === 'winter' || th === 'spring') applyTheme(th); applyMaintenance(); }, (err) => console.warn('점검 상태를 읽지 못했어요:', err?.code));
   document.getElementById('maintAdminBtn')?.addEventListener('click', () => {
     const on = document.body.classList.toggle('maint-admin');
     if (on) setLoginRoleTab('teacher');
@@ -5918,8 +6043,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (currentSession?.role !== 'teacher') return;
     const next = !maintenance;
     if (next && !confirm('점검을 시작하면 접속 중인 모든 학생이 바로 로그아웃돼요. 시작할까요?')) return;
-    try { await setDoc(maintRef, { maintenance: next, at: Date.now() }); } catch (err) { alert(`점검 설정 실패: ${err.message}`); }
+    try { await setDoc(maintRef, { maintenance: next, at: Date.now() }, { merge: true }); } catch (err) { alert(`점검 설정 실패: ${err.message}`); }
   });
+
+  [['themeWinterBtn', 'winter'], ['themeSpringBtn', 'spring']].forEach(([id, t]) => {
+    document.getElementById(id)?.addEventListener('click', async () => {
+      if (currentSession?.role !== 'teacher') return;
+      if (t === currentTheme) return;
+      try { await setDoc(maintRef, { theme: t }, { merge: true }); applyTheme(t); } catch (err) { alert(`테마 변경 실패: ${err.message}`); }
+    });
+  });
+  applyTheme(currentTheme);
 
   logoutBtn?.addEventListener('click', async () => {
     if (document.body.classList.contains('fs-room')) exitFsRoom();
@@ -6456,7 +6590,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=192`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=196`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6513,7 +6647,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=192');
+  const audio = new Audio('./bgm/bgm.mp3?v=196');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
