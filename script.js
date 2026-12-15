@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v205');
+console.info('정릉제일교회 3D v209');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -142,7 +142,7 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=205';
+const COIN_IMG = './coin.webp?v=209';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -170,8 +170,8 @@ const CLOTHES_CATALOG = [
   { id: 'shoes_platform', category: 'shoes', name: '룻의 플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
   { id: 'wings_small', category: 'wings', name: '가브리엘의 날개', gender: 'all' },
   { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' },
-  { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true },
-  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true }
+  { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true, season: '2026년 12월' },
+  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true, season: '2026년 12월' }
 ].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICE_OVERRIDE[it.id] ?? ITEM_PRICING[it.category] }));
 
 const SLOT_LABELS = {
@@ -199,13 +199,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=205`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=209`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=205').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=209').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -673,7 +673,7 @@ const SNOWFLAKE_SVG = '<svg class="snow-ico" viewBox="0 0 24 24" fill="none" str
 // ===== 계절 테마 (겨울 에디션 / 기본) =====
 let currentTheme = 'winter';
 try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
-function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=205`; }
+function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=209`; }
 function applyTheme(t) {
   if (t !== 'winter' && t !== 'spring') return;
   currentTheme = t;
@@ -985,7 +985,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v205 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v209 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -1019,7 +1019,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=205" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=209" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1208,7 +1208,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=205');
+  const r = await fetch('./bible/index.json?v=209');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -1218,7 +1218,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=205`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=209`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -1787,7 +1787,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=205`;
+          im.src = `./chat-title-${tid}.webp?v=209`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -2149,7 +2149,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=205`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=209`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -2917,7 +2917,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=205`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=209`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2935,7 +2935,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=205').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=209').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2947,7 +2947,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=205`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=209`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3048,6 +3048,15 @@ document.addEventListener('DOMContentLoaded', () => {
       rig.queue = []; rig.stage = -1;
       if (web) web.visible = false;
     };
+    // 동작이 끝나면 마지막 자세에서 기본 자세로 0.5초 동안 서서히 섞어 되돌린다 (뚝 끊기지 않게)
+    const fadeEndEmote = () => {
+      const act = rig.emote;
+      if (!act) { endEmote(); return; }
+      rig.emote = null; rig.queue = []; rig.stage = -1;
+      if (web) web.visible = false;
+      act.fadeOut(0.5);
+      setTimeout(() => { if (rig.emote !== act) act.stop(); }, 560);
+    };
     rig.endEmote = endEmote;
     rig.playEmote = (kind) => {
       const spec = sc ? (kind === 'jump' ? sc.jump : sc.dance) : (kind === 'jump' ? '_360_Power_Spin_Jump' : 'ymca_dance');
@@ -3077,7 +3086,7 @@ document.addEventListener('DOMContentLoaded', () => {
     mixer.addEventListener('finished', (e) => {
       if (!rig.emote || e.action !== rig.emote) return;
       if (rig.queue.length) { const next = rig.queue.shift(); startClip(next, rig.stage + 1); return; }
-      endEmote();
+      fadeEndEmote();
     });
     group.userData.rig = rig;
     return group;
@@ -4246,7 +4255,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=205`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=209`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4988,7 +4997,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const tabRow = document.createElement('div');
         tabRow.className = 'shop-tabs';
-        ITEM_CATEGORIES.forEach((cat) => {
+        if (currentWardrobeCategory === 'skin') currentWardrobeCategory = 'all';
+        ITEM_CATEGORIES.filter((cat) => cat.id !== 'skin').forEach((cat) => {
           const tab = document.createElement('button');
           tab.type = 'button';
           tab.className = `shop-tab-btn ${currentWardrobeCategory === cat.id ? 'active' : ''}`;
@@ -5037,6 +5047,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // 가방 (보유 아이템)
         const owned = CLOTHES_CATALOG.filter((item) => !item.comingSoon
+          && item.category !== 'skin' // 스킨은 아래 '내 스킨' 칸에서 따로
           && student.ownedClothes.includes(item.id)
           && itemFitsGender(item, student.gender)
           && (currentWardrobeCategory === 'all' || item.category === currentWardrobeCategory));
@@ -5054,6 +5065,38 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!owned.length) bag.textContent = '이 카테고리에 아직 아이템이 없어요. 상점에서 구매해 보세요.';
         wrap.appendChild(bag);
         wardrobeOptionsEl.appendChild(wrap);
+
+        // 내 스킨: 산 캐릭터 스킨만 따로 모아 보고 바로 입고 벗기
+        const skinHost = document.getElementById('mySkins');
+        if (skinHost) {
+          skinHost.innerHTML = '<div class="section-title-row"><h3>내 스킨</h3><span class="hint-inline">산 캐릭터 스킨을 입고 벗어요</span></div>';
+          const mine = CLOTHES_CATALOG.filter((i) => i.category === 'skin' && student.ownedClothes.includes(i.id) && itemFitsGender(i, student.gender));
+          const grid = document.createElement('div');
+          grid.className = 'my-skin-grid';
+          mine.forEach((item) => {
+            const on = student.avatar.charSkin === item.id;
+            const sk = SKIN_MODELS[item.id] || {};
+            const card = document.createElement('div');
+            card.className = `my-skin-card${on ? ' on' : ''}`;
+            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=209" alt="${item.name}" loading="lazy" /></div>
+              <div class="ms-season">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
+              <div class="ms-name">${item.name}</div>
+              <div class="ms-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>`;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = on ? 'ms-btn off' : 'ms-btn';
+            btn.textContent = on ? '벗기' : '입기';
+            btn.addEventListener('click', () => change('charSkin', on ? '' : item.id));
+            card.appendChild(btn);
+            grid.appendChild(card);
+          });
+          if (!mine.length) {
+            const p = document.createElement('p');
+            p.className = 'my-skin-empty';
+            p.textContent = '아직 스킨이 없어요. 달란트 상점의 시즌 한정 스킨에서 만나 보세요.';
+            skinHost.appendChild(p);
+          } else skinHost.appendChild(grid);
+        }
       }
     }
 
@@ -5129,8 +5172,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const sk = SKIN_MODELS[item.id] || {};
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
-              <div class="season-ribbon">시즌 한정</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=205" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-ribbon">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=209" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               <div class="season-price">${coinImg('xs')}${item.price} 코인 · 캐릭터 스킨 · ${item.gender === 'female' ? '여자' : '남자'} 전용${isPreviewing ? ' · 미리보기' : ''}</div>
@@ -5529,7 +5572,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=205" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=209" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5991,7 +6034,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=205" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=209" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -6763,7 +6806,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=205`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=209`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6820,7 +6863,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=205');
+  const audio = new Audio('./bgm/bgm.mp3?v=209');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
