@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v171');
+console.info('정릉제일교회 3D v175');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -139,7 +139,7 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=171';
+const COIN_IMG = './coin.webp?v=175';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -186,13 +186,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=171`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=175`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=171').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=175').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -915,7 +915,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v171 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v175 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -949,7 +949,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=171" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=175" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1137,7 +1137,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=171');
+  const r = await fetch('./bible/index.json?v=175');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -1147,7 +1147,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=171`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=175`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -2754,7 +2754,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=171`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=175`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2772,7 +2772,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=171').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=175').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3988,7 +3988,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=171`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=175`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4602,7 +4602,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studioPanelTitle) {
       const titleImg = studioPanelTitle.querySelector('img');
       if (titleImg) {
-        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=171' : './ptitle-mywardrobe.webp?v=171';
+        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=175' : './ptitle-mywardrobe.webp?v=175';
         titleImg.alt = isShopMode ? 'Talent Shop' : 'My Wardrobe';
       }
     }
@@ -5226,7 +5226,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=171" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=175" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5649,7 +5649,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=171" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=175" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -5784,6 +5784,56 @@ document.addEventListener('DOMContentLoaded', () => {
     wrap.querySelector('#pwOld').focus();
   });
 
+  // ===== 모바일: 아래로 스크롤하면 상단 메뉴를 숨기고, 위로 올리면 다시 보여줌 =====
+  (() => {
+    let lastY = window.scrollY;
+    let ticking = false;
+    const mq = window.matchMedia('(max-width: 820px)');
+    const update = () => {
+      ticking = false;
+      const y = Math.max(0, window.scrollY);
+      const diff = y - lastY;
+      if (!mq.matches || y < 90) document.body.classList.remove('topbar-hidden');
+      else if (diff > 8) document.body.classList.add('topbar-hidden');
+      else if (diff < -8) document.body.classList.remove('topbar-hidden');
+      if (Math.abs(diff) > 8) lastY = y;
+    };
+    window.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    mq.addEventListener?.('change', update);
+  })();
+
+  // ===== 점검 모드 (선생님 ON/OFF) =====
+  const maintRef = doc(db, 'public', 'status');
+  let maintenance = false;
+  function applyMaintenance() {
+    document.body.classList.toggle('maint-on', maintenance);
+    if (!maintenance) document.body.classList.remove('maint-admin');
+    const ab = document.getElementById('maintAdminBtn');
+    if (ab) ab.textContent = document.body.classList.contains('maint-admin') ? '점검 화면으로' : '관리자 로그인';
+    const sb = studentLoginForm?.querySelector('button[type="submit"]');
+    if (sb) sb.disabled = maintenance;
+    const st = document.getElementById('maintState');
+    if (st) { st.textContent = maintenance ? '켜짐' : '꺼짐'; st.classList.toggle('maint-on', maintenance); }
+    const mb = document.getElementById('maintBtn');
+    if (mb) mb.textContent = maintenance ? '점검 끝내기' : '점검 시작';
+    if (maintenance && currentSession?.role === 'student') {
+      logoutBtn?.click();
+      setTimeout(() => alert('점검이 시작되어 로그아웃되었어요. 잠시 뒤에 다시 들어와 주세요.'), 300);
+    }
+  }
+  onSnapshot(maintRef, (snap) => { maintenance = Boolean(snap.data()?.maintenance); applyMaintenance(); }, (err) => console.warn('점검 상태를 읽지 못했어요:', err?.code));
+  document.getElementById('maintAdminBtn')?.addEventListener('click', () => {
+    const on = document.body.classList.toggle('maint-admin');
+    if (on) setLoginRoleTab('teacher');
+    document.getElementById('maintAdminBtn').textContent = on ? '점검 화면으로' : '관리자 로그인';
+  });
+  document.getElementById('maintBtn')?.addEventListener('click', async () => {
+    if (currentSession?.role !== 'teacher') return;
+    const next = !maintenance;
+    if (next && !confirm('점검을 시작하면 접속 중인 모든 학생이 바로 로그아웃돼요. 시작할까요?')) return;
+    try { await setDoc(maintRef, { maintenance: next, at: Date.now() }); } catch (err) { alert(`점검 설정 실패: ${err.message}`); }
+  });
+
   logoutBtn?.addEventListener('click', async () => {
     if (document.body.classList.contains('fs-room')) exitFsRoom();
     const leavingRole = currentSession?.role || null;
@@ -5821,11 +5871,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     stopSync();
     await signOut(auth);
+    document.body.classList.remove('maint-admin');
+    applyMaintenance();
     mainApp?.classList.add('hidden');
     loginScreen?.classList.remove('hidden');
   });
 
   async function login(id, password, role) {
+    if (role === 'student' && maintenance) { alert('지금은 점검 중이에요. 잠시 뒤에 다시 들어와 주세요.'); return; }
     try {
       let user = null;
       let usedVer = 1;
@@ -6302,7 +6355,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=171`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=175`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6359,7 +6412,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=171');
+  const audio = new Audio('./bgm/bgm.mp3?v=175');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
