@@ -1931,23 +1931,23 @@ body.fs-room .shalom-toast { z-index: 9200; }
 /* v125 · OPEN BETA 표시 */
 .capacity-notice { display: inline-block; align-self: center; margin-top: 4px; padding: 5px 18px 5px 20px; border-radius: 999px; font-family: var(--font-display, 'Pretendard', sans-serif); font-size: 12px; font-weight: 800; letter-spacing: .34em; color: #fff4c9; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 226, 150, .75); text-shadow: 0 1px 6px rgba(40, 30, 120, .5); box-shadow: 0 0 14px rgba(255, 220, 130, .35); }
 
-/* v150 로고 이미지 */
+/* v151 로고 이미지 */
 .game-logo .logo-img { display: block; width: min(560px, 94vw); height: auto; user-select: none; filter: drop-shadow(0 6px 22px rgba(255, 214, 120, .35)); }
 .game-logo .logo-kr { margin-top: -6px; }
 @media (max-width: 999px) { .game-logo .logo-img { width: min(430px, 96vw); } }
 
-/* v150 부제 아주 작게 */
+/* v151 부제 아주 작게 */
 .game-logo .logo-kr { margin-top: -2px; }
 .game-logo .login-title { font-size: 9px !important; letter-spacing: .3em; padding-left: .3em; font-weight: 500; opacity: .85; }
 
-/* v150 상단 로고 + 탭별 제목 이미지 */
+/* v151 상단 로고 + 탭별 제목 이미지 */
 .topbar .brand-block { display: flex; align-items: center; }
 .topbar .header-logo { display: block; height: 78px; width: auto; max-width: 100%; user-select: none; filter: drop-shadow(0 3px 10px rgba(255, 214, 120, .3)); }
 .panel-header h2.ptitle { background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: initial; color: inherit; filter: none; margin: 0; line-height: 0; font-size: 0; }
 .panel-header h2.ptitle img { display: block; height: 62px; width: auto; max-width: 100%; user-select: none; filter: drop-shadow(0 2px 8px rgba(40, 30, 120, .35)); }
 @media (max-width: 820px) { .topbar .header-logo { height: 54px; } .panel-header h2.ptitle img { height: 48px; } }
 
-/* v150 로고-부제 간격 + 반투명 로그인 카드 */
+/* v151 로고-부제 간격 + 반투명 로그인 카드 */
 .game-logo .logo-img { margin-bottom: -14px; }
 .game-logo .logo-kr { margin-top: 0; position: relative; z-index: 1; }
 .login-card { background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(240, 242, 255, .14)); -webkit-backdrop-filter: blur(14px) saturate(1.15); backdrop-filter: blur(14px) saturate(1.15); box-shadow: 0 24px 60px rgba(40, 30, 120, .28), inset 0 1px 0 rgba(255, 255, 255, .6); }
@@ -1957,15 +1957,15 @@ body.fs-room .shalom-toast { z-index: 9200; }
 .login-card .text-input { background: rgba(255, 255, 255, .45); border-color: rgba(255, 255, 255, .7); }
 .login-card .text-input:focus { background: rgba(255, 255, 255, .92); }
 
-/* v150 탭-아이디 간격 + 포커스 시 하얘지지 않게 */
+/* v151 탭-아이디 간격 + 포커스 시 하얘지지 않게 */
 .login-card .role-switch { margin-bottom: 0; }
 .login-card .login-form-single { gap: 8px; }
 .login-card .login-form-single > .field-label:first-child { margin-top: 10px; }
 .login-card .text-input:focus { background: rgba(255, 255, 255, .5); border-color: rgba(230, 180, 80, .95); box-shadow: 0 0 0 3px rgba(240, 200, 100, .35); outline: none; }
-/* v150 입장하기 버튼: 글자를 정중앙에 */
+/* v151 입장하기 버튼: 글자를 정중앙에 */
 .login-card .full-btn { height: 54px; padding: 0 20px; display: flex; align-items: center; justify-content: center; line-height: 1; text-align: center; }
 
-/* v150 코인 이미지 */
+/* v151 코인 이미지 */
 .coin-ico { display: inline-block; width: 24px; height: 24px; object-fit: contain; vertical-align: middle; margin-right: 5px; flex: none; filter: drop-shadow(0 1px 2px rgba(110, 66, 0, .4)); user-select: none; }
 .coin-ico.sm { width: 20px; height: 20px; }
 .coin-ico.xs { width: 16px; height: 16px; margin-right: 3px; margin-top: -2px; }
@@ -1975,7 +1975,7 @@ body.fs-room .shalom-toast { z-index: 9200; }
 .hall-icon { display: flex; align-items: center; justify-content: center; height: 64px; }
 .hall-icon img { height: 64px; width: auto; max-width: 120px; object-fit: contain; user-select: none; filter: drop-shadow(0 4px 8px rgba(120, 80, 0, .18)); }
 
-/* v150 퀴즈 순위표: 1~3등 메달 + 4등부터 숫자 */
+/* v151 퀴즈 순위표: 1~3등 메달 + 4등부터 숫자 */
 .quiz-rank { gap: 10px; }
 .quiz-rank .rk { width: 40px; display: flex; align-items: center; justify-content: center; font-size: 15px; }
 .quiz-rank .rn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: #e4e6f7; color: #6b6fa0; font-weight: 800; font-size: 14px; }
