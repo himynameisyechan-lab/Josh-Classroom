@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v181');
+console.info('정릉제일교회 3D v192');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -65,6 +65,8 @@ const isNoReset = (stu) => NO_RESET_NAMES.includes(normName(stu?.name));
 const classroomDocRef = doc(db, 'classrooms', 'main');
 const studentsColRef = collection(db, 'classrooms', 'main', 'students');
 const messagesColRef = collection(db, 'classrooms', 'main', 'messages');
+const mutesColRef = collection(db, 'classrooms', 'main', 'mutes');
+let mutedIds = new Set();
 
 const PROFANITY_PATTERNS = [
   /시[발빨팔]/gi,
@@ -139,7 +141,7 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=181';
+const COIN_IMG = './coin.webp?v=192';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -186,13 +188,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=181`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=192`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=181').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=192').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -915,7 +917,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v181 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v192 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -949,7 +951,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=181" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=192" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1137,7 +1139,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=181');
+  const r = await fetch('./bible/index.json?v=192');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -1147,7 +1149,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=181`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=192`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -1693,6 +1695,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const sender = document.createElement('span');
       sender.className = 'chat-sender';
       sender.textContent = `${msg.sender}:`;
+      const senderStu = students.find((st) => st.name === msg.sender);
+      if (senderStu && canMute() && senderStu.id !== getLoggedInStudent()?.id) {
+        sender.classList.add('mutable');
+        sender.title = mutedIds.has(senderStu.id) ? '눌러서 뮤트 해제' : '눌러서 뮤트';
+        sender.addEventListener('click', () => toggleMute(senderStu));
+      }
+      if (senderStu && mutedIds.has(senderStu.id)) row.classList.add('chat-muted');
 
       const text = document.createElement('span');
       text.textContent = filterBadWords(msg.text);
@@ -1701,15 +1710,58 @@ document.addEventListener('DOMContentLoaded', () => {
       time.className = 'chat-time';
       time.textContent = formatChatTime(msg.createdAt);
 
-      row.append(sender, text, time);
+      const badges = document.createDocumentFragment();
+      const who = students.find((st) => st.name === msg.sender);
+      if (who) {
+        titleIdsOf(who.id).forEach((tid) => {
+          const def = TITLE_DEFS.find((d) => d.id === tid);
+          if (!def) return;
+          const im = document.createElement('img');
+          im.className = 'chat-title-badge';
+          im.src = `./chat-title-${tid}.webp?v=192`;
+          im.alt = def.ko; im.title = def.ko; im.draggable = false;
+          badges.appendChild(im);
+        });
+      }
+      if (GM_NAMES.includes(normName(msg.sender))) row.classList.add('chat-gm');
+      row.append(badges, sender, text, time);
       chatMessageList.appendChild(row);
     });
 
     chatMessageList.scrollTop = chatMessageList.scrollHeight;
   }
 
+  // 뮤트: 선생님과 GM만 켜고 끌 수 있다. 뮤트된 학생은 채팅을 보낼 수 없다 (서버 규칙에서도 막힘)
+  function canMute() {
+    if (currentSession?.role === 'teacher') return true;
+    const me = getLoggedInStudent();
+    return !!(me && isGmName(me.name));
+  }
+  async function toggleMute(stu) {
+    if (!canMute() || !stu) return;
+    const on = mutedIds.has(stu.id);
+    if (!window.confirm(on ? `${stu.name} 학생의 뮤트를 해제할까요?` : `${stu.name} 학생을 뮤트할까요? 채팅을 보낼 수 없게 돼요.`)) return;
+    try {
+      if (on) await deleteDoc(doc(mutesColRef, stu.id));
+      else await setDoc(doc(mutesColRef, stu.id), { by: currentSession?.role === 'teacher' ? 'teacher' : (getLoggedInStudent()?.id || ''), at: Date.now() });
+    } catch (err) {
+      alert(`뮤트 변경 실패: ${err.message}`);
+    }
+  }
+  function syncMuteUI() {
+    const me = getLoggedInStudent();
+    const muted = !!(me && currentSession?.role !== 'teacher' && mutedIds.has(me.id));
+    if (chatInput) {
+      chatInput.disabled = muted;
+      if (muted) chatInput.placeholder = '뮤트 중이라 채팅을 보낼 수 없어요';
+      else chatInput.placeholder = '메시지를 입력하세요 (최대 120자)';
+    }
+    if (chatSendBtn) chatSendBtn.disabled = muted;
+  }
+
   async function sendChatMessage() {
     if (!currentSession) return;
+    if (currentSession.role !== 'teacher' && mutedIds.has(currentSession.studentId)) { alert('뮤트 중이라 채팅을 보낼 수 없어요.'); return; }
     const rawText = (chatInput?.value || '').trim();
     if (!rawText) return;
 
@@ -2025,68 +2077,99 @@ document.addEventListener('DOMContentLoaded', () => {
     return tex;
   }
 
-  function makeNameSprite(labelText, isMine, isGm = false) {
+  const nameMedalCache = {};
+  function getNameMedal(tid, onLoad) {
+    let im = nameMedalCache[tid];
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=192`; nameMedalCache[tid] = im; }
+    if (!im.complete) im.addEventListener('load', onLoad, { once: true });
+    return im;
+  }
+  function makeNameSprite(labelText, isMine, isGm = false, titleIds = []) {
     const THREE = window.THREE;
     if (!THREE) return null;
 
+    const FONT = '700 28px "Noto Sans KR", sans-serif';
+    const MEDAL = 40, GAP = 6;
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = FONT;
+    const textW = measure.measureText(labelText).width;
+    const medalsW = titleIds.length ? titleIds.length * MEDAL + (titleIds.length - 1) * GAP + 8 : 0;
+    const W = Math.max(256, Math.ceil(textW + medalsW + 64));
     const canvas = document.createElement('canvas');
-    canvas.width = 256;
+    canvas.width = W;
     canvas.height = 72;
     const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = isGm ? 'rgba(6, 6, 8, 0.97)' : isMine ? 'rgba(37, 99, 235, 0.94)' : 'rgba(15, 23, 42, 0.88)';
-    ctx.strokeStyle = isGm ? '#E3B341' : isMine ? '#93C5FD' : '#64748B';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.roundRect(12, 10, 232, 52, 22);
-    ctx.fill();
-    if (isGm) {
-      // 금빛 그라데이션 테두리 + 은은한 광채
-      const bg = ctx.createLinearGradient(12, 10, 244, 62);
-      bg.addColorStop(0, '#FFF3B0'); bg.addColorStop(0.35, '#F2B934'); bg.addColorStop(0.65, '#FFE58A'); bg.addColorStop(1, '#D9922B');
-      ctx.strokeStyle = bg; ctx.lineWidth = 5;
-      ctx.shadowColor = 'rgba(255, 210, 90, 0.95)'; ctx.shadowBlur = 12;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-      // 안쪽 얇은 하이라이트 선
-      ctx.strokeStyle = 'rgba(255, 240, 170, 0.55)'; ctx.lineWidth = 1.2;
-      ctx.beginPath(); ctx.roundRect(18, 16, 220, 40, 17); ctx.stroke();
-      // 반짝이 (4각 별)
-      const spark = (x, y, r, a) => {
-        ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#FFF6C8';
-        ctx.shadowColor = 'rgba(255, 215, 100, 1)'; ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y);
-        ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill(); ctx.restore();
-      };
-      spark(30, 14, 7, 1); spark(224, 58, 6, 0.95); spark(236, 18, 4.5, 0.9); spark(48, 60, 3.5, 0.8); spark(128, 11, 3, 0.75);
-    } else {
-      ctx.stroke();
-    }
-
-    if (isGm) {
-      // GM: 검정 바탕에 금빛 글씨
-      const gg = ctx.createLinearGradient(0, 18, 0, 56);
-      gg.addColorStop(0, '#FFF0A8'); gg.addColorStop(0.5, '#F5C542'); gg.addColorStop(1, '#C98A12');
-      ctx.fillStyle = gg;
-      ctx.shadowColor = 'rgba(255, 205, 80, 0.55)'; ctx.shadowBlur = 8;
-    } else {
-      ctx.fillStyle = '#FFFFFF';
-    }
-    ctx.font = '700 28px "Noto Sans KR", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(labelText, 128, 37);
-
     const texture = new THREE.CanvasTexture(canvas);
-    if (THREE.SRGBColorSpace) {
-      texture.colorSpace = THREE.SRGBColorSpace;
-    }
+    if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+
+    const draw = () => {
+      ctx.clearRect(0, 0, W, 72);
+      const pillW = W - 24;
+      if (isGm) ctx.fillStyle = 'rgba(6, 6, 8, 0.97)';
+      else {
+        const pf = ctx.createLinearGradient(0, 10, 0, 62);
+        pf.addColorStop(0, '#F7D468'); pf.addColorStop(0.55, '#E5A92E'); pf.addColorStop(1, '#C98A1C');
+        ctx.fillStyle = pf;
+      }
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(12, 10, pillW, 52, 22);
+      ctx.fill();
+      // 금빛 그라데이션 테두리 (GM 은 광채 + 반짝이, 일반은 차분하게, 내 캐릭터는 더 밝게)
+      const bg = ctx.createLinearGradient(12, 10, W - 12, 62);
+      bg.addColorStop(0, '#FFF3B0'); bg.addColorStop(0.35, '#F2B934'); bg.addColorStop(0.65, '#FFE58A'); bg.addColorStop(1, '#D9922B');
+      ctx.strokeStyle = isGm ? bg : (isMine ? '#FFF6D0' : '#FBE49A');
+      ctx.lineWidth = isGm ? 5 : (isMine ? 4 : 3);
+      if (isGm) { ctx.shadowColor = 'rgba(255, 210, 90, 0.95)'; ctx.shadowBlur = 12; }
+      ctx.stroke();
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      if (isGm) {
+        ctx.strokeStyle = 'rgba(255, 240, 170, 0.55)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(18, 16, pillW - 12, 40, 17); ctx.stroke();
+        const spark = (x, y, r, a) => {
+          ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#FFF6C8';
+          ctx.shadowColor = 'rgba(255, 215, 100, 1)'; ctx.shadowBlur = 8;
+          ctx.beginPath();
+          ctx.moveTo(x, y - r); ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.quadraticCurveTo(x, y, x, y + r); ctx.quadraticCurveTo(x, y, x - r, y);
+          ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill(); ctx.restore();
+        };
+        spark(30, 14, 7, 1); spark(W - 32, 58, 6, 0.95); spark(W - 20, 18, 4.5, 0.9); spark(48, 60, 3.5, 0.8); spark(W / 2, 11, 3, 0.75);
+      }
+      // 칭호 메달 + 이름 (가운데 정렬)
+      const total = medalsW + textW;
+      let x = (W - total) / 2;
+      titleIds.forEach((tid) => {
+        const im = getNameMedal(tid, () => { draw(); texture.needsUpdate = true; });
+        if (!isGm) { ctx.fillStyle = 'rgba(255, 255, 255, 0.55)'; ctx.beginPath(); ctx.arc(x + MEDAL / 2, 36, MEDAL / 2 + 1, 0, Math.PI * 2); ctx.fill(); }
+        if (im.complete && im.naturalWidth) ctx.drawImage(im, x, 36 - MEDAL / 2, MEDAL, MEDAL);
+        x += MEDAL + GAP;
+      });
+      if (titleIds.length) x += 2;
+      ctx.font = FONT;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      if (isGm) {
+        const gg = ctx.createLinearGradient(0, 18, 0, 56);
+        gg.addColorStop(0, '#FFF0A8'); gg.addColorStop(0.5, '#F5C542'); gg.addColorStop(1, '#C98A12');
+        ctx.fillStyle = gg;
+        ctx.shadowColor = 'rgba(255, 205, 80, 0.5)'; ctx.shadowBlur = 7;
+        ctx.fillText(labelText, x, 37);
+      } else {
+        ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(120, 70, 8, 0.75)';
+        ctx.strokeText(labelText, x, 37);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillText(labelText, x, 37);
+      }
+      ctx.shadowBlur = 0;
+      texture.needsUpdate = true;
+    };
+    draw();
+
     const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
     const sprite = new THREE.Sprite(mat);
     sprite.position.set(0, 3.05, 0);
-    sprite.scale.set(1.75, 0.49, 1);
+    sprite.scale.set(1.75 * W / 256, 0.49, 1);
     sprite.userData = { ownsTexture: true };
     return sprite;
   }
@@ -2754,7 +2837,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=181`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=192`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2772,7 +2855,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=181').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=192').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3988,7 +4071,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=181`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=192`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4301,7 +4384,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const floatY = isGmName(stu.name) ? GM_FLOAT_Y : 0; // GM 은 걸어 다니지 않고 공중에 떠 있음
         if (floatY) charGroup.userData.floatY = floatY;
 
-        const sprite = makeNameSprite(stu.name, isMine, isGmName(stu.name));
+        const sprite = makeNameSprite(stu.name, isMine, isGmName(stu.name), tIds);
         if (sprite) { if (isGmName(stu.name)) sprite.position.y = 3.5; charGroup.add(sprite); }
 
         if (isMine) {
@@ -4602,7 +4685,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studioPanelTitle) {
       const titleImg = studioPanelTitle.querySelector('img');
       if (titleImg) {
-        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=181' : './ptitle-mywardrobe.webp?v=181';
+        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=192' : './ptitle-mywardrobe.webp?v=192';
         titleImg.alt = isShopMode ? 'Talent Shop' : 'My Wardrobe';
       }
     }
@@ -5226,7 +5309,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=181" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=192" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5469,6 +5552,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ===== 친구 / 선물 / 명예의 전당 =====
   const GIFT_AMOUNT = 50;
+  const GIFT_DAILY_LIMIT = 3;
   const giftsColRef = collection(db, 'classrooms', 'main', 'gifts');
   const escHtml = (t) => String(t ?? '').replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -5515,6 +5599,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const online = isStudentOnline(fr);
       const done = sentTo.has(fr.id);
       const poor = (me.coins || 0) < GIFT_AMOUNT;
+      const maxed = !done && sentTo.size >= GIFT_DAILY_LIMIT;
       const wear = [nameOf(fr.avatar?.outfit), nameOf(fr.avatar?.shoes), nameOf(fr.avatar?.wings)].filter(Boolean);
       const card = document.createElement('div');
       card.className = 'friend-card';
@@ -5532,9 +5617,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'friend-gift-btn';
-      if (done || poor) btn.textContent = done ? '오늘 선물 완료' : '코인이 부족해요';
+      if (done || poor || maxed) btn.textContent = done ? '오늘 선물 완료' : maxed ? `오늘 ${GIFT_DAILY_LIMIT}번 다 선물했어요` : '코인이 부족해요';
       else btn.innerHTML = `${coinImg('sm')}${GIFT_AMOUNT}코인 선물하기`;
-      btn.disabled = done || poor;
+      btn.disabled = done || poor || maxed;
       btn.addEventListener('click', () => giftFriend(fr, btn));
       card.appendChild(btn);
       grid.appendChild(card);
@@ -5559,10 +5644,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!g || !f) throw new Error('친구 정보를 찾을 수 없어요.');
         if (already.exists()) throw new Error('오늘은 이미 이 친구에게 선물했어요.');
         if (Number(g.coins || 0) < GIFT_AMOUNT) throw new Error('코인이 부족해요.');
+        const usedToday = g.giftDay === day ? Number(g.giftCount || 0) : 0;
+        if (usedToday >= GIFT_DAILY_LIMIT) throw new Error(`하루에 ${GIFT_DAILY_LIMIT}번까지만 선물할 수 있어요.`);
         const totals = { ...(g.giftTotals || {}) };
         totals[mk] = Number(totals[mk] || 0) + GIFT_AMOUNT;
         tx.set(giftRef, { from: me.id, to: friend.id, amount: GIFT_AMOUNT, day, month: mk, createdAt: Date.now() });
-        tx.update(giverRef, { coins: Number(g.coins) - GIFT_AMOUNT, giftTotals: totals, lastGiftTo: friend.id });
+        tx.update(giverRef, { coins: Number(g.coins) - GIFT_AMOUNT, giftTotals: totals, lastGiftTo: friend.id, giftDay: day, giftCount: usedToday + 1 });
         tx.update(friendRef, { coins: Number(f.coins || 0) + GIFT_AMOUNT });
       });
       alert(`${friend.name}에게 ${GIFT_AMOUNT}코인을 선물했어요!`);
@@ -5649,7 +5736,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=181" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=192" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -6161,6 +6248,13 @@ document.addEventListener('DOMContentLoaded', () => {
       directForm.append(customInput, addCustomBtn, subCustomBtn);
       actions.appendChild(directForm);
 
+      const muteBtn = document.createElement('button');
+      muteBtn.type = 'button';
+      muteBtn.className = 'small-btn';
+      muteBtn.textContent = mutedIds.has(stu.id) ? '뮤트 해제' : '뮤트';
+      muteBtn.addEventListener('click', () => toggleMute(stu));
+      actions.appendChild(muteBtn);
+
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.className = 'small-btn danger-btn';
@@ -6223,6 +6317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         quizPrizeMonths = Array.isArray(data.quizPrizeMonths) ? data.quizPrizeMonths : [];
         titleHolders = (data.titleHolders && typeof data.titleHolders === 'object') ? data.titleHolders : {};
+        try { renderChat(); } catch (e) {}
         todayWord = (data.todayWord && typeof data.todayWord === 'object') ? data.todayWord : null;
         if (!document.getElementById('wordView')?.classList.contains('hidden') && document.getElementById('wordViewer')) renderWordViewer();
         syncClassNameUI();
@@ -6261,6 +6356,12 @@ document.addEventListener('DOMContentLoaded', () => {
         ready();
       }, fail));
 
+      unsubs.push(onSnapshot(mutesColRef, (snap) => {
+        mutedIds = new Set(snap.docs.map((d) => d.id));
+        syncMuteUI();
+        renderChat();
+        if (currentSession?.role === 'teacher') { try { renderTeacherPanel(); } catch (e) {} }
+      }, () => {}));
       const msgQuery = query(messagesColRef, orderBy('createdAt', 'desc'), limit(60));
       unsubs.push(onSnapshot(msgQuery, (snap) => {
         const list = [];
@@ -6355,7 +6456,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=181`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=192`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6412,7 +6513,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=181');
+  const audio = new Audio('./bgm/bgm.mp3?v=192');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
