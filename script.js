@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v156');
+console.info('정릉제일교회 3D v159');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -139,7 +139,7 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=156';
+const COIN_IMG = './coin.webp?v=159';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -186,13 +186,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=156`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=159`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=156').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=159').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -915,7 +915,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v156 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v159 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -949,7 +949,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=156" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=159" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1124,6 +1124,230 @@ async function saveRoomConfig() {
     console.error('반 설정 저장 실패:', err);
     alert(`저장 실패: ${err.message}`);
   }
+}
+
+
+// ===== 오늘의 말씀 (개역개정) =====
+let todayWord = null; // { bi(1~66), c1, v1, c2, v2 }
+let bibleIndex = null;
+const bibleCache = {};
+let bibleAllLoaded = false;
+const wordState = { pos: 0, sel: { bi: 43, c1: 3, v1: 16, c2: 3, v2: 21 }, hits: null, query: '' };
+const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+async function bibleLoadIndex() {
+  if (bibleIndex) return bibleIndex;
+  const r = await fetch('./bible/index.json?v=159');
+  bibleIndex = await r.json();
+  return bibleIndex;
+}
+const BIBLE_GROUPS = [[1, 5], [6, 17], [18, 22], [23, 39], [40, 44], [45, 66]]; // 파일 수를 줄이려고 여러 권씩 묶어 둠
+const bibleGroupLoading = {};
+async function bibleLoadBook(bi) {
+  if (bibleCache[bi]) return bibleCache[bi];
+  const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
+  if (!bibleGroupLoading[g]) {
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=159`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+      .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
+  }
+  await bibleGroupLoading[g];
+  if (!bibleCache[bi]) throw new Error('본문 없음');
+  return bibleCache[bi];
+}
+// 한 장 안에서 절 번호와 (합쳐진 절의) 끝 번호를 계산
+function bibleChapterVerses(arr, c) {
+  const ch = arr[c - 1] || [];
+  const out = [];
+  for (let i = 0; i < ch.length; i += 1) {
+    if (!ch[i]) continue;
+    let j = i + 1;
+    while (j < ch.length && !ch[j]) j += 1;
+    out.push({ c, s: i + 1, e: j, t: ch[i] });
+  }
+  return out;
+}
+async function wordVersesOf(w) {
+  const arr = await bibleLoadBook(w.bi);
+  const list = [];
+  for (let c = w.c1; c <= w.c2; c += 1) {
+    bibleChapterVerses(arr, c).forEach((v) => {
+      if (c === w.c1 && v.e < w.v1) return;
+      if (c === w.c2 && v.s > w.v2) return;
+      list.push(v);
+    });
+  }
+  return list;
+}
+function wordRefLabel(w) {
+  const name = bibleIndex?.[w.bi - 1]?.n || '';
+  if (w.c1 === w.c2) return `${name} ${w.c1}장 ${w.v1}${w.v2 !== w.v1 ? `~${w.v2}` : ''}절`;
+  return `${name} ${w.c1}장 ${w.v1}절 ~ ${w.c2}장 ${w.v2}절`;
+}
+
+async function renderWord() {
+  const body = document.getElementById('wordBody');
+  const desc = document.getElementById('wordDesc');
+  if (!body) return;
+  const isTeacher = currentSession?.role === 'teacher';
+  try { await bibleLoadIndex(); } catch (e) { body.innerHTML = '<p class="word-empty">성경 목록을 불러오지 못했어요.</p>'; return; }
+  if (desc) desc.textContent = isTeacher ? '범위를 정해서 저장하면 학생들에게 한 절씩 보여요.' : '선생님이 정해 주신 말씀을 한 절씩 읽어요.';
+  body.innerHTML = '';
+  if (isTeacher) buildWordTeacher(body);
+  const view = document.createElement('div');
+  view.id = 'wordViewer';
+  view.className = 'word-body';
+  view.style.maxWidth = 'none';
+  body.appendChild(view);
+  await renderWordViewer();
+}
+
+const WORD_REWARD = 50;
+async function claimWordReward() {
+  const stu = getLoggedInStudent();
+  if (currentSession?.role !== 'student' || !stu) return null;
+  const day = Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000); // 한국 시간 기준 날짜
+  if (wordState.claim?.day === day) return wordState.claim.status;
+  wordState.claim = { day, status: 'pending' };
+  let status = 'fail';
+  try {
+    const ref = doc(studentsColRef, stu.id);
+    await runTransaction(db, async (tx) => {
+      const d = (await tx.get(ref)).data();
+      if (!d) throw new Error('학생 정보를 찾을 수 없습니다.');
+      if (d.wordDay === day) { status = 'already'; return; }
+      tx.update(ref, { coins: Number(d.coins || 0) + WORD_REWARD, wordDay: day });
+      status = 'got';
+    });
+  } catch (err) { console.error('말씀 보상 저장 실패:', err); status = 'fail'; }
+  wordState.claim = status === 'fail' ? null : { day, status };
+  return status;
+}
+
+async function renderWordViewer() {
+  const view = document.getElementById('wordViewer');
+  if (!view) return;
+  const w = todayWord;
+  if (!w || !w.bi) {
+    view.innerHTML = `<div class="word-card"><p class="word-empty">${currentSession?.role === 'teacher' ? '아직 정한 말씀이 없어요. 위에서 범위를 정해 저장해 주세요.' : '오늘의 말씀은 아직 준비 중이에요.'}</p></div>`;
+    return;
+  }
+  let list;
+  try { list = await wordVersesOf(w); } catch (e) { view.innerHTML = '<div class="word-card"><p class="word-empty">이 말씀은 아직 준비되지 않았어요.</p></div>'; return; }
+  if (!list.length) { view.innerHTML = '<div class="word-card"><p class="word-empty">정한 범위에 본문이 없어요.</p></div>'; return; }
+  const key = `${w.bi}:${w.c1}:${w.v1}:${w.c2}:${w.v2}`;
+  if (wordState.key !== key) { wordState.key = key; wordState.pos = 0; }
+  wordState.pos = Math.max(0, Math.min(list.length - 1, wordState.pos));
+  const v = list[wordState.pos];
+  const name = bibleIndex[w.bi - 1].n;
+  const vlabel = v.e > v.s ? `${v.s}~${v.e}절` : `${v.s}절`;
+  const last = wordState.pos === list.length - 1;
+  view.innerHTML = `
+    <div style="text-align:center"><span class="word-ref">${wordEsc(wordRefLabel(w))}</span></div>
+    <div class="word-card">
+      <div class="word-vn">${wordEsc(w.c1 !== w.c2 ? `${v.c}장 ${vlabel}` : vlabel)}</div>
+      <div class="word-tx">${wordEsc(v.t)}</div>
+      ${last ? '<div class="word-done">끝까지 읽었어요!</div><div class="word-done" id="wordReward"></div>' : ''}
+    </div>
+    <div class="word-bar"><i style="width:${((wordState.pos + 1) / list.length) * 100}%"></i></div>
+    <div class="word-cnt">${wordState.pos + 1} / ${list.length}</div>
+    <div class="word-nav">
+      <button type="button" class="game-btn" id="wordPrev" ${wordState.pos === 0 ? 'disabled' : ''}>이전</button>
+      <button type="button" class="game-btn blue-btn" id="wordNext" ${last ? 'disabled' : ''}>다음 절</button>
+    </div>`;
+  if (last && currentSession?.role === 'student') {
+    claimWordReward().then((st) => {
+      const el = document.getElementById('wordReward');
+      if (!el || !st || st === 'pending') return;
+      el.textContent = st === 'got' ? `${WORD_REWARD}코인을 받았어요!` : st === 'already' ? '오늘 말씀 코인은 이미 받았어요.' : '코인을 저장하지 못했어요. 다시 마지막 절을 열어 보세요.';
+    });
+  }
+  document.getElementById('wordPrev').onclick = () => { wordState.pos -= 1; renderWordViewer(); };
+  document.getElementById('wordNext').onclick = () => { wordState.pos += 1; renderWordViewer(); };
+}
+
+function buildWordTeacher(body) {
+  const box = document.createElement('div');
+  box.className = 'word-set';
+  const opts = bibleIndex.map((b, i) => `<option value="${i + 1}" ${b.c ? '' : 'disabled'}>${wordEsc(b.n)}${b.c ? '' : ' (본문 없음)'}</option>`).join('');
+  box.innerHTML = `
+    <h3>범위 정하기</h3>
+    <div class="word-row"><label>책</label><select id="wsBook" class="select-input">${opts}</select></div>
+    <div class="word-row"><label>시작</label><select id="wsC1" class="select-input"></select><select id="wsV1" class="select-input"></select></div>
+    <div class="word-row"><label>끝</label><select id="wsC2" class="select-input"></select><select id="wsV2" class="select-input"></select></div>
+    <div class="word-row"><button type="button" id="wsSave" class="game-btn blue-btn" style="flex:1">학생에게 보이기</button>
+      <button type="button" id="wsClear" class="game-btn" style="flex:0 0 auto">내리기</button></div>
+    <p class="panel-desc" id="wsMsg"></p>
+    <h3 style="margin-top:6px">말씀 검색</h3>
+    <div class="word-row"><input id="wsQ" class="text-input" placeholder="찾을 단어 (예: 사랑, 믿음)" /><button type="button" id="wsFind" class="game-btn" style="flex:0 0 auto">검색</button></div>
+    <div id="wsRes" class="word-res"></div>`;
+  body.appendChild(box);
+  const $ = (id) => box.querySelector(id);
+  const S = wordState.sel;
+  if (todayWord?.bi) Object.assign(S, todayWord);
+  if (!bibleIndex[S.bi - 1]?.c) S.bi = 43;
+  const fill = (el, n, cur) => { el.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}${el.id.includes('C') ? '장' : '절'}</option>`).join(''); el.value = String(Math.min(Math.max(1, cur), n)); };
+  async function refresh(keep) {
+    $('#wsBook').value = String(S.bi);
+    const arr = await bibleLoadBook(S.bi);
+    const nc = arr.length;
+    S.c1 = Math.min(S.c1, nc); S.c2 = Math.min(S.c2, nc);
+    if (S.c2 < S.c1) S.c2 = S.c1;
+    fill($('#wsC1'), nc, S.c1); fill($('#wsC2'), nc, S.c2);
+    fill($('#wsV1'), (arr[S.c1 - 1] || []).length, S.v1);
+    fill($('#wsV2'), (arr[S.c2 - 1] || []).length, S.v2);
+    S.v1 = Number($('#wsV1').value); S.v2 = Number($('#wsV2').value);
+    if (S.c1 === S.c2 && S.v2 < S.v1) { S.v2 = S.v1; $('#wsV2').value = String(S.v2); }
+    const list = await wordVersesOf(S);
+    $('#wsMsg').textContent = `${wordRefLabel(S)} · 총 ${list.length}절`;
+  }
+  $('#wsBook').onchange = () => { S.bi = Number($('#wsBook').value); S.c1 = 1; S.v1 = 1; S.c2 = 1; S.v2 = 1; refresh(); };
+  $('#wsC1').onchange = () => { S.c1 = Number($('#wsC1').value); S.v1 = 1; if (S.c2 < S.c1) { S.c2 = S.c1; S.v2 = 1; } refresh(); };
+  $('#wsV1').onchange = () => { S.v1 = Number($('#wsV1').value); refresh(); };
+  $('#wsC2').onchange = () => { S.c2 = Number($('#wsC2').value); S.v2 = 1; if (S.c2 < S.c1) { S.c1 = S.c2; S.v1 = 1; } refresh(); };
+  $('#wsV2').onchange = () => { S.v2 = Number($('#wsV2').value); refresh(); };
+  $('#wsSave').onclick = async () => {
+    const list = await wordVersesOf(S);
+    if (!list.length) { $('#wsMsg').textContent = '이 범위에는 본문이 없어요.'; return; }
+    try {
+      await setDoc(classroomDocRef, { todayWord: { bi: S.bi, c1: S.c1, v1: S.v1, c2: S.c2, v2: S.v2, setAt: Date.now() } }, { merge: true });
+      $('#wsMsg').textContent = `저장했어요! 학생들에게 "${wordRefLabel(S)}"이(가) 보여요.`;
+    } catch (e) { alert(`저장 실패: ${e.message}`); }
+  };
+  $('#wsClear').onclick = async () => {
+    try { await setDoc(classroomDocRef, { todayWord: null }, { merge: true }); $('#wsMsg').textContent = '오늘의 말씀을 내렸어요.'; } catch (e) { alert(`실패: ${e.message}`); }
+  };
+  async function find() {
+    const q = $('#wsQ').value.trim();
+    const res = $('#wsRes');
+    if (q.length < 1) { res.innerHTML = ''; return; }
+    res.innerHTML = '<p class="panel-desc">찾는 중...</p>';
+    const hits = [];
+    for (let bi = 1; bi <= bibleIndex.length && hits.length < 60; bi += 1) {
+      if (!bibleIndex[bi - 1].c) continue;
+      let arr; try { arr = await bibleLoadBook(bi); } catch (e) { continue; }
+      for (let c = 0; c < arr.length && hits.length < 60; c += 1) {
+        for (let v = 0; v < arr[c].length; v += 1) {
+          if (arr[c][v] && arr[c][v].includes(q)) { hits.push({ bi, c: c + 1, v: v + 1, t: arr[c][v] }); if (hits.length >= 60) break; }
+        }
+      }
+    }
+    if (!hits.length) { res.innerHTML = '<p class="panel-desc">찾은 말씀이 없어요.</p>'; return; }
+    const hi = (t) => wordEsc(t).split(wordEsc(q)).join(`<mark>${wordEsc(q)}</mark>`);
+    res.innerHTML = hits.map((h, i) => `<div class="word-hit"><b>${wordEsc(bibleIndex[h.bi - 1].n)} ${h.c}:${h.v}</b> ${hi(h.t)}<div class="hb"><button type="button" data-i="${i}" data-k="s">시작으로</button><button type="button" data-i="${i}" data-k="e">끝으로</button></div></div>`).join('')
+      + (hits.length >= 60 ? '<p class="panel-desc">60개까지만 보여요. 더 정확한 단어로 찾아 보세요.</p>' : '');
+    res.querySelectorAll('button[data-i]').forEach((b) => {
+      b.onclick = async () => {
+        const h = hits[Number(b.dataset.i)];
+        if (b.dataset.k === 's') { S.bi = h.bi; S.c1 = h.c; S.v1 = h.v; S.c2 = h.c; S.v2 = h.v; }
+        else if (h.bi === S.bi) { S.c2 = h.c; S.v2 = h.v; if (S.c2 < S.c1 || (S.c2 === S.c1 && S.v2 < S.v1)) { S.c1 = h.c; S.v1 = h.v; } }
+        else { S.bi = h.bi; S.c1 = h.c; S.v1 = h.v; S.c2 = h.c; S.v2 = h.v; }
+        await refresh(); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      };
+    });
+  }
+  $('#wsFind').onclick = find;
+  $('#wsQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); find(); } };
+  refresh().catch(() => { $('#wsMsg').textContent = '본문을 불러오지 못했어요.'; });
 }
 
 async function saveStudentDoc(stu) {
@@ -2450,7 +2674,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=156`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=159`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2468,7 +2692,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=156').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=159').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -3684,7 +3908,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=156`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=159`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4298,7 +4522,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (studioPanelTitle) {
       const titleImg = studioPanelTitle.querySelector('img');
       if (titleImg) {
-        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=156' : './ptitle-mywardrobe.webp?v=156';
+        titleImg.src = isShopMode ? './ptitle-talentshop.webp?v=159' : './ptitle-mywardrobe.webp?v=159';
         titleImg.alt = isShopMode ? 'Talent Shop' : 'My Wardrobe';
       }
     }
@@ -4644,6 +4868,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('friendsTabBtn')?.classList.add('hidden');
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
       document.getElementById('titleTabBtn')?.classList.remove('hidden');
+      document.getElementById('wordTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.remove('hidden');
       changePwBtn?.classList.add('hidden');
       syncClassNameUI();
@@ -4657,6 +4882,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('friendsTabBtn')?.classList.remove('hidden');
       document.getElementById('hallTabBtn')?.classList.remove('hidden');
       document.getElementById('titleTabBtn')?.classList.remove('hidden');
+      document.getElementById('wordTabBtn')?.classList.remove('hidden');
       teacherTabBtn?.classList.add('hidden');
       changePwBtn?.classList.remove('hidden');
       if (stu && isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now());
@@ -4920,7 +5146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=156" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=159" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5343,7 +5569,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=156" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=159" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -5368,6 +5594,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('hallTabBtn')?.classList.remove('active');
     document.getElementById('titleView')?.classList.add('hidden');
     document.getElementById('titleTabBtn')?.classList.remove('active');
+    document.getElementById('wordView')?.classList.add('hidden');
+    document.getElementById('wordTabBtn')?.classList.remove('active');
 
     classroomTabBtn?.classList.remove('active');
     wardrobeTabBtn?.classList.remove('active');
@@ -5395,6 +5623,10 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('hallView')?.classList.remove('hidden');
       document.getElementById('hallTabBtn')?.classList.add('active');
       renderHall();
+    } else if (target === 'word') {
+      document.getElementById('wordView')?.classList.remove('hidden');
+      document.getElementById('wordTabBtn')?.classList.add('active');
+      renderWord();
     } else if (target === 'titles') {
       document.getElementById('titleView')?.classList.remove('hidden');
       document.getElementById('titleTabBtn')?.classList.add('active');
@@ -5418,6 +5650,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('friendsTabBtn')?.addEventListener('click', () => switchTab('friends'));
   document.getElementById('hallTabBtn')?.addEventListener('click', () => switchTab('hall'));
   document.getElementById('titleTabBtn')?.addEventListener('click', () => switchTab('titles'));
+  document.getElementById('wordTabBtn')?.addEventListener('click', () => switchTab('word'));
 
   // 학생이 직접 비밀번호를 바꾸는 창
   changePwBtn?.addEventListener('click', () => {
@@ -5857,6 +6090,8 @@ document.addEventListener('DOMContentLoaded', () => {
         teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         quizPrizeMonths = Array.isArray(data.quizPrizeMonths) ? data.quizPrizeMonths : [];
         titleHolders = (data.titleHolders && typeof data.titleHolders === 'object') ? data.titleHolders : {};
+        todayWord = (data.todayWord && typeof data.todayWord === 'object') ? data.todayWord : null;
+        if (!document.getElementById('wordView')?.classList.contains('hidden') && document.getElementById('wordViewer')) renderWordViewer();
         syncClassNameUI();
         if (hasLoadedInitialStudents) refreshActiveView();
         renderChat();
@@ -5987,7 +6222,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=156`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=159`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6044,7 +6279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=156');
+  const audio = new Audio('./bgm/bgm.mp3?v=159');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
