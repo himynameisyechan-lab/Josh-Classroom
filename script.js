@@ -2,7 +2,7 @@ import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v200');
+console.info('정릉제일교회 3D v204');
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
   getFirestore,
@@ -20,7 +20,8 @@ import {
   where,
   onSnapshot,
   runTransaction,
-  increment
+  increment,
+  deleteField
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import {
@@ -141,7 +142,7 @@ const HAIR_OPTIONS = [
 
 const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=200';
+const COIN_IMG = './coin.webp?v=204';
 const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -150,7 +151,7 @@ const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', win
 // 캐릭터 스킨: 몸 전체를 바꾸는 시즌 한정 캐릭터. 고유 동작 이름은 GLB 안의 애니메이션 이름
 // dance / jump 버튼에 연결되는 고유 동작. 배열이면 순서대로 이어서 재생 (web: 거미줄 표시)
 const SKIN_MODELS = {
-  skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', scale: 2.9, danceLabel: '댄스', jumpLabel: '무대인사' },
+  skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', scale: 2.9, icons: ['stage', 'bow'], danceLabel: '댄스', jumpLabel: '무대인사' },
   skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, scale: 2.9, icons: ['web', 'kick'], danceLabel: '거미줄 타기', jumpLabel: '발차기' }
 };
 
@@ -198,13 +199,13 @@ const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=200`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=204`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=200').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=204').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -661,6 +662,8 @@ function createWingVfx(kind, bodyMesh) {
 const EMOTE_ICONS = {
   dance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2" fill="currentColor"/><path d="M12 8v6M12 10L6 5M12 10l6-5M12 14l-4 6M12 14l5 5"/></svg>',
   jump: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="2.2" fill="currentColor"/><path d="M12 9v5M12 10l-5 3M12 10l5 3M12 14l-3 3M12 14l3 3"/><path d="M7 21h10" stroke-dasharray="1 3"/></svg>',
+  stage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="6" r="2.2" fill="currentColor"/><path d="M11 9v5M11 11L6 14M11 11l5-5M11 14l-3 6M11 14l4 5"/><path d="M19 2v3M17.5 3.5h3" /></svg>',
+  bow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="7" r="2.2" fill="currentColor"/><path d="M13 10l-4 4M13 10l3 4M9 14l-1 7M9 14l5 6M13 10l-5-2"/></svg>',
   web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v8"/><circle cx="12" cy="14" r="2.2" fill="currentColor"/><path d="M12 16v3M12 17l-4 3M12 17l4 3M12 15l-4-1M12 15l4-1"/></svg>',
   kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.2" fill="currentColor"/><path d="M8 8v6M8 10l-4 3M8 10l4-2M8 14l-3 6M8 14l11-3"/><path d="M20 8l-2 2M21 12h-2" /></svg>'
 };
@@ -670,7 +673,7 @@ const SNOWFLAKE_SVG = '<svg class="snow-ico" viewBox="0 0 24 24" fill="none" str
 // ===== 계절 테마 (겨울 에디션 / 기본) =====
 let currentTheme = 'winter';
 try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
-function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=200`; }
+function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=204`; }
 function applyTheme(t) {
   if (t !== 'winter' && t !== 'spring') return;
   currentTheme = t;
@@ -704,8 +707,29 @@ const TITLE_DEFS = [
 ];
 const TITLE_COLORS = { gold: { line: '#f1d98a', fill: 'rgba(176,140,40,0.42)', text: '#fdf2c4', edge: '#3f3008' }, blue: { line: '#7fd3ff', fill: 'rgba(110,200,255,0.26)', text: '#eefaff', edge: '#0d4a75' } };
 let titleHolders = {};
+let titleHistory = {};
+function kstNow() { return new Date(Date.now() + 9 * 3600 * 1000); }
+function titlePeriodKey(def) {
+  const d = kstNow();
+  const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  if (def.tier === 'gold') return `m${y}${m}`;
+  const mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000); // 이번 주 월요일
+  return `w${mon.getUTCFullYear()}${String(mon.getUTCMonth() + 1).padStart(2, '0')}${String(mon.getUTCDate()).padStart(2, '0')}`;
+}
+function isBirthdayToday(studentId) {
+  const st = studentId && students.find((x) => x.id === studentId);
+  const b = String(st?.birthday || '');
+  if (!/^\d{2}-\d{2}$/.test(b)) return false;
+  // 생일 전후 7일씩(총 15일) 동안 생일 칭호 (해가 바뀌는 12월~1월도 가까운 쪽 생일로 계산)
+  const d = kstNow();
+  const today = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const [bm, bd] = b.split('-').map(Number);
+  return [-1, 0, 1].some((dy) => Math.abs(Date.UTC(d.getUTCFullYear() + dy, bm - 1, bd) - today) <= 7 * 86400000);
+}
 function titleIdsOf(studentId) {
-  return TITLE_DEFS.filter((d) => studentId && titleHolders[d.id] === studentId).map((d) => d.id);
+  const ids = TITLE_DEFS.filter((d) => studentId && titleHolders[d.id] === studentId).map((d) => d.id);
+  if (isBirthdayToday(studentId)) ids.push('birthday'); // 생일 당일 칭호 (효과: 머리 위 케이크와 촛불)
+  return ids;
 }
 function drawStar4(g, sx, sy, r, q, fill) {
   g.beginPath();
@@ -961,7 +985,7 @@ function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v200 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v204 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -995,7 +1019,7 @@ async function attachAvatarParts(model, gender, avatar) {
 
 function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=200" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=204" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';
@@ -1184,7 +1208,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=200');
+  const r = await fetch('./bible/index.json?v=204');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -1194,7 +1218,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=200`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=204`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -1759,11 +1783,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const who = students.find((st) => st.name === msg.sender);
       if (who) {
         titleIdsOf(who.id).forEach((tid) => {
-          const def = TITLE_DEFS.find((d) => d.id === tid);
+          const def = TITLE_DEFS.find((d) => d.id === tid) || (tid === 'birthday' ? { ko: '생일 축하해요' } : null);
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=200`;
+          im.src = `./chat-title-${tid}.webp?v=204`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -2125,7 +2149,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=200`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=204`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -2151,7 +2175,12 @@ document.addEventListener('DOMContentLoaded', () => {
       ctx.clearRect(0, 0, W, 72);
       const pillW = W - 24;
       if (isGm) ctx.fillStyle = 'rgba(6, 6, 8, 0.97)';
-      else {
+      else if (titleIds.includes('birthday')) {
+        // 생일 기간: 금빛 대신 무지개빛 이름표
+        const pf = ctx.createLinearGradient(12, 0, W - 12, 0);
+        ['#FF8FA3', '#FFB86B', '#FFE46B', '#7FE08A', '#6BCBFF', '#A98BFF', '#FF8FD0'].forEach((c, i, arr) => pf.addColorStop(i / (arr.length - 1), c));
+        ctx.fillStyle = pf;
+      } else {
         const pf = ctx.createLinearGradient(0, 10, 0, 62);
         pf.addColorStop(0, '#F7D468'); pf.addColorStop(0.55, '#E5A92E'); pf.addColorStop(1, '#C98A1C');
         ctx.fillStyle = pf;
@@ -2163,7 +2192,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // 금빛 그라데이션 테두리 (GM 은 광채 + 반짝이, 일반은 차분하게, 내 캐릭터는 더 밝게)
       const bg = ctx.createLinearGradient(12, 10, W - 12, 62);
       bg.addColorStop(0, '#FFF3B0'); bg.addColorStop(0.35, '#F2B934'); bg.addColorStop(0.65, '#FFE58A'); bg.addColorStop(1, '#D9922B');
-      ctx.strokeStyle = isGm ? bg : (isMine ? '#FFF6D0' : '#FBE49A');
+      ctx.strokeStyle = isGm ? bg : (titleIds.includes('birthday') ? '#FFFFFF' : (isMine ? '#FFF6D0' : '#FBE49A'));
       ctx.lineWidth = isGm ? 5 : (isMine ? 4 : 3);
       if (isGm) { ctx.shadowColor = 'rgba(255, 210, 90, 0.95)'; ctx.shadowBlur = 12; }
       ctx.stroke();
@@ -2201,7 +2230,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.shadowColor = 'rgba(255, 205, 80, 0.5)'; ctx.shadowBlur = 7;
         ctx.fillText(labelText, x, 37);
       } else {
-        ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(120, 70, 8, 0.75)';
+        ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = titleIds.includes('birthday') ? 'rgba(96, 52, 128, 0.8)' : 'rgba(120, 70, 8, 0.75)';
         ctx.strokeText(labelText, x, 37);
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(labelText, x, 37);
@@ -2888,7 +2917,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=200`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=204`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -2906,7 +2935,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel() {
     if (bodyModels.gm || gmLoading) return;
     gmLoading = true;
-    new GLTFLoader().loadAsync('./gm.glb?v=200').then((g) => {
+    new GLTFLoader().loadAsync('./gm.glb?v=204').then((g) => {
       bodyModels.gm = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2918,7 +2947,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=200`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=204`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (currentSession) refreshActiveView();
@@ -2944,6 +2973,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     group.add(body);
     if (!useSkin) attachAvatarParts(body, gender, (a?._gm && bodyModels.gm) ? { ...a, _gmModel: true } : a);
+    else if (a?._titles?.length) {
+      let skinMesh = null;
+      body.traverse((o) => { if (o.isSkinnedMesh && !skinMesh) skinMesh = o; });
+      if (skinMesh) { try { createTitleVfx(skinMesh, a._titles); } catch (e) { console.warn('title vfx failed', e); } }
+    }
     const mixer = new T.AnimationMixer(body);
     const walk = T.AnimationClip.findByName(gltf.animations, 'Walking') || gltf.animations[0];
     const rig = { mixer, walk: mixer.clipAction(walk), last: null, clips: gltf.animations, emote: null };
@@ -2970,6 +3004,31 @@ document.addEventListener('DOMContentLoaded', () => {
       web.visible = false;
       group.add(web);
     }
+    // 생일 케이크: 머리 위에 떠서 천천히 돌고, 촛불이 깜빡인다
+    let cake = null, flame = null, glow = null;
+    if (a?._titles?.includes('birthday')) {
+      cake = new T.Group();
+      const mat = (c) => new T.MeshStandardMaterial({ color: c, roughness: 0.55 });
+      const layer = (r, h, y, c) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, h, 28), mat(c)); m.position.y = y; return m; };
+      cake.add(layer(0.36, 0.2, 0.1, '#f7b9d0'), layer(0.25, 0.17, 0.285, '#fff1dc'));
+      [[0.36, 0.2], [0.25, 0.37]].forEach(([r, y]) => { const t = new T.Mesh(new T.TorusGeometry(r, 0.032, 8, 32), mat('#ffffff')); t.rotation.x = Math.PI / 2; t.position.y = y; cake.add(t); });
+      for (let i = 0; i < 6; i++) { const b = new T.Mesh(new T.SphereGeometry(0.035, 10, 8), mat(i % 2 ? '#ff5a7a' : '#ffd84d')); const ang = i / 6 * Math.PI * 2; b.position.set(Math.cos(ang) * 0.3, 0.215, Math.sin(ang) * 0.3); cake.add(b); }
+      const candle = new T.Mesh(new T.CylinderGeometry(0.026, 0.026, 0.2, 10), mat('#6fc7ff')); candle.position.y = 0.46; cake.add(candle);
+      flame = new T.Mesh(new T.ConeGeometry(0.04, 0.13, 10), new T.MeshBasicMaterial({ color: '#ffb12b' })); flame.position.y = 0.62; cake.add(flame);
+      const gc = document.createElement('canvas'); gc.width = gc.height = 64; const gx = gc.getContext('2d');
+      const gg = gx.createRadialGradient(32, 32, 2, 32, 32, 30); gg.addColorStop(0, 'rgba(255,230,140,.95)'); gg.addColorStop(1, 'rgba(255,200,80,0)'); gx.fillStyle = gg; gx.fillRect(0, 0, 64, 64);
+      glow = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(gc), transparent: true, depthWrite: false, blending: T.AdditiveBlending }));
+      glow.scale.set(0.55, 0.55, 1); glow.position.y = 0.62; cake.add(glow);
+      cake.scale.setScalar(1.05);
+      group.add(cake);
+    }
+    const tickCake = () => {
+      const t = performance.now() / 1000;
+      cake.position.y = skinScale * 1.2 + 0.32 + Math.sin(t * 2) * 0.05;
+      cake.rotation.y = t * 0.8;
+      const f = 0.9 + Math.sin(t * 17) * 0.12 + Math.sin(t * 29) * 0.08;
+      flame.scale.set(f, 0.9 + (f - 0.9) * 1.6, f); glow.material.opacity = 0.75 + (f - 0.9) * 1.5;
+    };
     rig.stage = -1;
     rig.queue = [];
     rig.kind = '';
@@ -3004,6 +3063,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
     // 거미줄: 쏘는 순간부터 위로 자라고, 내려올 때 사라진다
     rig.tick = () => {
+      if (cake) tickCake();
       if (!web) return;
       if (!rig.emote || rig.stage < 0 || rig.kind === 'jump') { web.visible = false; return; }
       const t = rig.emote.time;
@@ -4186,7 +4246,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=200`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=204`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4508,8 +4568,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const sprite = makeNameSprite(stu.name, isMine, isGmName(stu.name), tIds);
         if (sprite) {
+          if (tIds.includes('birthday')) sprite.userData.bd = true;
           if (isGmName(stu.name)) sprite.position.y = 3.5;
           else { const sk = SKIN_MODELS[skinIdOf(stu.avatar)]; if (sk?.scale) sprite.position.y = 3.05 + (sk.scale - 2.1) * 1.2; }
+          if (sprite.userData.bd) sprite.position.y += 0.8;
           charGroup.add(sprite);
         }
 
@@ -5068,7 +5130,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
               <div class="season-ribbon">시즌 한정</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=200" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=204" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               <div class="season-price">${coinImg('xs')}${item.price} 코인 · 캐릭터 스킨 · ${item.gender === 'female' ? '여자' : '남자'} 전용${isPreviewing ? ' · 미리보기' : ''}</div>
@@ -5467,7 +5529,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=200" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=204" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5853,7 +5915,12 @@ document.addEventListener('DOMContentLoaded', () => {
         sel.addEventListener('change', async () => {
           sel.disabled = true;
           try {
-            await updateDoc(classroomDocRef, { [`titleHolders.${def.id}`]: sel.value });
+            const pk = titlePeriodKey(def);
+            const who = students.find((st) => st.id === sel.value);
+            await updateDoc(classroomDocRef, {
+              [`titleHolders.${def.id}`]: sel.value,
+              [`titleHistory.${pk}.${def.id}`]: sel.value ? { id: sel.value, name: who?.name || '' } : deleteField()
+            });
           } catch (err) {
             alert(`칭호 저장 실패: ${err.message}`);
           }
@@ -5869,6 +5936,36 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       body.appendChild(card);
     });
+    renderTitleHistory(isTeacher);
+  }
+
+  // 지난 칭호 기록 (관리자만, 최신이 위): 월간은 '26.12', 주간은 '26.12.14 주'
+  function renderTitleHistory(isTeacher) {
+    const host = document.getElementById('titleHistory');
+    if (!host) return;
+    host.innerHTML = '';
+    host.classList.toggle('hidden', !isTeacher);
+    if (!isTeacher) return;
+    const nameOf = (rec) => (students.find((st) => st.id === rec.id)?.name) || rec.name || '(알 수 없음)';
+    const build = (prefix, title, labelOf, defs) => {
+      const keys = Object.keys(titleHistory).filter((k) => k.startsWith(prefix)).sort().reverse();
+      const sec = document.createElement('div');
+      sec.className = 'title-hist-sec';
+      sec.innerHTML = `<h3>${title}</h3>`;
+      if (!keys.length) { const p = document.createElement('p'); p.className = 'title-hist-empty'; p.textContent = '아직 기록이 없어요. 칭호를 고르면 여기에 쌓여요.'; sec.appendChild(p); }
+      keys.forEach((k) => {
+        const rec = titleHistory[k] || {};
+        const parts = defs.filter((d) => rec[d.id]?.id).map((d) => `<span class="th-chip"><i>${d.ko.replace(/^이달의 |^이번주 /, '')}</i>${nameOf(rec[d.id])}</span>`);
+        if (!parts.length) return;
+        const row = document.createElement('div');
+        row.className = 'title-hist-row';
+        row.innerHTML = `<b>${labelOf(k)}</b><div>${parts.join('')}</div>`;
+        sec.appendChild(row);
+      });
+      host.appendChild(sec);
+    };
+    build('m', '월간 칭호 기록', (k) => `${k.slice(3, 5)}.${k.slice(5, 7)}`, TITLE_DEFS.filter((d) => d.tier === 'gold'));
+    build('w', '주간 칭호 기록', (k) => `${k.slice(3, 5)}.${k.slice(5, 7)}.${k.slice(7, 9)} 주`, TITLE_DEFS.filter((d) => d.tier !== 'gold'));
   }
 
   function renderHall() {
@@ -5894,7 +5991,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=200" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=204" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -6434,6 +6531,28 @@ document.addEventListener('DOMContentLoaded', () => {
       directForm.append(customInput, addCustomBtn, subCustomBtn);
       actions.appendChild(directForm);
 
+      const bdWrap = document.createElement('span');
+      bdWrap.className = 'bd-wrap';
+      const [bm0, bd0] = /^\d{2}-\d{2}$/.test(String(stu.birthday || '')) ? String(stu.birthday).split('-') : ['', ''];
+      const mkSel = (n, label, cur) => {
+        const sl = document.createElement('select');
+        sl.className = 'bd-sel';
+        sl.innerHTML = `<option value="">${label}</option>` + Array.from({ length: n }, (_, i) => `<option value="${String(i + 1).padStart(2, '0')}">${i + 1}</option>`).join('');
+        sl.value = cur;
+        return sl;
+      };
+      const bdM = mkSel(12, '월', bm0), bdD = mkSel(31, '일', bd0);
+      const saveBd = async () => {
+        const v = bdM.value && bdD.value ? `${bdM.value}-${bdD.value}` : '';
+        if ((bdM.value || bdD.value) && !v) return; // 월·일 둘 다 고르면 저장
+        try { await updateDoc(doc(studentsColRef, stu.id), { birthday: v }); } catch (err) { alert(`생일 저장 실패: ${err.message}`); }
+      };
+      bdM.addEventListener('change', saveBd); bdD.addEventListener('change', saveBd);
+      const bdLabel = document.createElement('span');
+      bdLabel.className = 'bd-label'; bdLabel.textContent = '생일';
+      bdWrap.append(bdLabel, bdM, bdD);
+      actions.appendChild(bdWrap);
+
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
       muteBtn.className = 'small-btn';
@@ -6468,6 +6587,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function refreshActiveView() {
+    try { paintBirthdayDday(); } catch (e) { /* ignore */ }
     if (!mainApp || mainApp.classList.contains('hidden')) return;
     if (classroomView && !classroomView.classList.contains('hidden')) {
       renderClassroom();
@@ -6503,6 +6623,7 @@ document.addEventListener('DOMContentLoaded', () => {
         teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         quizPrizeMonths = Array.isArray(data.quizPrizeMonths) ? data.quizPrizeMonths : [];
         titleHolders = (data.titleHolders && typeof data.titleHolders === 'object') ? data.titleHolders : {};
+        titleHistory = (data.titleHistory && typeof data.titleHistory === 'object') ? data.titleHistory : {};
         try { renderChat(); } catch (e) {}
         todayWord = (data.todayWord && typeof data.todayWord === 'object') ? data.todayWord : null;
         if (!document.getElementById('wordView')?.classList.contains('hidden') && document.getElementById('wordViewer')) renderWordViewer();
@@ -6642,7 +6763,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=200`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=204`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -6699,7 +6820,7 @@ document.addEventListener('DOMContentLoaded', () => {
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=200');
+  const audio = new Audio('./bgm/bgm.mp3?v=204');
   audio.loop = true;
   audio.preload = 'auto';
   let enabled = store.get('bgmOn') !== '0';
@@ -6737,6 +6858,33 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.hidden) audio.pause(); else tryPlay();
   });
 })();
+
+// 생일 D-day: 생일 14일 전부터 당일까지, 교회 가는 날 바로 아래에 표시 (한국 시간 기준)
+function paintBirthdayDday() {
+  const el = document.getElementById('birthdayDday');
+  if (!el) return;
+  const k = kstNow();
+  const today = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
+  const list = [];
+  (students || []).forEach((st) => {
+    if (!/^\d{2}-\d{2}$/.test(String(st.birthday || ''))) return;
+    const [bm, bd] = st.birthday.split('-').map(Number);
+    for (const dy of [0, 1]) {
+      const left = Math.round((Date.UTC(k.getUTCFullYear() + dy, bm - 1, bd) - today) / 86400000);
+      if (left >= 0 && left <= 14) { list.push({ name: st.name, left }); break; }
+    }
+  });
+  list.sort((a, b) => a.left - b.left || String(a.name).localeCompare(String(b.name), 'ko'));
+  const shown = list.slice(0, 3);
+  const key = JSON.stringify([shown, list.length]);
+  if (el.dataset.k === key) return;
+  el.dataset.k = key;
+  el.classList.toggle('hidden', !list.length);
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  el.innerHTML = shown.map((b) => `<div class="bd-dday${b.left === 0 ? ' today' : ''}"><span class="bd-name">생일 ${esc(b.name)}</span><b class="dd-num">${b.left === 0 ? '오늘!' : `D-${b.left}`}</b></div>`).join('')
+    + (list.length > shown.length ? `<div class="bd-dday more">외 ${list.length - shown.length}명</div>` : '');
+}
+setInterval(paintBirthdayDday, 20000);
 
 // 교회 가는 날(매주 일요일) D-day: 오른쪽 위에 작게 표시 (한국 시간 기준)
 (function initChurchDday() {
