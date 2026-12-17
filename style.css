@@ -2418,17 +2418,17 @@ body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowf
 @media (max-width: 700px) { .snowfall s:nth-child(n+25) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
 
-/* ===== v230 밝은 카드 안의 짙은 남색 상자를 카드와 어울리는 밝은 색으로 ===== */
+/* ===== v231 밝은 카드 안의 상자: 아이보리 색 ===== */
 /* (말씀 화면과 미가엘의 날개 카드는 돋보이게 일부러 어둡게 둔다) */
-.studio-preview-card .canvas-wrap, .studio-canvas { background: #eceafb; border-color: #e2c98a; }
-.equip-grid { background: linear-gradient(180deg, #f6f4ff, #eeebff); border-color: #e2c98a; }
-.equip-slot, .inv-item { background: #fff; border-color: #d4d0f2; color: #2b2f55; box-shadow: 0 2px 0 #e3e0f7; }
-.equip-slot small { color: #6b6f96; }
-.equip-slot.filled { border-color: #f5b73a; background: #fffaf0; }
+.studio-preview-card .canvas-wrap, .studio-canvas { background: #fbf6e9; border-color: #e2c98a; }
+.equip-grid { background: linear-gradient(180deg, #fffcf3, #f8f1de); border-color: #e2c98a; }
+.equip-slot, .inv-item { background: #fffdf7; border-color: #e6d8b4; color: #4a3b1f; box-shadow: 0 2px 0 #efe4c8; }
+.equip-slot small { color: #8a7650; }
+.equip-slot.filled { border-color: #f5b73a; background: #fff8e6; }
 .equip-slot:not(.filled) .inv-art { opacity: .45; }
 .equip-slot i { color: #d94a5c; }
-.inv-item:hover, .equip-slot:hover { border-color: #b9b3ee; }
-.inv-item.equipped { background: #effcf6; }
-.shop-tab-btn { background: #fff; border-color: #d4d0f2; color: #4b4f80; }
-.shop-tab-btn:hover { color: #2b2f55; border-color: #b9b3ee; }
+.inv-item:hover, .equip-slot:hover { border-color: #d9be7c; }
+.inv-item.equipped { background: #f3fbf2; }
+.shop-tab-btn { background: #fffdf7; border-color: #e6d8b4; color: #6b5630; }
+.shop-tab-btn:hover { color: #4a3b1f; border-color: #d9be7c; }
 .shop-tab-btn.active { color: #2b1700; }
