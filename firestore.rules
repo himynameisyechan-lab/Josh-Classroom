@@ -1,0 +1,246 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isTeacher() {
+      return signedIn() && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+    function isStudent() {
+      return signedIn() && exists(/databases/$(database)/documents/classrooms/main/students/$(request.auth.uid));
+    }
+    // GM 계정: 이름에서 공백을 빼고 소문자로 바꿨을 때 'gm조시' 또는 'gm사라' (앱의 GM 판별과 같은 방식)
+    function isGmAccount() {
+      return isStudent() && get(/databases/$(database)/documents/classrooms/main/students/$(request.auth.uid)).data.name.replace(' ', '').lower() in ['gm조시', 'gm사라'];
+    }
+    function isMember() { return isTeacher() || isStudent(); }
+    // 종류별 일괄 가격: 한벌옷 200 / 신발 100 / 아기 날개 1500 · 대천사 날개 3000
+    function prices() { return {
+      'outfit_hoodie': 200, 'outfit_windbreaker': 200, 'outfit_cargo': 200, 'outfit_suit': 200, 'outfit_tennis': 200, 'outfit_esther': 200,
+      'shoes_sneakers': 100, 'shoes_boots': 100, 'shoes_platform': 100,
+      'wings_small': 1500, 'wings_archangel': 3000,
+      'skin_kpopstar': 1000, 'skin_spiderhero': 1000
+    }; }
+    // 슬롯별로 입을 수 있는 아이템 (다른 슬롯 아이템을 끼워 넣는 것을 막음)
+    function slotItems(slot) {
+      return slot == 'outfit' ? ['outfit_hoodie', 'outfit_windbreaker', 'outfit_cargo', 'outfit_suit', 'outfit_tennis', 'outfit_esther']
+        : slot == 'shoes' ? ['shoes_sneakers', 'shoes_boots', 'shoes_platform']
+        : slot == 'charSkin' ? ['skin_kpopstar', 'skin_spiderhero']
+        : ['wings_small', 'wings_archangel'];
+    }
+    // 예전 기본 신발 값이 남아 있는 학생 문서도 통과시키기 위한 호환용 (구매 항목 아님)
+    function freeItems() { return ['shoes-basic', 'outfit_default_male', 'outfit_default_female']; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // 입고 있는 아이템은 '비어 있음' 이거나, 그 슬롯의 아이템이면서 내가 산 것이어야 함
+    function wearable(slot) {
+      let item = request.resource.data.avatar.get(slot, '');
+      return item == '' || item in freeItems() || (item in slotItems(slot) && item in request.resource.data.ownedClothes);
+    }
+    function avatarOk() {
+      return wearable('outfit') && wearable('shoes') && wearable('wings') && wearable('charSkin');
+    }
+    function validPurchase() {
+      let before = resource.data.get('ownedClothes', []);
+      let after = request.resource.data.ownedClothes;
+      let item = after[before.size()];
+      return changed().hasOnly(['coins', 'ownedClothes', 'avatar'])
+        && after.size() == before.size() + 1
+        && after.hasAll(before)
+        && !(item in before)
+        && item in prices()
+        && request.resource.data.coins == resource.data.coins - prices()[item]
+        && request.resource.data.coins >= 0
+        && avatarOk();
+    }
+    // 성경 퀴즈 한 판의 결과.
+    // 순위 점수는 하루(한국 시간) 처음 3판만 반영: 반영되는 판은 점수 1~5점 증가 + quizRounds 1 증가.
+    // 4판째부터는 점수를 바꿀 수 없고 코인 보상만 가능.
+    // 코인 보상은 하루 최대 100코인까지만 늘릴 수 있음
+    function quizRoundsBefore() {
+      return resource.data.get('quizDay', 0) == today() ? resource.data.get('quizRounds', 0) : 0;
+    }
+    // 순위에 반영되는 판: 이번 달 점수 1~5점 증가 + 오늘 판 수 1 증가 (하루 3판까지)
+    function quizScoreOk() {
+      let mk = thisMonth();
+      let sb = resource.data.get('quizScores', {});
+      let sa = request.resource.data.quizScores;
+      let g = sa.get(mk, 0) - sb.get(mk, 0);
+      return sa.diff(sb).affectedKeys().hasOnly([mk]) && g >= 1 && g <= 5
+        && quizRoundsBefore() < 3
+        && request.resource.data.quizDay == today()
+        && request.resource.data.quizRounds == quizRoundsBefore() + 1;
+    }
+    function quizCoinsSame() {
+      return request.resource.data.coins == resource.data.coins
+        && !changed().hasAny(['gameDay', 'gameEarned']);
+    }
+    // 코인 보상: 하루(한국 시간) 최대 100코인
+    function quizCoinOk() {
+      let before = resource.data.get('gameDay', 0) == today() ? resource.data.get('gameEarned', 0) : 0;
+      let gain = request.resource.data.coins - resource.data.coins;
+      return request.resource.data.gameDay == today()
+        && gain > 0
+        && request.resource.data.gameEarned == before + gain
+        && request.resource.data.gameEarned <= 100;
+    }
+    function validQuizRound() {
+      let counted = changed().hasAny(['quizScores']);
+      return changed().hasOnly(['quizScores', 'quizDay', 'quizRounds', 'coins', 'gameDay', 'gameEarned'])
+        && ((counted && quizScoreOk() && (quizCoinsSame() || quizCoinOk()))
+          || (!counted && !changed().hasAny(['quizDay', 'quizRounds']) && quizCoinOk()));
+    }
+    // 오늘의 말씀을 끝까지 읽으면 하루 한 번 50코인
+    function validWordReward() {
+      return changed().hasOnly(['coins', 'wordDay'])
+        && request.resource.data.wordDay == today()
+        && resource.data.get('wordDay', 0) != today()
+        && request.resource.data.coins == resource.data.coins + 50;
+    }
+    // 춤 / 점프 동작 신호: 내 문서에 emote 와 emoteAt 만, 이전 신호보다 1.5초 이상 뒤에만
+    function validEmote() {
+      return changed().hasOnly(['emote', 'emoteAt'])
+        && request.resource.data.emote in ['dance', 'jump']
+        && request.resource.data.emoteAt is int
+        && request.resource.data.emoteAt > resource.data.get('emoteAt', 0) + 1500;
+    }
+    // ---- 한국 시간 기준 오늘 / 이번 달 ----
+    function today() { return int(math.floor((request.time.toMillis() + 32400000) / 86400000)); }
+    function thisMonth() {
+      let t = request.time + duration.time(9, 0, 0, 0);
+      return string(t.year() * 100 + t.month());
+    }
+    function studentPath(uid) { return /databases/$(database)/documents/classrooms/main/students/$(uid); }
+    // 내 문서에서 위치·접속 표시를 바꿀 때: 바뀐 값만 형식과 범위를 검사 (이상한 값으로 친구들 화면을 망가뜨리지 못하게)
+    function numIn(k, lo, hi) {
+      return !(k in changed()) || (request.resource.data[k] is number && request.resource.data[k] >= lo && request.resource.data[k] <= hi);
+    }
+    function avatarKeysOk() {
+      let a = request.resource.data.avatar;
+      let ch = a.diff(resource.data.get('avatar', {})).affectedKeys();
+      return a.keys().hasOnly(['skin', 'hair', 'hairColor', 'outfit', 'shoes', 'wings', 'charSkin'])
+        && ch.hasOnly(['skin', 'hair', 'hairColor', 'outfit', 'shoes', 'wings', 'charSkin'])
+        && a.get('skin', '') is string && a.get('skin', '').size() <= 40
+        && a.get('hair', '') is string && a.get('hair', '').size() <= 40
+        && a.get('hairColor', '') is string && a.get('hairColor', '').size() <= 40;
+    }
+    function validSelfState() {
+      return changed().hasOnly(['x', 'z', 'rot', 'online', 'lastSeen', 'chatClearedAt', 'avatar'])
+        && numIn('x', -1000, 1000) && numIn('z', -1000, 1000) && numIn('rot', -1000, 1000)
+        && numIn('lastSeen', 0, request.time.toMillis() + 300000)
+        && numIn('chatClearedAt', 0, request.time.toMillis() + 300000)
+        && (!('online' in changed()) || request.resource.data.online is bool)
+        && (!('avatar' in changed()) || avatarKeysOk())
+        && avatarOk();
+    }
+    // 하루 첫 접속: 이번 달 접속일 +1
+    function validDailyLogin() {
+      let mk = thisMonth();
+      let lb = resource.data.get('loginCounts', {});
+      let la = request.resource.data.loginCounts;
+      return changed().hasOnly(['lastLoginDay', 'loginCounts'])
+        && request.resource.data.lastLoginDay == today()
+        && resource.data.get('lastLoginDay', 0) < today()
+        && la.diff(lb).affectedKeys().hasOnly([mk])
+        && la.get(mk, 0) == lb.get(mk, 0) + 1;
+    }
+    // 친구에게 선물 보내는 쪽(내 문서): 코인 50 감소 + 이번 달 기부 +50, 선물 기록이 같이 만들어져야 함
+    function validGiftSend() {
+      let mk = thisMonth();
+      let tb = resource.data.get('giftTotals', {});
+      let ta = request.resource.data.giftTotals;
+      let to = request.resource.data.lastGiftTo;
+      let usedToday = resource.data.get('giftDay', 0) == today() ? resource.data.get('giftCount', 0) : 0;
+      return changed().hasOnly(['coins', 'giftTotals', 'lastGiftTo', 'giftDay', 'giftCount'])
+        && request.resource.data.giftDay == today()
+        && usedToday < 3
+        && request.resource.data.giftCount == usedToday + 1
+        && request.resource.data.coins == resource.data.coins - 50
+        && request.resource.data.coins >= 0
+        && ta.diff(tb).affectedKeys().hasOnly([mk])
+        && ta.get(mk, 0) == tb.get(mk, 0) + 50
+        && existsAfter(/databases/$(database)/documents/classrooms/main/gifts/$(string(today()) + '_' + request.auth.uid + '_' + to));
+    }
+    // 선물 받는 쪽(친구 문서): 코인만 정확히 +50, 보낸 사람이 같은 묶음에서 50을 낸 경우만
+    function validGiftReceive(rid) {
+      return isStudent() && request.auth.uid != rid
+        && changed().hasOnly(['coins'])
+        && request.resource.data.coins == resource.data.coins + 50
+        && existsAfter(/databases/$(database)/documents/classrooms/main/gifts/$(string(today()) + '_' + request.auth.uid + '_' + rid))
+        && getAfter(studentPath(request.auth.uid)).data.coins == get(studentPath(request.auth.uid)).data.coins - 50;
+    }
+    // 점검 모드 표시: 로그인 전에도 읽을 수 있어야 로그인 화면에 '점검중'을 띄울 수 있음. 쓰기는 선생님만
+    match /public/status {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+    match /teachers/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /classrooms/main {
+      allow read: if isMember();
+      allow write: if isTeacher();
+      match /students/{uid} {
+        allow get: if signedIn() && (request.auth.uid == uid || isMember());
+        allow list: if isMember();
+        allow create, delete: if isTeacher();
+        allow update: if isTeacher() || validGiftReceive(uid) || (signedIn() && request.auth.uid == uid && (
+          validSelfState()
+          || validPurchase()
+          || validQuizRound() || validWordReward() || validDailyLogin() || validGiftSend() || validEmote()));
+      }
+      match /gifts/{giftId} {
+        allow read: if isMember();
+        allow delete: if isTeacher();
+        allow create: if isStudent()
+          && request.resource.data.keys().hasOnly(['from', 'to', 'amount', 'day', 'month', 'createdAt'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.to is string
+          && request.resource.data.to != request.auth.uid
+          && request.resource.data.amount == 50
+          && request.resource.data.day == today()
+          && request.resource.data.month == thisMonth()
+          && giftId == string(today()) + '_' + request.auth.uid + '_' + request.resource.data.to
+          && exists(studentPath(request.resource.data.to))
+          // 선물 기록만 만들고 코인은 안 내는 것을 막음: 같은 묶음에서 내 코인이 50 줄어야 함
+          && getAfter(studentPath(request.auth.uid)).data.coins == get(studentPath(request.auth.uid)).data.coins - 50;
+      }
+      // 학생 로그인 아이디: 선생님만 읽고 쓸 수 있음 (반 친구들이 아이디를 볼 수 없게)
+      match /accounts/{uid} {
+        allow read, write: if isTeacher();
+      }
+      // 뮤트: 읽기는 멤버 모두, 켜고 끄기는 선생님 또는 GM 학생만
+      match /mutes/{sid} {
+        allow read: if isMember();
+        allow create: if isTeacher() || (isStudent() && sid != request.auth.uid
+          && isGmAccount()
+          && request.resource.data.keys().hasOnly(['by', 'at'])
+          && request.resource.data.by == request.auth.uid);
+        // GM 은 자기 뮤트를 풀 수 없고, 선생님이 건 뮤트도 풀 수 없음
+        allow delete: if isTeacher() || (isStudent()
+          && isGmAccount()
+          && sid != request.auth.uid
+          && resource.data.get('by', '') != 'teacher');
+        allow update: if false;
+      }
+      match /messages/{id} {
+        allow read: if isMember();
+        allow delete: if isTeacher();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['sender', 'senderId', 'role', 'text', 'createdAt'])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 120
+          && request.resource.data.createdAt is int
+          // 보낸 시각은 서버 시각과 5분 이상 차이 나면 안 됨 (미래 시각으로 '채팅 비우기'를 피하는 것을 막음)
+          && request.resource.data.createdAt > request.time.toMillis() - 300000
+          && request.resource.data.createdAt < request.time.toMillis() + 300000
+          && ((isTeacher() && request.resource.data.role == 'teacher'
+                && request.resource.data.sender == '교사' && request.resource.data.senderId == 'teacher')
+            || (isStudent() && request.resource.data.role == 'student'
+                && request.resource.data.senderId == request.auth.uid
+                && !exists(/databases/$(database)/documents/classrooms/main/mutes/$(request.auth.uid))
+                && request.resource.data.sender == get(/databases/$(database)/documents/classrooms/main/students/$(request.auth.uid)).data.name));
+      }
+    }
+  }
+}
