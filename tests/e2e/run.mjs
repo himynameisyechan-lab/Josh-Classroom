@@ -113,6 +113,15 @@ async function main() {
   await visible('#mainApp');
   await page.waitForTimeout(4000);
   await shot('02-teacher-classroom');
+  // 선생님 전체화면 모드에서 3D 화면이 화면 전체를 채우는지
+  const fs = await page.evaluate(async () => {
+    document.body.classList.add('fs-room'); window.dispatchEvent(new Event('resize'));
+    await new Promise((r) => setTimeout(r, 300));
+    const c = document.querySelector('#classroom3dCanvasWrap').getBoundingClientRect();
+    document.body.classList.remove('fs-room'); window.dispatchEvent(new Event('resize'));
+    return { w: Math.round(c.width), h: Math.round(c.height), top: Math.round(c.top), vw: innerWidth, vh: innerHeight };
+  });
+  if (fs.w !== fs.vw || fs.h !== fs.vh || fs.top !== 0) throw new Error(`전체화면 크기 이상: ${JSON.stringify(fs)}`);
 
   step('학생 추가');
   await page.click('#teacherTabBtn');
@@ -147,6 +156,31 @@ async function main() {
   await page.waitForTimeout(6000);
   log.studentReadyMs = Date.now() - t0;
   await shot('04-student-classroom');
+
+  step('화면 크기별 3D 교실 위치');
+  log.layout = {};
+  for (const [w, h] of [[1280, 800], [1366, 768], [1920, 1080], [1024, 768], [820, 1180], [390, 844], [360, 740]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(700);
+    log.layout[`${w}x${h}`] = await page.evaluate(() => {
+      const c = document.querySelector('#classroom3dCanvasWrap').getBoundingClientRect();
+      const top = document.querySelector('.topbar').getBoundingClientRect();
+      return { headerH: Math.round(top.height), canvasTop: Math.round(c.top), canvasH: Math.round(c.height), visibleH: Math.round(Math.max(0, Math.min(innerHeight, c.bottom) - Math.max(0, c.top))), viewportH: innerHeight };
+    });
+    await shot(`layout-${w}x${h}`);
+    if (w <= 390) {
+      // 코인이 4자리일 때도 위쪽 줄이 넘치지 않는지
+      const over = await page.evaluate(() => {
+        const t = document.getElementById('headerCoinText'); const old = t.textContent; t.textContent = '12500 코인';
+        const bar = document.querySelector('.topbar'); const r = [...bar.querySelectorAll('.topbar-left, .topbar-right')].map((e) => e.getBoundingClientRect());
+        const res = { overflow: r.some((b) => b.right > innerWidth + 1), coinLines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 16)) };
+        t.textContent = old; return res;
+      });
+      log.layout[`${w}x${h}`].bigCoin = over;
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(500);
 
   step('채팅');
   await page.fill('#chatInput', '안녕하세요');

@@ -22,15 +22,15 @@
 ## 고친 뒤 올리기 전에
 
 ### 1. 버전 번호 올리기
-브라우저가 예전 파일을 쓰지 않도록 모든 `?v=225` 를 다음 번호로 바꿔요.
+브라우저가 예전 파일을 쓰지 않도록 모든 `?v=226` 를 다음 번호로 바꿔요.
 `index.html`, `script.js`, `js/` 안의 파일 모두에서 **한꺼번에** 바꿔야 해요.
 번호가 섞이면 같은 파일을 두 번 불러와서 상태(`state`)가 둘로 나뉘어요.
 
 ```bash
-sed -i 's/v=225/v=226/g' index.html script.js js/*.js
+sed -i 's/v=226/v=227/g' index.html script.js js/*.js
 ```
 
-화면 구석의 `v225` 표시(`index.html` 의 `buildTag`, `js/avatar3d.js`, `js/three.js`)도 같이 바꿔 주세요.
+화면 구석의 `v226` 표시(`index.html` 의 `buildTag`, `js/avatar3d.js`, `js/three.js`)도 같이 바꿔 주세요.
 
 ### 2. 테스트 돌리기 (Java 와 Node.js 필요)
 

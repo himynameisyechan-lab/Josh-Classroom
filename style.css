@@ -2289,3 +2289,61 @@ body.topbar-hidden .topbar { transform: translateY(-110%); }
 @keyframes gmQuake { 0%,100% { transform: translate(0,0); } 12% { transform: translate(-2.5px, 1.5px); } 28% { transform: translate(2.2px, -1.8px); } 46% { transform: translate(-1.6px, -1px); } 64% { transform: translate(1.2px, 1.2px); } 82% { transform: translate(-.6px, .5px); } }
 @media (max-width: 820px) { .gm-entrance { padding: 12px 18px; } .gm-entrance b { font-size: 19px; } .gm-entrance span { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .classroom-canvas.gm-quake, .classroom-canvas.gm-quake-s, .classroom-canvas.gm-tremor { animation: none; } }
+
+/* ===== v226 레이아웃: 위쪽 메뉴를 줄이고 3D 예배당이 화면을 꽉 채우게 ===== */
+/* 위쪽 메뉴: [로고·코인] ··· [D-day·비밀번호·로그아웃] / [탭]  (아주 넓은 화면은 한 줄) */
+.topbar { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "left . right" "nav nav nav"; align-items: center; column-gap: 16px; row-gap: 8px; padding-top: 8px; padding-bottom: 10px; }
+.topbar .topbar-left { grid-area: left; gap: 16px; }
+.topbar .topbar-right { grid-area: right; justify-self: end; }
+.topbar .tab-nav { grid-area: nav; justify-self: start; max-width: 100%; }
+.topbar .header-logo { height: 58px; }
+.topbar-left .topbar-meta { flex-direction: row; align-items: center; gap: 8px; }
+.topbar .dday-col { flex-direction: row; align-items: center; }
+@media (min-width: 1560px) {
+  .topbar { grid-template-columns: auto 1fr auto; grid-template-areas: "left nav right"; }
+  .topbar .tab-nav { justify-self: center; }
+}
+
+/* 3D 예배당 제목 줄: [제목·설명] [접속한 친구 이름표] [온라인 수] 를 한 줄에 */
+#classroomView { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "title roster count" "stage stage stage" "chat chat chat"; column-gap: 16px; align-items: center; }
+#classroomView > .panel-header { display: contents; }
+#classroomView > .panel-header > div { grid-area: title; min-width: 0; }
+#classroomView > .panel-header > .count-badge { grid-area: count; justify-self: end; }
+#classroomView > .roster-strip { grid-area: roster; margin: 0; min-width: 0; justify-content: flex-end; }
+#classroomView > .classroom-stage-wrap { grid-area: stage; margin-top: 10px; }
+#classroomView > .chat-panel { grid-area: chat; }
+#classroomView .panel-header h2.ptitle img { height: 76px; margin: -16px 0 -16px -26px; }
+
+/* 3D 화면 높이: 남은 화면을 꽉 채우고, 아래 채팅 제목이 살짝 보이게 남긴다 (너무 길쭉해지지 않게 폭의 130%까지) */
+:root { --stage-offset: 310px; }
+.classroom-canvas { height: clamp(320px, calc(100vh - var(--stage-offset)), 130vw); height: clamp(320px, calc(100dvh - var(--stage-offset)), 130vw); }
+
+@media (max-width: 820px) {
+  :root { --stage-offset: 300px; }
+  /* 위쪽: [로고·코인] [D-day·비밀번호·로그아웃] / [탭: 옆으로 밀어서 보기] */
+  .topbar { grid-template-columns: auto 1fr; grid-template-areas: "left right" "nav nav"; column-gap: 8px; row-gap: 6px; padding: 6px 10px 8px; }
+  .topbar .topbar-left { gap: 8px; }
+  .topbar .session-badge { display: none; }
+  .topbar .topbar-right { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .topbar .topbar-right { flex-wrap: nowrap; }
+  .topbar .topbar-right .ghost-btn { padding: 5px 9px; font-size: 12px; min-height: 0; white-space: nowrap; }
+  /* 휴대폰에서는 '비밀번호 변경'을 열쇠 아이콘으로 (글자는 화면 읽기 프로그램용으로 남김) */
+  .topbar #changePwBtn { font-size: 0; padding: 5px 8px; }
+  .topbar #changePwBtn::before { content: '🔑'; font-size: 14px; line-height: 1; }
+  .topbar .header-coin-pill { padding: 4px 10px 4px 6px; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
+  .topbar .topbar-left, .topbar .topbar-meta { flex-wrap: nowrap; min-width: 0; }
+  .topbar .brand-block { flex-shrink: 1; min-width: 0; }
+  .topbar .header-logo { max-width: 100%; }
+  .topbar .header-coin-pill .coin-ico { width: 20px; height: 20px; }
+  .topbar .header-logo { height: 36px; }
+  .topbar .tab-nav { width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .topbar .tab-nav::-webkit-scrollbar { display: none; }
+  .topbar .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+  /* 예배당 제목 줄: [제목] [온라인 수] / [이름표] */
+  #classroomView { grid-template-columns: 1fr auto; grid-template-areas: "title count" "roster roster" "stage stage" "chat chat"; column-gap: 8px; }
+  #classroomView > .roster-strip { justify-content: flex-start; margin-top: 6px; }
+  #classroomView .panel-header h2.ptitle img { height: 56px; margin: -12px 0 -12px -18px; }
+  #classroomView .desc-hint { display: none; }
+}
+/* 전체화면(선생님 예배 모드)에서는 위 여백 없이 화면 전체를 채운다 */
+body.fs-room #classroomView > .classroom-stage-wrap { margin: 0 !important; }

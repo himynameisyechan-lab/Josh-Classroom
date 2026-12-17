@@ -2,8 +2,8 @@
 import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
-import { state } from './state.js?v=225';
-import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=225';
+import { state } from './state.js?v=226';
+import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=226';
 
 /* ===== 로그인 화면: 로그인 카드 양옆에 남·여 캐릭터 (달리기) ===== */
 (function initLoginHero() {
@@ -57,7 +57,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=225';
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=225`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=226`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -114,7 +114,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=225';
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=225');
+  const audio = new Audio('./bgm/bgm.mp3?v=226');
   audio.loop = true;
   audio.preload = 'none'; // 로그인 화면에서 3MB 를 미리 받지 않고, 재생할 때 조금씩 받는다
   let enabled = store.get('bgmOn') !== '0';
