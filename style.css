@@ -2441,3 +2441,17 @@ body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowf
 .buy-btn.owned:hover { filter: brightness(.98); }
 .shop-item-card:not(.legendary) .cloth-art-box { background: #fbf6e9; }
 .shop-item-card:not(.legendary) { border-color: #ece1c4; }
+
+/* ===== v233 색 조합 A: 아이보리 골드 (사용자가 고름) =====
+   카드·상자·버튼을 따뜻한 크림색으로 통일하고 금색으로 포인트. 말씀 화면·미가엘의 날개 카드는 어둡게 유지 */
+.studio-preview-card, .section-card, .wardrobe-card, .shop-card, .studio-panel { background: #fffaf0 !important; border-color: #f0e2bd !important; }
+.shop-item-card:not(.legendary) { background: #fffdf8 !important; border-color: #ecdcb0 !important; }
+.shop-item-card:not(.legendary) .shop-item-title { color: #3b2a10 !important; }
+.shop-item-card .shop-item-meta { color: #a06a12 !important; }
+.cloth-art-box { background: #f8eed5 !important; }
+.buy-btn.owned { background: #f6ead0 !important; color: #6b4e1c !important; border: 1px solid #e3cc95 !important; }
+.buy-btn:disabled:not(.owned) { opacity: 1 !important; background: #f3e6c4 !important; color: #9c7a3c !important; }
+.shop-tab-btn { background: #fffdf8 !important; border-color: #e6d3a3 !important; color: #6b4e1c !important; }
+.equip-grid { background: #f8efd9 !important; border-color: #e2c98a !important; }
+.equip-slot, .inv-item { background: #fffdf8 !important; border-color: #e6d3a3 !important; color: #4a3514 !important; }
+.studio-canvas, .studio-preview-card .canvas-wrap { border-color: #e2c98a !important; }

@@ -1,7 +1,7 @@
 // 오늘의 말씀 (성경 보기, 말씀 보상)
 import { doc, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, studentsColRef } from './firebase.js?v=232';
-import { getLoggedInStudent, state } from './state.js?v=232';
+import { db, studentsColRef } from './firebase.js?v=233';
+import { getLoggedInStudent, state } from './state.js?v=233';
 
 // ===== 오늘의 말씀 (개역한글) =====
 let bibleIndex = null;
@@ -12,7 +12,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=232');
+  const r = await fetch('./bible/index.json?v=233');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -22,7 +22,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=232`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=233`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
