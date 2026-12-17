@@ -2417,3 +2417,18 @@ body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowf
 @keyframes snow-sway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)); } }
 @media (max-width: 700px) { .snowfall s:nth-child(n+25) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
+
+/* ===== v230 밝은 카드 안의 짙은 남색 상자를 카드와 어울리는 밝은 색으로 ===== */
+/* (말씀 화면과 미가엘의 날개 카드는 돋보이게 일부러 어둡게 둔다) */
+.studio-preview-card .canvas-wrap, .studio-canvas { background: #eceafb; border-color: #e2c98a; }
+.equip-grid { background: linear-gradient(180deg, #f6f4ff, #eeebff); border-color: #e2c98a; }
+.equip-slot, .inv-item { background: #fff; border-color: #d4d0f2; color: #2b2f55; box-shadow: 0 2px 0 #e3e0f7; }
+.equip-slot small { color: #6b6f96; }
+.equip-slot.filled { border-color: #f5b73a; background: #fffaf0; }
+.equip-slot:not(.filled) .inv-art { opacity: .45; }
+.equip-slot i { color: #d94a5c; }
+.inv-item:hover, .equip-slot:hover { border-color: #b9b3ee; }
+.inv-item.equipped { background: #effcf6; }
+.shop-tab-btn { background: #fff; border-color: #d4d0f2; color: #4b4f80; }
+.shop-tab-btn:hover { color: #2b2f55; border-color: #b9b3ee; }
+.shop-tab-btn.active { color: #2b1700; }
