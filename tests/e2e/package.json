@@ -6,8 +6,10 @@
     "test": "firebase emulators:exec --config ../../firebase.json --only firestore,auth --project demo-dreamtree \"node run.mjs\""
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "firebase": "10.12.2",
     "firebase-tools": "^13.29.0",
+    "pngjs": "^7.0.0",
     "three": "0.160.0"
   }
 }

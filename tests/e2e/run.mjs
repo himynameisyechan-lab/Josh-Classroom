@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
+import { PNG } from 'pngjs';
 
 // Playwright 는 이 패키지에 넣지 않고 컴퓨터에 설치된 것을 쓴다
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -60,6 +61,63 @@ async function seed() {
   await put('classrooms/main', { className: { stringValue: '테스트반' } });
 }
 
+// 글씨 잘 보이는지 검사: axe 대비 검사 + 13px 미만 글씨 모으기 (실패로 치지 않고 out/text-audit.json 에 기록)
+const AXE = await readFile(path.join(NM, 'axe-core', 'axe.min.js'), 'utf8');
+const textAudit = {};
+async function auditText(page, name) {
+  await page.addScriptTag({ content: AXE });
+  const res = await page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: ['color-contrast'], resultTypes: ['violations', 'incomplete'] });
+    const pick = (list) => list.flatMap((v) => v.nodes.map((n) => ({ sel: n.target.join(' '), text: (document.querySelector(n.target[0])?.innerText || '').trim().slice(0, 40), why: (n.any[0]?.data && `${n.any[0].data.contrastRatio}:1 (필요 ${n.any[0].data.expectedContrastRatio}) ${n.any[0].data.fgColor} on ${n.any[0].data.bgColor} ${n.any[0].data.fontSize}`) || n.any[0]?.message?.slice(0, 80) })));
+    const small = [];
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seen = new Set();
+    while (walk.nextNode()) {
+      const t = walk.currentNode; const el = t.parentElement;
+      if (!t.textContent.trim() || seen.has(el)) continue;
+      const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
+      if (b.width === 0 || b.height === 0 || cs.visibility === 'hidden' || el.closest('.hidden')) continue;
+      seen.add(el);
+      const fs = parseFloat(cs.fontSize);
+      if (fs < 13) small.push({ text: t.textContent.trim().slice(0, 40), px: fs, cls: (el.id ? '#' + el.id : '') + '.' + [...el.classList].join('.'), color: cs.color });
+    }
+    const unsure = r.incomplete.flatMap((v) => v.nodes.map((n) => n.target.join(' ')));
+    return { contrast: pick(r.violations), unsureSel: unsure, small };
+  });
+  // axe 가 판단 못 한 글씨(그라데이션·그림 위): 글씨를 잠깐 투명하게 하고 뒤 배경을 찍어서 직접 대비를 잰다
+  const lum = (r, g, b) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  res.measured = [];
+  for (const sel of res.unsureSel) {
+    const info = await page.evaluate((q) => {
+      const el = document.querySelector(q); if (!el) return null;
+      const b = el.getBoundingClientRect(); const cs = getComputedStyle(el);
+      if (b.width < 2 || b.height < 2 || b.bottom < 0 || b.top > innerHeight) return null;
+      const m = cs.color.match(/[\d.]+/g).map(Number);
+      el.dataset.auditColor = el.style.color; el.dataset.auditShadow = el.style.textShadow;
+      el.style.setProperty('color', 'transparent', 'important'); el.style.setProperty('text-shadow', 'none', 'important');
+      el.style.setProperty('-webkit-text-fill-color', 'transparent', 'important');
+      return { x: Math.max(0, b.left), y: Math.max(0, b.top), w: Math.min(b.width, innerWidth - b.left), h: Math.min(b.height, innerHeight - b.top), fg: m, px: parseFloat(cs.fontSize), bold: Number(cs.fontWeight) >= 700, text: (el.innerText || '').trim().slice(0, 40), shadow: cs.textShadow !== 'none' };
+    }, sel);
+    if (!info || info.w < 2 || info.h < 2) continue;
+    const buf = await page.screenshot({ clip: { x: info.x, y: info.y, width: info.w, height: info.h }, animations: 'disabled' }).catch(() => null);
+    await page.evaluate((q) => { const el = document.querySelector(q); if (!el) return; el.style.removeProperty('color'); el.style.removeProperty('text-shadow'); el.style.removeProperty('-webkit-text-fill-color'); }, sel);
+    if (!buf) continue;
+    const png = PNG.sync.read(buf);
+    const ls = [];
+    for (let i = 0; i < png.data.length; i += 4) ls.push(lum(png.data[i], png.data[i + 1], png.data[i + 2]));
+    ls.sort((a, b) => a - b);
+    const fgL = lum(info.fg[0], info.fg[1], info.fg[2]);
+    // 배경에서 글씨와 가장 비슷한 쪽 10% 지점 (최악에 가까운 경우)
+    const bgL = fgL > ls[Math.floor(ls.length / 2)] ? ls[Math.floor(ls.length * 0.9)] : ls[Math.floor(ls.length * 0.1)];
+    const need = info.px >= 24 || (info.px >= 18.66 && info.bold) ? 3 : 4.5;
+    const cr = Math.round(ratio(fgL, bgL) * 100) / 100;
+    if (cr < need) res.measured.push({ sel, text: info.text, ratio: cr, need, px: info.px, shadow: info.shadow });
+  }
+  delete res.unsureSel;
+  textAudit[name] = res;
+}
+
 const log = { consoleErrors: [], pageErrors: [], failed: [], dialogs: [], steps: [], bytes: {} };
 const step = (s) => { log.steps.push(s); console.log('▶', s); };
 
@@ -102,6 +160,7 @@ async function main() {
   await visible('#loginScreen');
   await page.waitForTimeout(1500);
   await shot('01-login');
+  await auditText(page, 'login');
   const fallback = await page.$$eval('img[data-ti="lantern1"]', (ims) => ims.map((im) => ({ src: im.src, nw: im.dataset.nw })));
   if (!fallback.length || fallback.some((f) => f.src.includes('winter-') || f.nw !== '1')) throw new Error(`계절 그림 대체 실패: ${JSON.stringify(fallback)}`);
 
@@ -132,6 +191,7 @@ async function main() {
   await page.click('#addStudentSubmitBtn');
   await page.waitForFunction((id) => document.querySelector('#teacherStudentList')?.textContent.includes(`아이디: ${id}`), STUDENT.id, { timeout: 20000 });
   await shot('03-teacher-panel');
+  await auditText(page, 'teacher');
 
   step('비밀번호 초기화');
   await page.locator('#teacherStudentList button', { hasText: '비번 초기화' }).first().click();
@@ -142,6 +202,7 @@ async function main() {
   await page.waitForFunction((id) => document.querySelector('#teacherStudentList')?.textContent.includes(`아이디: ${id}`), STUDENT.id, { timeout: 20000 });
 
   step('로그아웃');
+  await page.click('#settingsBtn');
   await page.click('#logoutBtn');
   await visible('#loginScreen');
 
@@ -156,6 +217,7 @@ async function main() {
   await page.waitForTimeout(6000);
   log.studentReadyMs = Date.now() - t0;
   await shot('04-student-classroom');
+  await auditText(page, 'classroom');
 
   step('화면 크기별 3D 교실 위치');
   log.layout = {};
@@ -168,15 +230,43 @@ async function main() {
       return { headerH: Math.round(top.height), canvasTop: Math.round(c.top), canvasH: Math.round(c.height), visibleH: Math.round(Math.max(0, Math.min(innerHeight, c.bottom) - Math.max(0, c.top))), viewportH: innerHeight };
     });
     await shot(`layout-${w}x${h}`);
-    if (w <= 390) {
-      // 코인이 4자리일 때도 위쪽 줄이 넘치지 않는지
-      const over = await page.evaluate(() => {
-        const t = document.getElementById('headerCoinText'); const old = t.textContent; t.textContent = '12500 코인';
-        const bar = document.querySelector('.topbar'); const r = [...bar.querySelectorAll('.topbar-left, .topbar-right')].map((e) => e.getBoundingClientRect());
-        const res = { overflow: r.some((b) => b.right > innerWidth + 1), coinLines: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight || 16)) };
-        t.textContent = old; return res;
+    if (w <= 820) {
+      // 가장 빡빡한 경우: 코인 99억 + 교회 D-day + 생일 D-day(+2) 가 함께 있어도
+      // 위쪽 메뉴끼리 겹치지 않고, 화면 밖으로 나가지 않고, 로고가 줄어들지 않는지
+      const res = await page.evaluate(() => {
+        const t = document.getElementById('headerCoinText'); const old = t.textContent;
+        const logo = document.querySelector('.topbar .header-logo'); const logoW0 = logo.getBoundingClientRect().width;
+        t.textContent = new Intl.NumberFormat('ko-KR', { notation: 'compact', maximumFractionDigits: 1 }).format(9999999999) + ' 코인';
+        const bd = document.getElementById('birthdayDday'); const bdOld = [bd.className, bd.innerHTML];
+        bd.classList.remove('hidden');
+        bd.innerHTML = '<div class="bd-line"><div class="bd-dday"><span class="bd-name">생일 하늘별님</span><b class="dd-num">D-4</b></div><button type="button" class="bd-more">+2</button></div>';
+        const els = ['.topbar .brand-block', '#headerCoinBadge', '#churchDday', '#birthdayDday', '#settingsBtn'].map((q) => [q, document.querySelector(q)]).filter(([, e]) => e && e.getBoundingClientRect().width > 0);
+        const boxes = els.map(([q, e]) => [q, e.getBoundingClientRect()]);
+        const overlaps = [];
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+          const [qa, a] = boxes[i], [qb, b] = boxes[j];
+          if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) overlaps.push(`${qa} x ${qb}`);
+        }
+        const outside = boxes.filter(([, b]) => b.left < -1 || b.right > innerWidth + 1).map(([q]) => q);
+        const logoW1 = logo.getBoundingClientRect().width;
+        document.getElementById('settingsBtn').click();
+        const m = document.getElementById('settingsMenu').getBoundingClientRect();
+        if (m.width === 0 || m.left < 0 || m.right > innerWidth + 1) outside.push('#settingsMenu');
+        if (document.getElementById('changePwBtn').getBoundingClientRect().width === 0) outside.push('비밀번호 변경 없음');
+        const r = { coinText: t.textContent, overlaps, outside, logoShrunk: logoW1 < logoW0 - 1, restore: { oldCoin: old, bd: bdOld }, logoH: Math.round(logo.getBoundingClientRect().height), headerH: Math.round(document.querySelector('.topbar').getBoundingClientRect().height) };
+        return r;
       });
-      log.layout[`${w}x${h}`].bigCoin = over;
+      log.layout[`${w}x${h}`].worst = res;
+      await shot(`layout-${w}x${h}-worst`);
+      await page.evaluate((st) => {
+        document.getElementById('headerCoinText').textContent = st.oldCoin;
+        const bd = document.getElementById('birthdayDday'); bd.className = st.bd[0]; bd.innerHTML = st.bd[1];
+        document.body.click();
+      }, res.restore);
+      delete res.restore;
+      if (res.overlaps.length || res.outside.length || res.logoShrunk) {
+        throw new Error(`위쪽 메뉴가 겹침 (${w}x${h}): ${JSON.stringify(res)}`);
+      }
     }
   }
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -193,6 +283,7 @@ async function main() {
     await page.click(`#${btn}`);
     await page.waitForTimeout(btn === 'wardrobeTabBtn' || btn === 'shopTabBtn' ? 4000 : 1500);
     await shot(name);
+    await auditText(page, name);
   }
   await page.click('#classroomTabBtn');
   await page.waitForTimeout(1500);
@@ -201,6 +292,7 @@ async function main() {
   server.close();
   log.totalBytes = Object.values(log.bytes).reduce((a, b) => a + b, 0);
   await writeFile(path.join(OUT, 'report.json'), JSON.stringify(log, null, 2));
+  await writeFile(path.join(OUT, 'text-audit.json'), JSON.stringify(textAudit, null, 2));
   const bad = log.pageErrors.length;
   console.log(`\n페이지 에러 ${bad}개, 콘솔 에러 ${log.consoleErrors.length}개, 실패 요청 ${log.failed.length}개, 받은 용량 ${(log.totalBytes / 1048576).toFixed(1)}MB`);
   if (bad) { console.log(log.pageErrors.join('\n---\n')); process.exitCode = 1; }

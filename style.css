@@ -2327,15 +2327,9 @@ body.topbar-hidden .topbar { transform: translateY(-110%); }
   .topbar .topbar-right { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .topbar .topbar-right { flex-wrap: nowrap; }
   .topbar .topbar-right .ghost-btn { padding: 5px 9px; font-size: 12px; min-height: 0; white-space: nowrap; }
-  /* 휴대폰에서는 '비밀번호 변경'을 열쇠 아이콘으로 (글자는 화면 읽기 프로그램용으로 남김) */
-  .topbar #changePwBtn { font-size: 0; padding: 5px 8px; }
-  .topbar #changePwBtn::before { content: '🔑'; font-size: 14px; line-height: 1; }
   .topbar .header-coin-pill { padding: 4px 10px 4px 6px; font-size: 13px; white-space: nowrap; flex-shrink: 0; }
   .topbar .topbar-left, .topbar .topbar-meta { flex-wrap: nowrap; min-width: 0; }
-  .topbar .brand-block { flex-shrink: 1; min-width: 0; }
-  .topbar .header-logo { max-width: 100%; }
   .topbar .header-coin-pill .coin-ico { width: 20px; height: 20px; }
-  .topbar .header-logo { height: 36px; }
   .topbar .tab-nav { width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .topbar .tab-nav::-webkit-scrollbar { display: none; }
   .topbar .tab-btn { flex: 0 0 auto; white-space: nowrap; }
@@ -2347,3 +2341,34 @@ body.topbar-hidden .topbar { transform: translateY(-110%); }
 }
 /* 전체화면(선생님 예배 모드)에서는 위 여백 없이 화면 전체를 채운다 */
 body.fs-room #classroomView > .classroom-stage-wrap { margin: 0 !important; }
+
+/* ===== v227 톱니바퀴(설정) 메뉴: 비밀번호 변경·로그아웃을 안에 넣는다 ===== */
+.settings-wrap { position: relative; flex-shrink: 0; }
+.settings-btn { width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; cursor: pointer; color: #fff4cf; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 233, 168, .35); transition: background .15s, transform .15s; }
+.settings-btn img { width: 30px; height: 30px; display: block; filter: drop-shadow(0 0 6px rgba(245, 183, 58, .45)); transition: transform .25s; }
+.settings-btn:hover, .settings-btn[aria-expanded="true"] { background: rgba(255, 255, 255, .22); }
+.settings-btn[aria-expanded="true"] img { transform: rotate(45deg); }
+.settings-btn:focus-visible { outline: 3px solid #ffd86b; outline-offset: 2px; }
+.settings-menu { position: absolute; top: calc(100% + 8px); right: 0; z-index: 200; min-width: 168px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(10, 13, 36, .35); display: flex; flex-direction: column; gap: 2px; }
+.settings-menu.hidden { display: none; }
+.settings-item { display: block; width: 100%; text-align: left; padding: 11px 14px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #2b2f55; cursor: pointer; white-space: nowrap; }
+.settings-item.hidden { display: none; }
+.settings-item:hover, .settings-item:focus-visible { background: #f0f1ff; outline: none; }
+.settings-item.danger { color: #c62845; }
+
+/* 휴대폰: 1줄 [로고·코인] ··· [⚙] / 2줄 [교회 D-day·생일 D-day] / 3줄 [탭] */
+@media (max-width: 820px) {
+  .topbar { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "left gear" "dday dday" "nav nav"; row-gap: 6px; }
+  .topbar .topbar-right { display: contents; }
+  .topbar .dday-col { grid-area: dday; justify-self: start; min-width: 0; flex-wrap: wrap; gap: 6px; }
+  .topbar .settings-wrap { grid-area: gear; justify-self: end; }
+  .topbar .dday-col:not(:has(> :not(:empty))) { display: none; }
+  .topbar .bd-dday-wrap { flex-direction: row; }
+  /* 로고는 코인이 아무리 많아도 줄어들지 않는다 */
+  .topbar .brand-block, .topbar .header-logo { flex-shrink: 0; }
+  .topbar .header-logo { height: 44px; width: auto; max-width: none; }
+  .topbar .topbar-meta { min-width: 0; }
+  .topbar .header-coin-pill { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+/* 버전 표시는 화면을 가리지 않게 페이지 맨 아래에 작게 */
+#buildTag { position: static; display: block; text-align: center; padding: 10px 0 14px; opacity: .8; }
