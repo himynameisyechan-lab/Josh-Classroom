@@ -2455,3 +2455,5 @@ body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowf
 .equip-grid { background: #f8efd9 !important; border-color: #e2c98a !important; }
 .equip-slot, .inv-item { background: #fffdf8 !important; border-color: #e6d3a3 !important; color: #4a3514 !important; }
 .studio-canvas, .studio-preview-card .canvas-wrap { border-color: #e2c98a !important; }
+/* 고른 분류 버튼은 금색으로 (어느 것을 골랐는지 보이게) */
+.shop-tab-btn.active { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%) !important; border-color: #fde68a !important; color: #2b1700 !important; }
