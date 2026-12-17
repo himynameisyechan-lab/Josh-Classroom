@@ -21,7 +21,8 @@ import {
   onSnapshot,
   runTransaction,
   increment,
-  deleteField
+  deleteField,
+  writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import {
@@ -58,7 +59,12 @@ const toEmail = (id) => `${id.trim().toLowerCase()}@church.example`;
 // 비밀번호 초기화를 하면 새 로그인 계정(아이디.r2, .r3 …)으로 옮겨 가므로 버전별 이메일을 만든다
 const MAX_AUTH_VER = 5;
 const toEmailV = (id, ver) => (ver > 1 ? `${id.trim().toLowerCase()}.r${ver}@church.example` : toEmail(id));
-const RESET_PASSWORD = '000000';
+// 비밀번호 초기화 때마다 새로 만드는 6자리 임시 비밀번호 (고정값을 쓰면 아이디만 알아도 로그인할 수 있음)
+const makeTempPassword = () => {
+  const a = new Uint32Array(1);
+  crypto.getRandomValues(a);
+  return String(a[0] % 1000000).padStart(6, '0');
+};
 // 비밀번호 초기화를 막아 둘 학생 이름
 const normName = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
 const NO_RESET_NAMES = ['GM조시', 'GM사라'].map(normName);
@@ -67,6 +73,10 @@ const classroomDocRef = doc(db, 'classrooms', 'main');
 const studentsColRef = collection(db, 'classrooms', 'main', 'students');
 const messagesColRef = collection(db, 'classrooms', 'main', 'messages');
 const mutesColRef = collection(db, 'classrooms', 'main', 'mutes');
+// 로그인 아이디는 선생님만 읽을 수 있는 곳에 따로 둔다 (학생 문서는 반 친구 모두가 읽을 수 있음)
+const accountsColRef = collection(db, 'classrooms', 'main', 'accounts');
+let loginIdById = new Map();
+const loginIdOf = (stu) => (stu && (loginIdById.get(stu.id) || stu.loginId)) || '';
 let mutedIds = new Set();
 
 const PROFANITY_PATTERNS = [
@@ -6026,7 +6036,7 @@ document.addEventListener('DOMContentLoaded', () => {
         sorted.forEach((st) => {
           const o = document.createElement('option');
           o.value = st.id;
-          o.textContent = `${st.loginId || '아이디 미등록'} · ${st.name}`;
+          o.textContent = `${loginIdOf(st) || '아이디 미등록'} · ${st.name}`;
           sel.appendChild(o);
         });
         sel.value = students.some((st) => st.id === holderId) ? holderId : '';
@@ -6401,7 +6411,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const loginTime = Date.now();
       setLocalClearedAt(role === 'teacher' ? 'teacher' : user.uid, loginTime);
-      await startSync();
+      await startSync(role);
       currentSession = role === 'teacher' ? { role } : { role, studentId: user.uid };
       enterApp('classroom');
     } catch (err) {
@@ -6444,6 +6454,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginId = document.getElementById('newStudentLogin').value.trim();
     const female = addStudentForm.querySelector('input[name="newStudentGender"]:checked')?.value === 'female';
     if (!name || !/^[a-z0-9]{3,20}$/i.test(loginId)) return alert('이름과 아이디(영문·숫자 3~20자)를 확인해 주세요.');
+    if (students.some((s) => normName(s.name) === normName(name))) return alert('같은 이름의 학생이 이미 있어요. 이름을 조금 다르게 적어 주세요 (예: 김하늘B).');
     try {
       let user;
       let created = false;
@@ -6460,9 +6471,9 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const spawn = getSeatSpawn(students.length);
       try {
-        await setDoc(doc(studentsColRef, user.uid), {
+        const batch = writeBatch(db);
+        batch.set(doc(studentsColRef, user.uid), {
           name,
-          loginId: loginId.toLowerCase(),
           authVer: 1,
           gender: female ? 'female' : 'male',
           coins: 0,
@@ -6482,6 +6493,8 @@ document.addEventListener('DOMContentLoaded', () => {
             wings: ''
           }
         });
+        batch.set(doc(accountsColRef, user.uid), { loginId: loginId.toLowerCase() });
+        await batch.commit();
       } catch (err) {
         if (created) await user.delete();
         throw err;
@@ -6495,34 +6508,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  // 비밀번호 초기화: 새 로그인 계정(비번 000000)을 만들고 학생 정보를 그대로 옮긴 뒤 옛 정보를 지운다
+  // 비밀번호 초기화: 새 로그인 계정(무작위 6자리 임시 비밀번호)을 만들고 학생 정보를 그대로 옮긴 뒤 옛 정보를 지운다
   async function resetStudentPassword(stu, btn) {
     if (currentSession?.role !== 'teacher') return;
     if (isNoReset(stu)) return alert(`${stu.name} 계정은 비밀번호 초기화를 할 수 없어요.`);
-    if (!stu.loginId) return alert('먼저 이 학생의 "아이디 입력"을 눌러 로그인 아이디를 등록해 주세요.');
+    const loginId = loginIdOf(stu);
+    if (!loginId) return alert('먼저 이 학생의 "아이디 입력"을 눌러 로그인 아이디를 등록해 주세요.');
     const curVer = Number(stu.authVer) || 1;
-    const newVer = curVer + 1;
-    if (newVer > MAX_AUTH_VER) return alert('이 학생은 더 이상 초기화할 수 없어요 (최대 4번). 선생님께 문의해 주세요.');
-    if (!confirm(`${stu.name} 학생의 비밀번호를 ${RESET_PASSWORD}(으)로 초기화할까요?\n코인·옷·기록은 그대로 유지됩니다.`)) return;
+    if (curVer + 1 > MAX_AUTH_VER) return alert(`이 학생은 더 이상 초기화할 수 없어요 (최대 ${MAX_AUTH_VER - 1}번).`);
+    if (!confirm(`${stu.name} 학생의 비밀번호를 새 임시 비밀번호로 초기화할까요?\n코인·옷·기록은 그대로 유지됩니다.`)) return;
     btn.disabled = true;
     const oldRef = doc(studentsColRef, stu.id);
     try {
       const snap = await getDoc(oldRef);
       if (!snap.exists()) throw new Error('학생 정보를 찾을 수 없어요.');
-      const raw = snap.data();
-      const email = toEmailV(stu.loginId, newVer);
-      let uid;
-      try {
-        ({ user: { uid } } = await createUserWithEmailAndPassword(signupAuth, email, RESET_PASSWORD));
-      } catch (err) {
-        if (err?.code !== 'auth/email-already-in-use') throw err;
-        ({ user: { uid } } = await signInWithEmailAndPassword(signupAuth, email, RESET_PASSWORD));
+      const { loginId: _legacyId, ...raw } = snap.data();
+      const tempPassword = makeTempPassword();
+      // 이전에 중간에 멈춘 초기화로 이메일이 이미 있으면 다음 버전으로 넘어간다
+      let uid = '';
+      let newVer = curVer + 1;
+      for (; newVer <= MAX_AUTH_VER; newVer += 1) {
+        try {
+          ({ user: { uid } } = await createUserWithEmailAndPassword(signupAuth, toEmailV(loginId, newVer), tempPassword));
+          break;
+        } catch (err) {
+          if (err?.code !== 'auth/email-already-in-use') throw err;
+        }
       }
-      await setDoc(doc(studentsColRef, uid), {
-        ...raw, loginId: stu.loginId.toLowerCase(), authVer: newVer, online: false, lastSeen: 0
-      });
-      await deleteDoc(oldRef);
-      alert(`${stu.name} 학생의 비밀번호가 ${RESET_PASSWORD}(으)로 초기화되었어요.\n로그인 후 "비밀번호 변경"으로 바꾸도록 안내해 주세요.`);
+      if (!uid) throw new Error(`더 이상 초기화할 수 없어요 (최대 ${MAX_AUTH_VER - 1}번).`);
+      // 새 문서 만들기 + 옛 문서 지우기를 한 번에 (중간에 끊겨도 학생이 둘로 나뉘지 않게)
+      const batch = writeBatch(db);
+      batch.set(doc(studentsColRef, uid), { ...raw, authVer: newVer, online: false, lastSeen: 0 });
+      batch.set(doc(accountsColRef, uid), { loginId: loginId.toLowerCase() });
+      batch.delete(oldRef);
+      batch.delete(doc(accountsColRef, stu.id));
+      await batch.commit();
+      alert(`${stu.name} 학생의 임시 비밀번호: ${tempPassword}\n\n이 번호는 다시 볼 수 없어요. 학생에게 직접 알려 주고, 로그인 후 "비밀번호 변경"으로 바꾸도록 안내해 주세요.`);
     } catch (err) {
       console.error('비번 초기화 실패:', err);
       alert(`초기화 실패: ${err.message}`);
@@ -6550,8 +6571,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const idLine = document.createElement('div');
       idLine.className = 'student-login-id';
-      if (stu.loginId) {
-        idLine.textContent = `아이디: ${stu.loginId}`;
+      if (loginIdOf(stu)) {
+        idLine.textContent = `아이디: ${loginIdOf(stu)}`;
       } else {
         idLine.textContent = '아이디: (미등록) ';
         const setIdBtn = document.createElement('button');
@@ -6563,7 +6584,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!v) return;
           if (!/^[a-z0-9]{3,20}$/.test(v)) return alert('영문·숫자 3~20자로 입력해 주세요.');
           try {
-            await updateDoc(doc(studentsColRef, stu.id), { loginId: v });
+            await setDoc(doc(accountsColRef, stu.id), { loginId: v });
           } catch (err) {
             alert(`저장 실패: ${err.message}`);
           }
@@ -6686,6 +6707,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!confirm(`${stu.name} 학생을 삭제할까요? 코인과 성경 아이템도 함께 삭제됩니다.`)) return;
         try {
           await deleteDoc(doc(studentsColRef, stu.id));
+          await deleteDoc(doc(accountsColRef, stu.id)).catch(() => {});
         } catch (err) {
           console.error('학생 삭제 실패:', err);
           alert(`삭제 실패: ${err.message}`);
@@ -6728,11 +6750,39 @@ document.addEventListener('DOMContentLoaded', () => {
     messages = [];
     knownOnlineIds = new Set();
     hasLoadedInitialStudents = false;
+    loginIdById = new Map();
   }
 
-  function startSync() {
+  // 예전 학생 문서에 남아 있는 loginId 를 선생님 전용 accounts 로 옮기고 학생 문서에서는 지운다 (선생님 접속 때 한 번씩)
+  let migratingLoginIds = false;
+  async function migrateLegacyLoginIds(docs) {
+    if (migratingLoginIds) return;
+    const legacy = docs.filter((d) => typeof d.data().loginId === 'string' && d.data().loginId);
+    if (!legacy.length) return;
+    migratingLoginIds = true;
+    try {
+      const batch = writeBatch(db);
+      legacy.forEach((d) => {
+        batch.set(doc(accountsColRef, d.id), { loginId: d.data().loginId.toLowerCase() }, { merge: true });
+        batch.update(d.ref, { loginId: deleteField() });
+      });
+      await batch.commit();
+    } catch (err) {
+      console.warn('로그인 아이디 옮기기 실패:', err);
+    } finally {
+      migratingLoginIds = false;
+    }
+  }
+
+  function startSync(role) {
     stopSync();
     return new Promise((ready, fail) => {
+      if (role === 'teacher') {
+        unsubs.push(onSnapshot(accountsColRef, (snap) => {
+          loginIdById = new Map(snap.docs.map((d) => [d.id, String(d.data().loginId || '')]));
+          try { renderTeacherPanel(); } catch (e) { /* ignore */ }
+        }, (err) => console.warn('아이디 목록을 읽지 못했어요:', err?.code)));
+      }
       unsubs.push(onSnapshot(classroomDocRef, (docSnap) => {
         if (!docSnap.exists()) return;
         const data = docSnap.data();
@@ -6756,6 +6806,7 @@ document.addEventListener('DOMContentLoaded', () => {
         snap.docs.forEach((d, idx) => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
+        if (role === 'teacher') migrateLegacyLoginIds(snap.docs);
         const prevById = new Map(students.map((s) => [s.id, s]));
         const mine = getLoggedInStudent();
         const next = mine && list.find((s) => s.id === mine.id);
