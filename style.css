@@ -2373,51 +2373,8 @@ body.fs-room #classroomView > .classroom-stage-wrap { margin: 0 !important; }
 /* 버전 표시는 화면을 가리지 않게 페이지 맨 아래에 작게 */
 #buildTag { position: static; display: block; text-align: center; padding: 10px 0 14px; opacity: .8; }
 
-/* ===== v228 글씨 또렷하게: 흐리거나 작은 글씨 고치기 (필기체 제목은 그대로) ===== */
-/* 1) 보라색 배경 위 글씨: 흰 글씨 + 진한 그림자로 또렷하게 */
-.topbar .tab-nav { background: rgba(28, 24, 88, .42); border-color: rgba(255, 255, 255, .28); }
-.topbar .tab-btn:not(.active) { color: #fff; text-shadow: 0 1px 2px rgba(20, 16, 70, .6); }
-.panel-header .panel-desc, #titleDesc, #wordDesc { color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(25, 20, 80, .85), 0 0 10px rgba(25, 20, 80, .45); }
-.panel-header .panel-desc strong, #controlTargetName, #studioStudentLabel { color: #ffe08a; }
-.coin-pill { background: rgba(28, 24, 88, .6); color: #ffe08a; }
-.friends-empty { color: #fff; font-weight: 700; text-shadow: 0 1px 2px rgba(25, 20, 80, .85); }
-.word-ref { background: #141a3a; }
-.word-src { color: #fff; font-size: 14px; font-weight: 700; text-shadow: 0 1px 2px rgba(25, 20, 80, .85); }
-.session-badge { font-size: 12px; color: #fff; background: rgba(28, 24, 88, .45); }
-
-/* 2) 하얀 카드 위 글씨: 흰색·노란색 대신 진한 남색으로 */
-.teacher-card .panel-desc, .teacher-card .hint-inline, #quizPrizeInfo { color: #3d4270; text-shadow: none; }
-.teacher-card .panel-desc strong { color: #8a4b00; }
-#previewStudentName { color: #2a2f7a; font-size: 15px; }
-.studio-preview-card .equipped-summary, #equippedSummary { color: #3d4270; font-size: 14px; }
-.inv-grid { color: #4b5080; font-size: 15px; }
-.bd-label { color: #3d4270; }
-.chat-item.empty, .chat-empty { color: #5b6080; }
-
-/* 3) 상점·명예의 전당 */
-.shop-item-card .shop-item-meta { color: #8f5a00; }
-.shop-item-card.legendary .shop-item-title { color: #ffe08a; }
-.shop-item-card.legendary .shop-item-meta { color: #ffd27a; }
-.buy-btn:disabled { opacity: 1; background: #eceef8; color: #555a85; box-shadow: none; }
-.game-btn:disabled { opacity: 1; background: linear-gradient(180deg, #d9dbea, #c3c6dc); color: #4b4f73; }
-.hall-title { color: #4b4f80; }
-.hall-score { color: #8f5a00; }
-.hall-empty { color: #5e6290; }
-.hall-row em, .hall-month em { color: #7a4a00; }
-
-/* 4) 너무 작은 글씨는 13px 이상으로 */
-.church-dday .dd-name, .church-dday .dd-num, .bd-dday, .bd-dday .dd-num { font-size: 13px; }
-.hint-inline, .small-btn, .shop-tab-btn, .title-ko { font-size: 13px; }
-#loginCapacityNotice { font-size: 13px; }
-
-/* 5) 로그인 화면: OPEN BETA 를 읽을 수 있게 (교회 이름은 일부러 작게 둔다) */
-#loginCapacityNotice { color: #fff; background: rgba(40, 30, 100, .45); border-color: rgba(255, 233, 168, .7); text-shadow: 0 1px 2px rgba(40, 30, 100, .8); }
 /* 로고와 교회 이름 사이를 살짝 좁힌다 */
 .game-logo .logo-kr { margin-top: -4px; }
-.inv-empty { grid-column: 1 / -1; margin: 8px 0; color: #4b5080; font-size: 15px; }
-.equip-slot small { font-size: 12.5px; color: #c3c9e8; }
-.equip-slot b, .inv-item b { font-size: 13px; }
-.my-skin-empty { color: #4b5080; }
 
 /* ===== v228 로그인 하늘: 북두칠성 별이 차례로 반짝 → 마지막 별에서 별똥별이 휙 ===== */
 .dipper { position: absolute; inset: 0; pointer-events: none; --cycle: 7s; --step: .32s; }
@@ -2446,3 +2403,17 @@ body[data-theme="spring"] .dipper, .login-sky-inner:has(.sky-bg[data-nw="1"]) .d
   100% { opacity: 0; transform: rotate(38deg) translateX(110%) scaleX(.4); }
 }
 @media (prefers-reduced-motion: reduce) { .dipper { display: none; } }
+
+/* ===== v229 로그인 하늘: 눈이 살랑살랑 내린다 (겨울 테마일 때만) ===== */
+.snowfall { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowfall { display: none; }
+.snowfall s { position: absolute; top: -20px; left: var(--x); width: var(--z); height: var(--z); border-radius: 50%; opacity: var(--o);
+  background: radial-gradient(circle, #fff 0 35%, rgba(255, 255, 255, .55) 55%, rgba(255, 255, 255, 0) 72%);
+  animation: snow-fall var(--d) linear infinite, snow-sway calc(var(--d) / 3) ease-in-out infinite alternate;
+  animation-delay: var(--dl), var(--dl); will-change: transform; }
+.snowfall s.f { border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M12 5l-2-2M12 5l2-2M12 19l-2 2M12 19l2 2'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, .8)); }
+@keyframes snow-fall { from { translate: 0 0; rotate: 0deg; } to { translate: 0 calc(100vh + 40px); rotate: 200deg; } }
+@keyframes snow-sway { from { transform: translateX(calc(var(--sw) * -1)); } to { transform: translateX(var(--sw)); } }
+@media (max-width: 700px) { .snowfall s:nth-child(n+25) { display: none; } }
+@media (prefers-reduced-motion: reduce) { .snowfall { display: none; } }
