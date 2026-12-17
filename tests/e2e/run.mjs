@@ -272,6 +272,25 @@ async function main() {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.waitForTimeout(500);
 
+  step('설정 메뉴의 배경음악');
+  await page.click('#settingsBtn');
+  const bgm = await page.evaluate(() => {
+    const before = document.getElementById('menuBgmState').textContent;
+    document.getElementById('menuBgmToggle').click();
+    const after = document.getElementById('menuBgmState').textContent;
+    const r = {
+      before, after,
+      menuOpen: !document.getElementById('settingsMenu').classList.contains('hidden'),
+      floatingHidden: getComputedStyle(document.getElementById('bgmControl')).display === 'none',
+    };
+    document.getElementById('menuBgmToggle').click();
+    return r;
+  });
+  await shot('settings-menu');
+  await page.keyboard.press('Escape');
+  log.bgmMenu = bgm;
+  if (bgm.before === bgm.after || !bgm.menuOpen || !bgm.floatingHidden) throw new Error(`설정 메뉴 배경음악 이상: ${JSON.stringify(bgm)}`);
+
   step('채팅');
   await page.fill('#chatInput', '안녕하세요');
   await page.press('#chatInput', 'Enter');

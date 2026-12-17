@@ -2,8 +2,8 @@
 import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
-import { state } from './state.js?v=234';
-import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=234';
+import { state } from './state.js?v=235';
+import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=235';
 
 /* ===== 로그인 화면: 로그인 카드 양옆에 남·여 캐릭터 (달리기) ===== */
 (function initLoginHero() {
@@ -57,7 +57,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=234';
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=234`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=235`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -114,7 +114,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=234';
     get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
-  const audio = new Audio('./bgm/bgm.mp3?v=234');
+  const audio = new Audio('./bgm/bgm.mp3?v=235');
   audio.loop = true;
   audio.preload = 'none'; // 로그인 화면에서 3MB 를 미리 받지 않고, 재생할 때 조금씩 받는다
   let enabled = store.get('bgmOn') !== '0';
@@ -122,7 +122,18 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=234';
   if (!Number.isFinite(volume) || store.get('bgmVol') === null) volume = 0.35;
   audio.volume = Math.min(1, Math.max(0, volume));
   vol.value = String(Math.round(audio.volume * 100));
-  const paint = () => { btn.setAttribute('aria-pressed', enabled ? 'true' : 'false'); };
+  // 앱 안에서는 떠 있는 음악 버튼 대신 톱니바퀴(설정) 메뉴 안의 '배경음악' 줄을 쓴다
+  const mBtn = document.getElementById('menuBgmToggle');
+  const mState = document.getElementById('menuBgmState');
+  const mVol = document.getElementById('menuBgmVol');
+  if (mVol) mVol.value = vol.value;
+  const paint = () => {
+    btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+    mBtn?.setAttribute('aria-checked', enabled ? 'true' : 'false');
+    if (mState) mState.textContent = enabled ? '켜짐' : '꺼짐';
+  };
+  document.querySelector('.settings-music')?.addEventListener('click', (e) => e.stopPropagation()); // 메뉴가 닫히지 않게
+  mVol?.addEventListener('input', () => { vol.value = mVol.value; vol.dispatchEvent(new Event('input')); });
   const tryPlay = () => {
     if (!enabled || document.hidden) return;
     const p = audio.play();
@@ -137,16 +148,19 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=234';
     }
   };
   ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, unlock, true));
-  btn.addEventListener('click', () => {
+  const toggle = () => {
     enabled = !enabled;
     store.set('bgmOn', enabled ? '1' : '0');
     paint();
     if (enabled) tryPlay(); else audio.pause();
-  });
+  };
+  btn.addEventListener('click', toggle);
+  mBtn?.addEventListener('click', toggle);
   vol.addEventListener('input', () => {
     audio.volume = Math.min(1, Math.max(0, Number(vol.value) / 100));
     store.set('bgmVol', String(audio.volume));
     if (audio.volume > 0 && !enabled) { enabled = true; store.set('bgmOn', '1'); paint(); tryPlay(); }
+    if (mVol && mVol.value !== vol.value) mVol.value = vol.value;
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) audio.pause(); else tryPlay();

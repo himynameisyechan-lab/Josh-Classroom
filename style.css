@@ -2457,3 +2457,45 @@ body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowf
 .studio-canvas, .studio-preview-card .canvas-wrap { border-color: #e2c98a !important; }
 /* 고른 분류 버튼은 금색으로 (어느 것을 골랐는지 보이게) */
 .shop-tab-btn.active { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%) !important; border-color: #fde68a !important; color: #2b1700 !important; }
+
+/* ===== v235 음악 버튼: 앱 안에서는 화면을 가리지 않게 톱니바퀴 메뉴 안으로 ===== */
+body:has(#mainApp:not(.hidden)) #bgmControl { display: none; }
+.settings-music { display: flex; flex-direction: column; gap: 4px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid #ecebf5; }
+.settings-music .settings-item b { margin-left: 6px; padding: 2px 9px; border-radius: 999px; font-size: 13px; background: #fde8a8; color: #7a4a00; }
+.settings-music .settings-item[aria-checked="false"] b { background: #e6e7f3; color: #5b5f80; }
+.settings-vol { width: calc(100% - 28px); margin: 0 14px 4px; accent-color: #f0b030; cursor: pointer; }
+
+/* ===== v235 칭호·오늘의 말씀도 아이보리 골드로 (예배용 전체화면은 어둡게 유지) ===== */
+/* 칭호 카드: 크림색 바탕, 테두리는 칭호 색, 글씨는 칭호 색을 진하게 */
+.title-card { background: #fffaf0; box-shadow: 0 2px 0 #efe2c2; }
+.title-card-head { color: #3b2a10; }
+.title-en { color: color-mix(in srgb, var(--tc, #ffcc4d) 45%, #3b2a10); }
+.title-ko { color: #8a7650; }
+.title-holder { color: color-mix(in srgb, var(--tc, #ffcc4d) 50%, #2b1d05); }
+.title-select { background: #fffdf8; border-color: #e6d3a3; color: #3b2a10; }
+/* 오늘의 말씀 */
+.word-stage:not(.word-full) .word-card { background: linear-gradient(160deg, #fffcf3, #fbf2dc); border-color: #e2c98a; box-shadow: 0 6px 24px rgba(160, 120, 40, .15); }
+.word-stage:not(.word-full) .word-vn { color: #b07a12; }
+.word-stage:not(.word-full) .word-tx { color: #3b2a10; }
+.word-stage:not(.word-full) .word-done { color: #9a6a10; }
+.word-stage:not(.word-full) .word-bar { background: #efe2c2; }
+.word-stage:not(.word-full) .word-cnt { color: #8a7650; }
+.word-stage:not(.word-full) .word-empty { color: #8a7650; }
+.word-stage:not(.word-full) .wbtn.ghost { color: #8a5a12; background: #fffaf0; }
+.word-ref { background: #fffaf0; color: #7a4a00; border-color: #e2c98a; }
+.word-set { background: #fffaf0; border-color: #ecdcb0; }
+.word-set h3 { color: #7a4a00; }
+.word-set h3:not(:first-child) { border-top-color: #efe2c2; }
+.word-row label { color: #8a7650; }
+.word-set .select-input, .word-set .text-input { background: #fffdf8; color: #3b2a10; border-color: #e6d3a3; }
+.word-set .text-input::placeholder { color: #b5a07a; }
+.word-set option { background: #fffdf8; color: #3b2a10; }
+.word-hit { background: #fffdf8; border-color: #ecdcb0; color: #3b2a10; }
+.word-hit b { color: #8a5a12; }
+.word-hit mark { background: #fde8a8; color: #3b2a10; }
+.word-hit .hb button { color: #8a5a12; background: #fffaf0; }
+
+/* 겉 카드는 흰색, 안쪽 아이템 칸만 아이보리 골드 (사용자 요청) */
+.studio-preview-card, .section-card, .wardrobe-card, .shop-card, .studio-panel { background: #ffffff !important; border-color: #f1ead8 !important; }
+.shop-item-card:not(.legendary) { background: linear-gradient(180deg, #fffaf0, #fbf1da) !important; border-color: #e8d3a0 !important; }
+.shop-item-card:not(.legendary) .cloth-art-box { background: #fffdf8 !important; }
