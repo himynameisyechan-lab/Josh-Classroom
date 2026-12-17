@@ -284,6 +284,22 @@ async function main() {
     await page.waitForTimeout(btn === 'wardrobeTabBtn' || btn === 'shopTabBtn' ? 4000 : 1500);
     await shot(name);
     await auditText(page, name);
+    // 색 조합 비교용: PALETTE_DIR 에 있는 css 를 하나씩 입혀서 찍어 본다 (평소 테스트에는 영향 없음)
+    if (process.env.PALETTE_DIR && (btn === 'wardrobeTabBtn' || btn === 'shopTabBtn')) {
+      const { readdir, readFile } = await import('node:fs/promises');
+      for (const f of (await readdir(process.env.PALETTE_DIR)).filter((x) => x.endsWith('.css')).sort()) {
+        const css = await readFile(path.join(process.env.PALETTE_DIR, f), 'utf8');
+        await page.evaluate((css) => {
+          let st = document.getElementById('palTry'); if (!st) { st = document.createElement('style'); st.id = 'palTry'; document.head.appendChild(st); }
+          st.textContent = css;
+          // '보유 중' 버튼 모습도 보이게 앞의 4개를 보유 상태로 바꿔 둔다
+          document.querySelectorAll('#shopSectionGroup .buy-btn').forEach((b, i) => { if (i < 4) { b.classList.add('owned'); b.disabled = false; b.textContent = '보유 중 (클릭 시 착용)'; } });
+        }, css);
+        await page.waitForTimeout(300);
+        await shot(`pal-${f.replace('.css', '')}-${name}`);
+      }
+      await page.evaluate(() => document.getElementById('palTry')?.remove());
+    }
   }
   await page.click('#classroomTabBtn');
   await page.waitForTimeout(1500);
