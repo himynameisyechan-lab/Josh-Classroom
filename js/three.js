@@ -2,4 +2,4 @@
 import * as THREE_LIB from 'three';
 
 window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v227');
+console.info('정릉제일교회 3D v228');
