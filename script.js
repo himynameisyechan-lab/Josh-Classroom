@@ -1,11 +1,7 @@
-import * as THREE_LIB from 'three';
+import './js/three.js?v=225'; // window.THREE 를 먼저 준비
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
-window.THREE = THREE_LIB;
-console.info('정릉제일교회 3D v224');
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
-  getFirestore,
   doc,
   collection,
   getDoc,
@@ -24,10 +20,7 @@ import {
   deleteField,
   writeBatch
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-
 import {
-  initializeAuth,
-  inMemoryPersistence,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   reauthenticateWithCredential,
@@ -35,1548 +28,85 @@ import {
   updatePassword,
   signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-
-const firebaseConfig = {
-  apiKey: 'AIzaSyCeLeUZ7zUOEPd3c4EAxDIdVehNypPN9A8',
-  authDomain: 'joshclassroom-edf20.firebaseapp.com',
-  projectId: 'joshclassroom-edf20',
-  storageBucket: 'joshclassroom-edf20.firebasestorage.app',
-  messagingSenderId: '593008733745',
-  appId: '1:593008733745:web:6abcd7af12c9da7a672f10',
-  measurementId: 'G-85C2V7YGP5'
-};
-
-const MAX_STUDENTS = 30;
-const QUIZ_COUNTED_ROUNDS = 3; // 하루에 순위 점수로 인정되는 퀴즈 판 수
-const ONLINE_TIMEOUT_MS = 90000;
-const HEARTBEAT_INTERVAL_MS = 30000;
-
-const app = initializeApp(firebaseConfig);
-const db = getFirestore(app);
-const auth = initializeAuth(app, { persistence: inMemoryPersistence });
-const signupAuth = initializeAuth(initializeApp(firebaseConfig, 'signup'), { persistence: inMemoryPersistence });
-const toEmail = (id) => `${id.trim().toLowerCase()}@church.example`;
-// 비밀번호 초기화를 하면 새 로그인 계정(아이디.r2, .r3 …)으로 옮겨 가므로 버전별 이메일을 만든다
-const MAX_AUTH_VER = 5;
-const toEmailV = (id, ver) => (ver > 1 ? `${id.trim().toLowerCase()}.r${ver}@church.example` : toEmail(id));
-// 비밀번호 초기화 때마다 새로 만드는 6자리 임시 비밀번호 (고정값을 쓰면 아이디만 알아도 로그인할 수 있음)
-const makeTempPassword = () => {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return String(a[0] % 1000000).padStart(6, '0');
-};
-// 비밀번호 초기화를 막아 둘 학생 이름
-const normName = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
-const NO_RESET_NAMES = ['GM조시', 'GM사라'].map(normName);
-const isNoReset = (stu) => NO_RESET_NAMES.includes(normName(stu?.name));
-const classroomDocRef = doc(db, 'classrooms', 'main');
-const studentsColRef = collection(db, 'classrooms', 'main', 'students');
-const messagesColRef = collection(db, 'classrooms', 'main', 'messages');
-const mutesColRef = collection(db, 'classrooms', 'main', 'mutes');
-// 로그인 아이디는 선생님만 읽을 수 있는 곳에 따로 둔다 (학생 문서는 반 친구 모두가 읽을 수 있음)
-const accountsColRef = collection(db, 'classrooms', 'main', 'accounts');
-let loginIdById = new Map();
-const loginIdOf = (stu) => (stu && (loginIdById.get(stu.id) || stu.loginId)) || '';
-let mutedIds = new Set();
-
-const PROFANITY_PATTERNS = [
-  /시[발빨팔]/gi,
-  /씨[발빨팔바]/gi,
-  /ㅅㅂ/g,
-  /ㅆㅂ/g,
-  /병[신쉰]/gi,
-  /ㅂㅅ/g,
-  /개새끼/gi,
-  /새끼/gi,
-  /존나/gi,
-  /ㅈㄴ/g,
-  /지랄/gi,
-  /ㅈㄹ/g,
-  /미친[놈년]/gi,
-  /꺼져/gi,
-  /닥쳐/gi,
-  /뒤져/gi,
-  /죽어라/gi,
-  /바보/gi,
-  /멍청이/gi,
-  /찐따/gi,
-  /fuck/gi,
-  /shit/gi,
-  /bitch/gi,
-  /asshole/gi
-];
-
-function filterBadWords(rawText) {
-  let clean = String(rawText || '');
-  PROFANITY_PATTERNS.forEach((regex) => {
-    clean = clean.replace(regex, (match) => '*'.repeat(match.length));
-  });
-  return clean;
-}
-
-function getLocalClearedAt(userKey) {
-  try {
-    return Number(localStorage.getItem(`chat_cleared_${userKey}`) || 0);
-  } catch {
-    return 0;
-  }
-}
-
-function setLocalClearedAt(userKey, ts) {
-  try {
-    localStorage.setItem(`chat_cleared_${userKey}`, String(ts));
-  } catch {
-    // 무시
-  }
-}
-
-const SKIN_OPTIONS = [
-  { id: 'cream', label: '크림', color: '#F5E6CC' },
-  { id: 'white', label: '화이트', color: '#FFE8D6' },
-  { id: 'brown', label: '브라운', color: '#8D5524' },
-  { id: 'green', label: '초록', color: '#58B368' },
-  { id: 'ghost-blue', label: '블루', color: '#9CC5E8' }
-];
-
-const HAIR_COLOR_OPTIONS = [
-  { id: 'black', label: '검정색', color: '#27272A' },
-  { id: 'brown', label: '갈색', color: '#6B3E26' },
-  { id: 'gold', label: '금색', color: '#EAB308' },
-  { id: 'wine', label: '레드와인', color: '#7F1D1D' }
-];
-
-const HAIR_OPTIONS = [
-  { id: 'short-male', label: '남자 캐릭터', gender: 'male' },
-  { id: 'long-female', label: '여자 캐릭터', gender: 'female' }
-];
-
-const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
-
-const COIN_IMG = './coin.webp?v=224';
-const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
-// 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
-const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
-const ITEM_PRICING = { outfit: 200, hair: 800, shoes: 100, wings: 3000, hat: 600, mount: 8000, skin: 1000 };
-const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoes', wings: 'wings', skin: 'charSkin' };
-// 캐릭터 스킨: 몸 전체를 바꾸는 시즌 한정 캐릭터. 고유 동작 이름은 GLB 안의 애니메이션 이름
-// dance / jump 버튼에 연결되는 고유 동작. 배열이면 순서대로 이어서 재생 (web: 거미줄 표시)
-const SKIN_MODELS = {
-  skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', scale: 2.9, icons: ['stage', 'bow'], danceLabel: '댄스', jumpLabel: '무대인사' },
-  skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, scale: 2.9, icons: ['web', 'kick'], danceLabel: '거미줄 타기', jumpLabel: '발차기' }
-};
-
-// mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
-const CLOTHES_CATALOG = [
-  { id: 'outfit_hoodie', category: 'outfit', name: '요나의 후디', gender: 'all', mask: [0.25, 0.76] },
-  { id: 'outfit_windbreaker', category: 'outfit', name: '엘리야의 바람막이', gender: 'all', mask: [0.25, 0.76] },
-  { id: 'outfit_cargo', category: 'outfit', name: '느헤미야의 작업복', gender: 'male', mask: [0.15, 0.76], legs: [0.045, 0.55], arms: { lo: 0.09, xmax: 0.315, ymin: 0.38, ymax: 0.80 } },
-  { id: 'outfit_suit', category: 'outfit', name: '솔로몬의 수트', gender: 'male', mask: [0.15, 0.76], legs: [0.10, 0.55], arms: { lo: 0.17, xmax: 0.315, ymin: 0.38, ymax: 0.77 } },
-  { id: 'outfit_tennis', category: 'outfit', name: '미리암의 원피스', gender: 'female', mask: [0.40, 0.76], belly: { x: 0.14, y0: 0.50, y1: 0.66, all: false } },
-  { id: 'outfit_esther', category: 'outfit', name: '에스더 드레스', gender: 'female', mask: [0.30, 0.76], belly: { x: 0.19, y0: 0.36, y1: 0.64, all: true }, arms: { lo: 0.09, xmax: 0.22, ymin: 0.38, ymax: 0.80 } },
-  { id: 'outfit_default_male', category: 'outfit', name: '기본 옷', gender: 'male', mask: [0.15, 0.76], isDefault: true, arms: { lo: 0.13, xmax: 0.245, ymin: 0.38, ymax: 0.74 } },
-  { id: 'outfit_default_female', category: 'outfit', name: '기본 옷', gender: 'female', mask: [0.15, 0.76], isDefault: true, arms: { lo: 0.25, xmax: 0.34, ymin: 0.38, ymax: 0.53 } },
-  { id: 'shoes_sneakers', category: 'shoes', name: '복음의 신 스니커즈', gender: 'all', foot: { top: 0.20, ramp: 0.10 } },
-  { id: 'shoes_boots', category: 'shoes', name: '여호수아의 부츠', gender: 'male', foot: { top: 0.34, ramp: 0.20 } },
-  { id: 'shoes_platform', category: 'shoes', name: '룻의 플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
-  { id: 'wings_small', category: 'wings', name: '가브리엘의 날개', gender: 'all' },
-  { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' },
-  { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true, season: '2026년 12월' },
-  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true, season: '2026년 12월' }
-].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICE_OVERRIDE[it.id] ?? ITEM_PRICING[it.category] }));
-
-const SLOT_LABELS = {
-  outfit: '한벌옷',
-  hairStyle: '헤어스타일',
-  shoes: '신발',
-  wings: '날개/망토',
-  charSkin: '캐릭터 스킨'
-};
-
-const ITEM_CATEGORIES = [
-  { id: 'all', label: '전체' },
-  { id: 'outfit', label: '한벌옷' },
-  { id: 'shoes', label: '신발' },
-  { id: 'wings', label: '날개' },
-  { id: 'skin', label: '스킨' }
-];
-
-const BASE_OWNED_IDS = [];
-const itemFitsGender = (item, gender) => !item.gender || item.gender === 'all' || item.gender === gender;
-const AVATAR_SLOTS = ['outfit', 'shoes', 'wings', 'charSkin'];
-
-// ---------- 3D 아바타: 기본 몸 + 착용 파츠 (뼈를 공유하는 SkinnedMesh) ----------
-const itemGltfCache = {};
-const itemGltfLoader = new GLTFLoader();
-function loadItemGltf(id) {
-  if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=224`)
-      .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
-  }
-  return itemGltfCache[id];
-}
-let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=224').then((r) => r.json()).then((j) => { avatarMask = j; })
-  .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
-['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
-
-function pickAvatarParts(gender, avatar) {
-  const byId = (id) => CLOTHES_CATALOG.find((c) => c.id === id);
-  const ok = (id, cat) => { const it = byId(id); return it && it.category === cat && itemFitsGender(it, gender) ? it : null; };
-  return {
-    hair: `hair_default_${gender}`,
-    // 입은 옷이 없으면 무료 기본 옷(남: 반팔 반바지 / 여: 가벼운 원피스)
-    outfit: ok(avatar?.outfit, 'outfit') || ok(`outfit_default_${gender}`, 'outfit'),
-    shoes: ok(avatar?.shoes, 'shoes'),
-    wings: ok(avatar?.wings, 'wings')
-  };
-}
-
-// 몸 모양 조정 (캐릭터마다 몸 복제본을 만들어서 다른 캐릭터에 영향 없음)
-//  - 손 크기 줄이기(모두 공통), 신발을 신으면 발을 신발 안으로 접어 넣기
-//  - 옷이 덮는 속옷/다리/팔/배 부분 숨기기 (옷 밖으로 살이 삐져나오지 않게)
-function reshapeBody(bodyMesh, gender, outfit, shoes) {
-  const m = avatarMask?.[gender];
-  const g = bodyMesh.geometry;
-  if (!g.index) return;
-  const posOld = g.attributes.position;
-  const posAttr = posOld.clone();
-  const n = posAttr.count;
-  const clamp01 = (v) => Math.max(0, Math.min(1, v));
-  // 1) 손 크기 줄이기 (손목 바깥쪽 18% 축소 + 바깥으로 2cm)
-  const HS = 0.82;
-  for (let i = 0; i < n; i += 1) {
-    const x = posAttr.getX(i); const y = posAttr.getY(i);
-    const ax = Math.abs(x);
-    if (ax > 0.30 && y > 0.30 && y < 0.62) {
-      const w = clamp01((ax - 0.30) / 0.02);
-      const sx = Math.sign(x);
-      const pvx = 0.30 * sx;
-      const f = 1 - (1 - HS) * w;
-      posAttr.setX(i, pvx + (x - pvx) * f + sx * 0.02 * w);
-      posAttr.setY(i, 0.43 + (y - 0.43) * f);
-    }
-  }
-  // 2) 신발: 발·발목을 신발 안쪽으로 접어 넣기
-  if (shoes?.foot) {
-    const FT = shoes.foot.top; const FR = shoes.foot.ramp; const FS = shoes.foot.fs || 0.97; const LIFT = shoes.foot.lift || 0.05;
-    const orig = new Float32Array(n * 3);
-    for (let i = 0; i < n; i += 1) { orig[i * 3] = posAttr.getX(i); orig[i * 3 + 1] = posAttr.getY(i); orig[i * 3 + 2] = posAttr.getZ(i); }
-    [-1, 1].forEach((sg) => {
-      let sx = 0; let sz = 0; let cnt = 0;
-      for (let i = 0; i < n; i += 1) {
-        const x = orig[i * 3]; const y = orig[i * 3 + 1];
-        if (Math.sign(x) === sg && y < FT && Math.abs(x) > 0.02) { sx += x; sz += orig[i * 3 + 2]; cnt += 1; }
-      }
-      if (!cnt) return;
-      const cx = sx / cnt; const cz = sz / cnt;
-      for (let i = 0; i < n; i += 1) {
-        const x = orig[i * 3]; const y = orig[i * 3 + 1]; const z = orig[i * 3 + 2];
-        if (Math.sign(x) === sg && y < FT && Math.abs(x) > 0.02) {
-          const w = clamp01((FT - y) / FR);
-          posAttr.setX(i, cx + (x - cx) * (1 - FS * w));
-          posAttr.setZ(i, cz + (z - cz) * (1 - FS * w));
-        }
-      }
-    });
-    for (let i = 0; i < n; i += 1) { if (orig[i * 3 + 1] < LIFT) posAttr.setY(i, LIFT); }
-  }
-  // 3) 옷이 덮는 부분의 몸 삼각형 숨기기
-  const src = g.index.array;
-  const hide = new Set();
-  if (outfit) {
-    if (m) {
-      for (let i = 0; i < m.tris.length; i += 1) {
-        if (m.ymin[i] >= outfit.mask[0] && m.ymax[i] <= outfit.mask[1]) hide.add(m.tris[i]);
-      }
-    }
-    for (let t = 0; t < src.length / 3; t += 1) {
-      const a = src[t * 3]; const b = src[t * 3 + 1]; const c = src[t * 3 + 2];
-      const ya = posOld.getY(a); const yb = posOld.getY(b); const yc = posOld.getY(c);
-      const ymn = Math.min(ya, yb, yc); const ymx = Math.max(ya, yb, yc);
-      const cx = (posOld.getX(a) + posOld.getX(b) + posOld.getX(c)) / 3;
-      const cz = (posOld.getZ(a) + posOld.getZ(b) + posOld.getZ(c)) / 3;
-      const acx = Math.abs(cx);
-      const L = outfit.legs;
-      if (L && ymn >= L[0] && ymx <= L[1] && acx < 0.22) { hide.add(t); continue; }
-      const A = outfit.arms;
-      if (A && acx > A.lo && acx < A.xmax && ymn >= A.ymin && ymx <= A.ymax) { hide.add(t); continue; }
-      const B = outfit.belly;
-      if (B && acx < B.x && (B.all || cz > 0) && ymn >= B.y0 && ymx <= B.y1) hide.add(t);
-    }
-  }
-  const out = new src.constructor(src.length);
-  let k = 0;
-  for (let t = 0; t < src.length / 3; t += 1) {
-    if (hide.has(t)) continue;
-    out[k++] = src[t * 3]; out[k++] = src[t * 3 + 1]; out[k++] = src[t * 3 + 2];
-  }
-  const ng = new THREE_LIB.BufferGeometry();
-  Object.keys(g.attributes).forEach((key) => ng.setAttribute(key, g.attributes[key]));
-  ng.setAttribute('position', posAttr);
-  ng.setIndex(new THREE_LIB.BufferAttribute(out.slice(0, k), 1));
-  bodyMesh.geometry = ng;
-}
-
-// ---------- 날개 이펙트 (후광 / 광채 / 떠오르는 반짝이) ----------
-// 날개는 뼈대에 붙은 SkinnedMesh 라서, 이펙트는 같은 몸 좌표계(모델 공간)에 따로 붙인다.
-const wingVfxList = [];
-let wingVfxLastSec = null;
-let wingVfxErr = false;
-// 3초마다 캐릭터 주변에서 별 모양 반짝이가 한 번 터지듯 나타났다 사라진다 (날개 종류와 상관없이).
-// 확실히 보이도록 스프라이트/포인트 대신 후광(Mesh)과 같은 방식의 작은 별 Mesh 를 쓴다.
-let sparkleGeo = null;
-function makeSparkleStar(color) {
-  const T = THREE_LIB;
-  if (!sparkleGeo) sparkleGeo = new T.OctahedronGeometry(1, 0);
-  const mk = (c) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 1, depthWrite: false, depthTest: false });
-  const outline = mk(0xc8902a); // 밝은 바닥/날개 위에서도 보이도록 은은한 금색 테두리
-  const body = mk(color);
-  const core = mk(0xffffff);
-  const star = new T.Group();
-  const add = (mat, sx, sy, ro) => {
-    [[sx, sy], [sy, sx]].forEach(([x, y]) => {
-      const m = new T.Mesh(sparkleGeo, mat);
-      m.scale.set(x, y, Math.min(x, y));
-      m.renderOrder = ro;
-      star.add(m);
-    });
-  };
-  add(outline, 0.30, 1.35, 30);
-  add(body, 0.20, 1.1, 31);
-  add(core, 0.09, 0.55, 32);
-  star.visible = false;
-  return { star, mats: [outline, body, core] };
-}
-/* ===== GM 소환 효과: 발밑에 금빛 원이 퍼지고 은은한 금빛 기둥이 하늘까지 솟았다가 사라진다 (약 3.2초) ===== */
-function makeSummonTextures() {
-  const T = THREE_LIB;
-  const mk = (w, h, draw) => {
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
-    const t = new T.CanvasTexture(c);
-    t.colorSpace = T.SRGBColorSpace;
-    return t;
-  };
-  // 기둥: 위(하늘)로 갈수록 투명, 아래는 진한 금빛 (캔버스 위쪽 = 기둥 꼭대기)
-  const pillar = mk(8, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, 'rgba(255,240,190,0)');
-    gr.addColorStop(0.55, 'rgba(255,226,140,0.28)');
-    gr.addColorStop(1, 'rgba(255,214,102,0.8)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  });
-  const core = mk(8, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, 'rgba(255,255,255,0)');
-    gr.addColorStop(0.6, 'rgba(255,252,235,0.3)');
-    gr.addColorStop(1, 'rgba(255,255,255,0.85)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  });
-  const glow = mk(128, 128, (g, w, h) => {
-    const gr = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    gr.addColorStop(0, 'rgba(255,236,160,0.95)');
-    gr.addColorStop(0.5, 'rgba(255,214,102,0.4)');
-    gr.addColorStop(1, 'rgba(255,214,102,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-  });
-  return { pillar, core, glow };
-}
-let summonTex = null;
-let summonRayTex = null;
-function createGmSummon() {
-  const T = THREE_LIB;
-  if (!summonTex) summonTex = makeSummonTextures();
-  if (!summonRayTex) {
-    // 중심에서 바깥으로 갈수록 옅어지는 긴 빛줄기
-    const c = document.createElement('canvas'); c.width = 256; c.height = 32;
-    const g = c.getContext('2d');
-    const gx = g.createLinearGradient(0, 0, 256, 0);
-    gx.addColorStop(0, 'rgba(255,236,150,1)'); gx.addColorStop(0.25, 'rgba(255,214,96,.6)'); gx.addColorStop(0.7, 'rgba(255,200,80,.2)'); gx.addColorStop(1, 'rgba(255,200,80,0)');
-    g.fillStyle = gx; g.fillRect(0, 0, 256, 32);
-    g.globalCompositeOperation = 'destination-in';
-    const gy = g.createLinearGradient(0, 0, 0, 32);
-    gy.addColorStop(0, 'rgba(0,0,0,0)'); gy.addColorStop(0.5, 'rgba(0,0,0,1)'); gy.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gy; g.fillRect(0, 0, 256, 32);
-    summonRayTex = new T.CanvasTexture(c); summonRayTex.colorSpace = T.SRGBColorSpace;
-  }
-  const DUR = 3.8;
-  const CHEST = GM_FLOAT_Y + 1.9;     // 가슴 높이 (공중에 떠 있는 GM 기준)
-  const group = new T.Group();
-  const add = (opts) => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, ...opts });
-  const center = new T.Group(); center.position.y = CHEST; group.add(center);
-  const mats = [];
-  // 1) 가슴에서 사방으로 뻗는 긴 빛줄기 (은은하게)
-  const rays = [];
-  const rayGeos = [];
-  const X = new T.Vector3(1, 0, 0);
-  for (let i = 0; i < 30; i += 1) {
-    const len = 9 + Math.random() * 9;
-    const w = 0.5 + Math.random() * 0.8;
-    const geo = new T.PlaneGeometry(len, w); geo.translate(len / 2, 0, 0); rayGeos.push(geo);
-    const m = add({ map: summonRayTex, opacity: 0 }); mats.push(m);
-    const mesh = new T.Mesh(geo, m); mesh.renderOrder = 7;
-    // 구 전체로 고르게 퍼지되 수평 방향을 조금 더 많이
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(1 - 2 * Math.random());
-    const dir = new T.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph) * 0.7, Math.sin(ph) * Math.sin(th)).normalize();
-    mesh.quaternion.setFromUnitVectors(X, dir);
-    mesh.rotateX(Math.random() * Math.PI);
-    mesh.userData = { delay: Math.random() * 0.5, peak: 0.4 + Math.random() * 0.3 };
-    center.add(mesh); rays.push(mesh);
-  }
-  // 2) 가슴의 부드러운 빛 덩어리 + 사방으로 번지는 둥근 후광
-  const coreS = new T.Sprite(new T.SpriteMaterial({ map: summonTex.glow, transparent: true, depthWrite: false, depthTest: false, opacity: 0 }));
-  coreS.renderOrder = 9; center.add(coreS);
-  const haloS = new T.Sprite(new T.SpriteMaterial({ map: summonTex.glow, transparent: true, depthWrite: false, depthTest: false, opacity: 0, color: 0xffd66b }));
-  haloS.renderOrder = 8; center.add(haloS);
-  mats.push(coreS.material, haloS.material);
-  // 3) 가슴 높이에서 번지는 둥근 빛의 고리 (수평 + 수직)
-  const waveGeo = new T.RingGeometry(0.9, 1.0, 72);
-  const waves = [];
-  [0, 1, 2].forEach((k) => {
-    const m = add({ color: 0xffd35a, opacity: 0 }); mats.push(m);
-    const w = new T.Mesh(waveGeo, m); w.renderOrder = 6;
-    if (k === 0) w.rotation.x = -Math.PI / 2;           // 수평
-    else if (k === 1) w.rotation.y = Math.PI / 2;       // 세로(옆면)
-    w.userData = { k, delay: k * 0.18 };
-    center.add(w); waves.push(w);
-  });
-  // 4) 바닥으로도 은은하게 퍼지는 빛
-  const floorMat = add({ map: summonTex.glow, opacity: 0 }); mats.push(floorMat);
-  const floorGlow = new T.Mesh(new T.CircleGeometry(1, 48), floorMat);
-  floorGlow.rotation.x = -Math.PI / 2; floorGlow.position.y = 0.04; floorGlow.renderOrder = 3; group.add(floorGlow);
-  // 5) 가슴에서 사방으로 흩어지는 반짝이 가루
-  const dustGeo = new T.SphereGeometry(1, 8, 6);
-  const dust = [];
-  for (let i = 0; i < 36; i += 1) {
-    const m = add({ color: i % 2 ? 0xfff1b0 : 0xffffff, opacity: 0 }); mats.push(m);
-    const d = new T.Mesh(dustGeo, m); d.renderOrder = 10;
-    const th = Math.random() * Math.PI * 2; const ph = Math.acos(1 - 2 * Math.random());
-    d.userData = { dir: new T.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph) * 0.8, Math.sin(ph) * Math.sin(th)), sp: 2.2 + Math.random() * 3.2, size: 0.03 + Math.random() * 0.035, delay: Math.random() * 0.7 };
-    center.add(d); dust.push(d);
-  }
-  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-  const update = (t) => {
-    if (t >= DUR) return false;
-    const fade = t < 2.3 ? 1 : Math.max(0, 1 - (t - 2.3) / 1.5);
-    center.rotation.y = t * 0.12;
-    rays.forEach((r) => {
-      const lt = t - r.userData.delay;
-      const k = ease(lt / 1.4);
-      r.scale.set(Math.max(0.001, k), 1, 1);
-      r.material.opacity = lt < 0 ? 0 : fade * r.userData.peak * Math.min(1, lt / 0.35);
-    });
-    const pulse = 1 + Math.sin(t * 4) * 0.05;
-    coreS.scale.setScalar((1.6 + ease(t / 0.9) * 2.6) * pulse);
-    coreS.material.opacity = fade * 0.75 * ease(t / 0.3);
-    haloS.scale.setScalar(3 + ease(t / 1.6) * 11);
-    haloS.material.opacity = fade * 0.28 * ease(t / 0.5);
-    waves.forEach((w) => {
-      const lt = t - w.userData.delay; if (lt < 0) { w.material.opacity = 0; return; }
-      const k = ease(lt / 1.9); const s = 0.6 + k * 11;
-      w.scale.set(s, s, s);
-      w.material.opacity = fade * 0.4 * (1 - k * 0.8);
-    });
-    const fk = ease((t - 0.1) / 1.6);
-    floorGlow.scale.setScalar(1.5 + fk * 9);
-    floorMat.opacity = fade * 0.5 * Math.min(1, t / 0.4);
-    dust.forEach((d) => {
-      const u = d.userData; const lt = t - u.delay;
-      if (lt < 0) { d.visible = false; return; }
-      d.visible = true;
-      const r = 0.3 + lt * u.sp;
-      d.position.copy(u.dir).multiplyScalar(r);
-      d.scale.setScalar(u.size);
-      d.material.opacity = fade * Math.max(0, 1 - r / 11) * 0.9;
-    });
-    return true;
-  };
-  const dispose = () => { [...rayGeos, waveGeo, floorGlow.geometry, dustGeo].forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); };
-  return { group, update, dispose };
-}
-/* ===== 이달의 칭호 로그인 효과: 캐릭터를 은은한 금빛이 감싸고 가루가 올라간다 (약 2.5초) ===== */
-let crownTex = null;
-function createMonthlyFx() {
-  const T = THREE_LIB;
-  if (!summonTex) summonTex = makeSummonTextures();
-  if (!crownTex) {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
-    const g = c.getContext('2d');
-    g.shadowColor = '#f1d98a'; g.shadowBlur = 16;
-    drawCrown(g, 64, 66, 1.6, '#fdf2c4');
-    crownTex = new T.CanvasTexture(c); crownTex.colorSpace = T.SRGBColorSpace;
-  }
-  const DUR = 2.5;
-  const group = new T.Group();
-  const sprMat = (map, extra = {}) => new T.SpriteMaterial({ map, transparent: true, depthWrite: false, ...extra });
-  const auraMat = sprMat(summonTex.glow, { depthTest: false, color: 0xfff0b8 });
-  const aura = new T.Sprite(auraMat); aura.scale.set(1.9, 3.4, 1); aura.position.y = 1.35; aura.renderOrder = 12;
-  const crownMat = sprMat(crownTex, { depthTest: false });
-  const crown = new T.Sprite(crownMat); crown.scale.set(0.55, 0.55, 1); crown.renderOrder = 13;
-  const glowMat = new T.MeshBasicMaterial({ map: summonTex.glow, transparent: true, depthWrite: false, side: T.DoubleSide });
-  const glow = new T.Mesh(new T.CircleGeometry(1.5, 40), glowMat);
-  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.03; glow.renderOrder = 3;
-  const ringMat = new T.MeshBasicMaterial({ color: 0xf1d98a, transparent: true, depthWrite: false, side: T.DoubleSide });
-  const ring = new T.Mesh(new T.RingGeometry(0.94, 1.0, 64), ringMat);
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; ring.renderOrder = 3;
-  group.add(glow, ring, aura, crown);
-  const dustGeo = new T.SphereGeometry(1, 8, 6);
-  const dust = [];
-  for (let i = 0; i < 12; i += 1) {
-    const m = new T.MeshBasicMaterial({ color: i % 2 ? 0xfff1b0 : 0xffffff, transparent: true, depthWrite: false });
-    const d = new T.Mesh(dustGeo, m); d.renderOrder = 14;
-    d.userData = { r: 0.25 + Math.random() * 0.55, a: Math.random() * Math.PI * 2, y0: Math.random() * 0.6, sp: 0.5 + Math.random() * 0.7, size: 0.018 + Math.random() * 0.02, delay: Math.random() * 0.5 };
-    group.add(d); dust.push(d);
-  }
-  const mats = [auraMat, crownMat, glowMat, ringMat, ...dust.map((d) => d.material)];
-  const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
-  const update = (t) => {
-    if (t >= DUR) return false;
-    const fade = t < 1.5 ? 1 : Math.max(0, 1 - (t - 1.5) / 1.0);
-    const intro = ease(t / 0.6);
-    auraMat.opacity = fade * intro * 0.38;
-    glowMat.opacity = fade * intro * 0.8;
-    const rs = 0.4 + ease(t / 0.8) * 0.9;
-    ring.scale.set(rs, rs, 1); ringMat.opacity = fade * 0.8;
-    crown.position.y = 3.0 + ease(t / 1.2) * 0.25;
-    crownMat.opacity = fade * Math.min(1, Math.max(0, (t - 0.4) / 0.5)) * 0.95;
-    dust.forEach((d) => {
-      const u = d.userData; const lt = t - u.delay;
-      if (lt < 0) { d.visible = false; return; }
-      d.visible = true;
-      const y = u.y0 + lt * u.sp * 1.6;
-      d.position.set(Math.cos(u.a + lt) * u.r, y, Math.sin(u.a + lt) * u.r);
-      d.scale.setScalar(u.size);
-      d.material.opacity = fade * Math.min(1, lt * 3) * Math.max(0, 1 - y / 2.8);
-    });
-    return true;
-  };
-  const dispose = () => { [glow.geometry, ring.geometry, dustGeo].forEach((g) => g.dispose()); mats.forEach((m) => m.dispose()); };
-  return { group, update, dispose };
-}
-function createWingVfx(kind, bodyMesh) {
-  if (!bodyMesh.parent) return;
-  const T = THREE_LIB;
-  const group = new T.Group();
-  group.position.copy(bodyMesh.position);
-  group.quaternion.copy(bodyMesh.quaternion);
-  group.scale.copy(bodyMesh.scale);
-  const disposables = [];
-  const anim = [];
-  const big = kind === 'wings_archangel';
-  {
-    // 머리 위 천사 고리 (대천사는 크게, 아기 천사는 작게)
-    const haloMat = new T.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.95, depthWrite: false });
-    const halo = new T.Mesh(new T.TorusGeometry(big ? 0.17 : 0.13, big ? 0.012 : 0.009, 12, 48), haloMat);
-    halo.position.set(0, 1.36, -0.09);
-    halo.rotation.x = Math.PI / 2 - 0.3;
-    group.add(halo);
-    disposables.push(halo.geometry, haloMat);
-    anim.push((dt, t) => {
-      halo.scale.setScalar(1 + Math.sin(t * 2.5) * 0.05);
-      halo.position.y = 1.36 + Math.sin(t * 1.6) * 0.012;
-      haloMat.opacity = 0.75 + Math.sin(t * 3) * 0.15;
-    });
-  }
-  // 몸 뒤에서 은은하게 번지는 금빛 후광 (날개와 몸이 앞을 가리도록 깊이 검사를 켠다)
-  {
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 128;
-    const g = c.getContext('2d');
-    const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-    gr.addColorStop(0, 'rgba(255,246,200,0.95)');
-    gr.addColorStop(0.35, 'rgba(255,214,90,0.55)');
-    gr.addColorStop(1, 'rgba(255,190,40,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
-    const tex = new T.CanvasTexture(c);
-    const glowMat = new T.SpriteMaterial({ map: tex, transparent: true, opacity: 0.6, depthWrite: false, depthTest: true });
-    const glow = new T.Sprite(glowMat);
-    glow.position.set(0, 0.72, -0.42);
-    const gs = big ? 2.6 : 1.7;
-    glow.scale.set(gs, gs, 1);
-    glow.renderOrder = 5;
-    group.add(glow);
-    disposables.push(tex, glowMat);
-    anim.push((dt, t) => {
-      const p = 0.5 + 0.5 * Math.sin(t * 1.6);
-      glowMat.opacity = (big ? 0.5 : 0.38) + p * 0.2;
-      glow.scale.set(gs * (0.95 + p * 0.08), gs * (0.95 + p * 0.08), 1);
-    });
-  }
-  // 3초마다 터지는 반짝이
-  const COUNT = kind === 'wings_archangel' ? 6 : 4;
-  const LIFE = 1.3;
-  const PERIOD = 3;
-  const colors = [0xfff3b0, 0xffd45a, 0xffffff, 0xffe27a];
-  const stars = [];
-  for (let i = 0; i < COUNT; i += 1) {
-    const s = makeSparkleStar(colors[i % colors.length]);
-    group.add(s.star);
-    disposables.push(...s.mats);
-    stars.push({ ...s, born: 0, x: 0, y: 0, z: 0, size: 0.05, spin: 0, delay: 0 });
-  }
-  const ringMat = new T.MeshBasicMaterial({ color: 0xffd966, transparent: true, opacity: 0.5, depthWrite: false, depthTest: false, side: T.DoubleSide });
-  const ring = new T.Mesh(new T.TorusGeometry(1, 0.018, 8, 56), ringMat);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = 0.03;
-  ring.renderOrder = 29;
-  ring.visible = false;
-  group.add(ring);
-  disposables.push(ring.geometry, ringMat);
-  let ringU = -1;
-  const phase = Math.random() * PERIOD;
-  let lastCycle = -1;
-  anim.push((dt, t) => {
-    const cycle = Math.floor((t + phase) / PERIOD);
-    ringU = ((t + phase) - cycle * PERIOD) / 1.1;
-    if (cycle !== lastCycle) {
-      lastCycle = cycle;
-      stars.forEach((st) => {
-        const ang = Math.random() * Math.PI * 2;
-        const r = 0.5 + Math.random() * 0.65;
-        st.x = Math.cos(ang) * r;
-        st.z = Math.sin(ang) * r * 0.55;
-        st.y = 0.05 + Math.random() * 1.5;
-        st.size = 0.016 + Math.random() * 0.02;
-        st.spin = (Math.random() - 0.5) * 3;
-        st.delay = Math.random() * 0.45;
-        st.born = t;
-      });
-    }
-    let lit = 0;
-    stars.forEach((st) => {
-      const u = (t - st.born - st.delay) / LIFE;
-      if (u < 0 || u > 1) { st.star.visible = false; return; }
-      const k = Math.sin(Math.PI * u);
-      st.star.visible = true;
-      st.star.position.set(st.x, st.y + u * 0.12, st.z);
-      st.star.scale.setScalar(st.size * (0.4 + k));
-      st.star.rotation.z = st.spin * u;
-      const op = Math.min(1, k * 1.6);
-      st.mats.forEach((m) => { m.opacity = op; });
-      lit += 1;
-    });
-    group.userData.lit = lit;
-    ring.visible = ringU >= 0 && ringU <= 1;
-    if (ring.visible) {
-      const r = 0.15 + ringU * 0.85;
-      ring.scale.set(r, r, r);
-      ringMat.opacity = (1 - ringU) * 0.5;
-    }
-  });
-  group.matrixAutoUpdate = false;
-  wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
-}
-// ---------- GM 전용 이펙트: 'GM' 글자가 캐릭터 둘레를 돈다 (보기용 표시일 뿐, 권한과는 무관) ----------
-const EMOTE_ICONS = {
-  dance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.2" fill="currentColor"/><path d="M12 8v6M12 10L6 5M12 10l6-5M12 14l-4 6M12 14l5 5"/></svg>',
-  jump: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="2.2" fill="currentColor"/><path d="M12 9v5M12 10l-5 3M12 10l5 3M12 14l-3 3M12 14l3 3"/><path d="M7 21h10" stroke-dasharray="1 3"/></svg>',
-  stage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="6" r="2.2" fill="currentColor"/><path d="M11 9v5M11 11L6 14M11 11l5-5M11 14l-3 6M11 14l4 5"/><path d="M19 2v3M17.5 3.5h3" /></svg>',
-  bow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="7" r="2.2" fill="currentColor"/><path d="M13 10l-4 4M13 10l3 4M9 14l-1 7M9 14l5 6M13 10l-5-2"/></svg>',
-  web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v8"/><circle cx="12" cy="14" r="2.2" fill="currentColor"/><path d="M12 16v3M12 17l-4 3M12 17l4 3M12 15l-4-1M12 15l4-1"/></svg>',
-  kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.2" fill="currentColor"/><path d="M8 8v6M8 10l-4 3M8 10l4-2M8 14l-3 6M8 14l11-3"/><path d="M20 8l-2 2M21 12h-2" /></svg>'
-};
-// 시즌 한정 스킨 판매 종료 시각 (예: '2027-02-28T23:59:59+09:00'). 비워 두면 기간 표시 없이 계속 판매
-const SEASON_LIMITED_END = '2027-01-31T23:59:59+09:00';
-const SNOWFLAKE_SVG = '<svg class="snow-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 2 3-2M9 20l3-2 3 2"/></svg>';
-// ===== 계절 테마 (겨울 에디션 / 기본) =====
-let currentTheme = 'winter';
-try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
-function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=224`; }
-function applyTheme(t) {
-  if (t !== 'winter' && t !== 'spring') return;
-  currentTheme = t;
-  try { localStorage.setItem('dtTheme', t); } catch (e) { /* ignore */ }
-  document.body.dataset.theme = t;
-  document.querySelectorAll('img[data-ti]').forEach((im) => {
-    const want = themedImg(im.dataset.ti);
-    if (!im.src.endsWith(want.slice(1)) && !(im.dataset.nw === '1' && t === 'winter')) im.src = want;
-    if (im.classList.contains('fl')) {
-      if (!im.dataset.sw) im.dataset.sw = im.getAttribute('style') || '';
-      im.setAttribute('style', t === 'spring' ? (im.dataset.ss || '') : im.dataset.sw);
-    }
-  });
-  const ts = document.getElementById('themeState');
-  if (ts) ts.textContent = t === 'winter' ? '겨울 에디션' : '기본';
-  const wb = document.getElementById('themeWinterBtn'), sb = document.getElementById('themeSpringBtn');
-  if (wb && sb) {
-    wb.classList.toggle('active-theme', t === 'winter'); sb.classList.toggle('active-theme', t === 'spring');
-    wb.setAttribute('aria-pressed', String(t === 'winter')); sb.setAttribute('aria-pressed', String(t === 'spring'));
-  }
-}
-const GM_NAMES = ['GM조시', 'GM사라'].map(normName); // GM 계정 이름 (공백·대소문자 무시)
-// GM 마다 쓰는 캐릭터 파일 (사라는 리깅 동작 없이 서서 떠다니기만 함)
-const GM_MODEL_KEYS = { [normName('GM조시')]: 'gm', [normName('GM사라')]: 'gmsara' };
-const GM_MODEL_FILES = { gm: './gm.glb', gmsara: './gm_sara.glb' };
-const gmKeyOf = (name) => GM_MODEL_KEYS[normName(name)] || 'gm';
-/* ===== 칭호: 교사가 칭호마다 받을 학생 한 명을 고른다 (classrooms/main.titleHolders) ===== */
-const TITLE_DEFS = [
-  { id: 'quiz', en: 'MONTHLY QUIZ CHAMPION', ko: '이달의 퀴즈왕', tier: 'gold' },
-  { id: 'give', en: 'MONTHLY GENEROUS HEART', ko: '이달의 기부왕', tier: 'gold' },
-  { id: 'attend', en: 'MONTHLY FAITHFUL ONE', ko: '이달의 출석왕', tier: 'gold' },
-  { id: 'kind', en: 'WEEKLY KINDNESS STAR', ko: '이번주 친절왕', tier: 'blue' },
-  { id: 'manner', en: 'WEEKLY GRACE & MANNERS', ko: '이번주 매너왕', tier: 'blue' },
-  { id: 'focus', en: 'WEEKLY FOCUS MASTER', ko: '이번주 집중왕', tier: 'blue' }
-];
-const TITLE_COLORS = { gold: { line: '#f1d98a', fill: 'rgba(176,140,40,0.42)', text: '#fdf2c4', edge: '#3f3008' }, blue: { line: '#7fd3ff', fill: 'rgba(110,200,255,0.26)', text: '#eefaff', edge: '#0d4a75' } };
-let titleHolders = {};
-let titleHistory = {};
-function kstNow() { return new Date(Date.now() + 9 * 3600 * 1000); }
-function titlePeriodKey(def) {
-  const d = kstNow();
-  const y = d.getUTCFullYear(), m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  if (def.tier === 'gold') return `m${y}${m}`;
-  const mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000); // 이번 주 월요일
-  return `w${mon.getUTCFullYear()}${String(mon.getUTCMonth() + 1).padStart(2, '0')}${String(mon.getUTCDate()).padStart(2, '0')}`;
-}
-function isBirthdayToday(studentId) {
-  const st = studentId && students.find((x) => x.id === studentId);
-  const b = String(st?.birthday || '');
-  if (!/^\d{2}-\d{2}$/.test(b)) return false;
-  // 생일 전후 7일씩(총 15일) 동안 생일 칭호 (해가 바뀌는 12월~1월도 가까운 쪽 생일로 계산)
-  const d = kstNow();
-  const today = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-  const [bm, bd] = b.split('-').map(Number);
-  return [-1, 0, 1].some((dy) => Math.abs(Date.UTC(d.getUTCFullYear() + dy, bm - 1, bd) - today) <= 7 * 86400000);
-}
-function titleIdsOf(studentId) {
-  const ids = TITLE_DEFS.filter((d) => studentId && titleHolders[d.id] === studentId).map((d) => d.id);
-  if (isBirthdayToday(studentId)) ids.push('birthday'); // 생일 당일 칭호 (효과: 머리 위 케이크와 촛불)
-  return ids;
-}
-function drawStar4(g, sx, sy, r, q, fill) {
-  g.beginPath();
-  g.moveTo(sx, sy - r); g.lineTo(sx + q, sy - q); g.lineTo(sx + r, sy); g.lineTo(sx + q, sy + q);
-  g.lineTo(sx, sy + r); g.lineTo(sx - q, sy + q); g.lineTo(sx - r, sy); g.lineTo(sx - q, sy - q);
-  g.closePath(); g.fillStyle = fill; g.fill();
-}
-function drawCrown(g, cx, cy, sc, fill) {
-  g.fillStyle = fill; g.beginPath();
-  g.moveTo(cx - 26 * sc, cy + 16 * sc); g.lineTo(cx - 30 * sc, cy - 14 * sc); g.lineTo(cx - 14 * sc, cy + 2 * sc);
-  g.lineTo(cx, cy - 20 * sc); g.lineTo(cx + 14 * sc, cy + 2 * sc); g.lineTo(cx + 30 * sc, cy - 14 * sc);
-  g.lineTo(cx + 26 * sc, cy + 16 * sc); g.closePath(); g.fill();
-}
-function hasMonthlyTitle(studentId) {
-  return titleIdsOf(studentId).some((id) => TITLE_DEFS.find((d) => d.id === id)?.tier === 'gold');
-}
-function makeTitleTexture(def) {
-  const c = document.createElement('canvas');
-  c.width = 2048; c.height = 128;
-  const g = c.getContext('2d');
-  const col = TITLE_COLORS[def.tier] || TITLE_COLORS.gold;
-  const royal = def.tier === 'gold'; // 이달의 칭호: 앤틱 골드 + 이중 테두리 + 왕관
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const units = 2; const unit = 2048 / units;
-  if (royal) {
-    g.fillStyle = 'rgba(176,140,40,0.42)'; g.fillRect(0, 0, 2048, 128);
-    g.strokeStyle = '#f1d98a'; g.lineWidth = 3;
-    g.strokeRect(8, 8, 2032, 112); g.strokeRect(17, 17, 2014, 94);
-    g.font = '700 40px "Noto Serif KR", Georgia, "Times New Roman", serif';
-    if ('letterSpacing' in g) g.letterSpacing = '3px';
-    for (let k = 0; k < units; k += 1) {
-      const x = unit * k + unit * 0.45;
-      g.lineWidth = 8; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
-      g.fillStyle = col.text; g.fillText(def.en, x, 66);
-      drawCrown(g, unit * k + unit * 0.945, 66, 0.8, '#fdf2c4');
-    }
-  } else {
-    g.fillStyle = col.fill; g.fillRect(0, 0, 2048, 128);
-    g.fillStyle = col.line; g.fillRect(0, 8, 2048, 4); g.fillRect(0, 116, 2048, 4);
-    g.font = '800 44px "Noto Serif KR", Georgia, "Times New Roman", serif';
-    if ('letterSpacing' in g) g.letterSpacing = '3px';
-    for (let k = 0; k < units; k += 1) {
-      const x = unit * k + unit * 0.46;
-      g.lineWidth = 9; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
-      g.fillStyle = col.text; g.fillText(def.en, x, 66);
-      drawStar4(g, unit * k + unit * 0.955, 64, 16, 5, col.line);
-    }
-  }
-  const tex = new THREE_LIB.CanvasTexture(c);
-  tex.colorSpace = THREE_LIB.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-// 칭호 띠: 5초마다 3초 동안 은은하게 나타났다 사라진다. 칭호가 여러 개면 돌아가며 하나씩.
-function createTitleVfx(bodyMesh, titleIds) {
-  if (!bodyMesh.parent) return;
-  const defs = titleIds.map((id) => TITLE_DEFS.find((d) => d.id === id)).filter(Boolean);
-  if (!defs.length) return;
-  const T = THREE_LIB;
-  const group = new T.Group();
-  const disposables = [];
-  const texs = defs.map(makeTitleTexture);
-  disposables.push(...texs);
-  const grand = defs.some((d) => d.tier === 'gold');
-  const geo = new T.CylinderGeometry(0.72, 0.72, 0.26, 80, 1, true);
-  const pivot = new T.Group();
-  pivot.position.set(0, 0.55, 0);
-  pivot.rotation.z = 0.05;
-  const spin = new T.Group();
-  pivot.add(spin);
-  const mats = [];
-  [[T.BackSide, 10], [T.FrontSide, 11]].forEach(([side, order]) => {
-    const mat = new T.MeshBasicMaterial({ map: texs[0], transparent: true, opacity: 0, side, depthWrite: false, depthTest: true });
-    const mesh = new T.Mesh(geo, mat);
-    mesh.renderOrder = order;
-    spin.add(mesh);
-    mats.push(mat);
-    disposables.push(mat);
-  });
-  group.add(pivot);
-  disposables.push(geo);
-  const offset = Math.random() * 5;
-  let lastCycle = -1;
-  const anim = [(dt, t) => {
-    const tt = t + offset;
-    const cycle = Math.floor(tt / 5);
-    const ph = tt - cycle * 5;
-    if (cycle !== lastCycle) { lastCycle = cycle; mats.forEach((m) => { m.map = texs[cycle % texs.length]; m.needsUpdate = true; }); }
-    const a = ph < 0.8 ? ph / 0.8 : ph < 3 ? 1 : ph < 3.8 ? 1 - (ph - 3) / 0.8 : 0;
-    const cur = defs[cycle % defs.length];
-    const gold = cur.tier === 'gold';
-    mats[0].opacity = a * (gold ? 0.6 : 0.5);
-    mats[1].opacity = a * (gold ? 0.95 : 0.8);
-    spin.rotation.y = -tt * 0.35;
-  }];
-  group.matrixAutoUpdate = false;
-  wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
-}
-const GM_FLOAT_Y = 4.0;
-function isGmName(name) { return GM_NAMES.includes(normName(name)); }
-function makeGmBandTexture() {
-  const W = 4096; const H = 128; const UNITS = 12;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  g.fillStyle = 'rgba(255, 200, 60, 0.30)';
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(255, 238, 160, 0.95)';
-  g.fillRect(0, 5, W, 7);
-  g.fillRect(0, H - 12, W, 7);
-  g.font = '900 78px "Noto Serif KR", Georgia, serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineJoin = 'round';
-  const unit = W / UNITS;
-  for (let k = 0; k < UNITS; k += 1) {
-    const x = unit * k + unit * 0.36;
-    g.lineWidth = 12; g.strokeStyle = '#6b3500';
-    g.strokeText('GM', x, H / 2 + 4);
-    g.fillStyle = '#ffd54a';
-    g.fillText('GM', x, H / 2 + 4);
-    // 네 꼭짓점 별
-    const sx = unit * k + unit * 0.78; const sy = H / 2; const r = 24; const q = 7;
-    g.beginPath();
-    g.moveTo(sx, sy - r); g.lineTo(sx + q, sy - q); g.lineTo(sx + r, sy); g.lineTo(sx + q, sy + q);
-    g.lineTo(sx, sy + r); g.lineTo(sx - q, sy + q); g.lineTo(sx - r, sy); g.lineTo(sx - q, sy - q);
-    g.closePath();
-    g.lineWidth = 5; g.strokeStyle = '#8a4b00'; g.stroke();
-    g.fillStyle = '#fff6c4'; g.fill();
-  }
-  const tex = new THREE_LIB.CanvasTexture(c);
-  tex.colorSpace = THREE_LIB.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-// 'GM' 이 적힌 금빛 띠 두 줄이 서로 반대로 기울어진 채 캐릭터 둘레를 돈다
-function createGmVfx(bodyMesh) {
-  if (!bodyMesh.parent) return;
-  const T = THREE_LIB;
-  const group = new T.Group();
-  const disposables = [];
-  const tex = makeGmBandTexture();
-  disposables.push(tex);
-  const bands = [];
-  // 투명 띠는 그리는 순서가 섞이기 쉬워서, 띠마다 '뒤쪽 면'과 '앞쪽 면'을 따로 만들어
-  // 큰 띠 뒤 → 작은 띠 뒤 → 작은 띠 앞 → 큰 띠 앞 순서로 그린다.
-  [{ r: 1.38, tilt: -0.24, speed: -0.42, back: 6, front: 9 }, { r: 1.18, tilt: 0.22, speed: 0.55, back: 7, front: 8 }].forEach((cfg) => {
-    const geo = new T.CylinderGeometry(cfg.r, cfg.r, 0.24, 96, 1, true);
-    const pivot = new T.Group();
-    pivot.position.set(0, 0.74, 0);
-    pivot.rotation.z = cfg.tilt;
-    const spin = new T.Group();
-    pivot.add(spin);
-    [['back', T.BackSide, cfg.back], ['front', T.FrontSide, cfg.front]].forEach(([, side, order]) => {
-      const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side, depthWrite: false, depthTest: true });
-      const mesh = new T.Mesh(geo, mat);
-      mesh.renderOrder = order;
-      spin.add(mesh);
-      disposables.push(mat);
-    });
-    group.add(pivot);
-    disposables.push(geo);
-    bands.push({ mesh: spin, speed: cfg.speed });
-  });
-  // 은은한 광채: 몸 뒤의 부드러운 금빛 후광 + 바닥 빛 + 천천히 오르는 빛 알갱이
-  const glowCv = document.createElement('canvas');
-  glowCv.width = glowCv.height = 128;
-  const gg = glowCv.getContext('2d');
-  const grad = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,236,170,0.95)');
-  grad.addColorStop(0.35, 'rgba(255,214,110,0.45)');
-  grad.addColorStop(1, 'rgba(255,200,80,0)');
-  gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
-  const glowTex = new T.CanvasTexture(glowCv);
-  disposables.push(glowTex);
-  const auraMat = new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending, opacity: 0.32 });
-  const aura = new T.Sprite(auraMat);
-  aura.position.set(0, 0.62, -0.05);
-  aura.scale.set(1.9, 1.9, 1);
-  aura.renderOrder = 4;
-  group.add(aura);
-  disposables.push(auraMat);
-  const floorMat = new T.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.4 });
-  const floorGlow = new T.Mesh(new T.PlaneGeometry(1.7, 1.7), floorMat);
-  floorGlow.rotation.x = -Math.PI / 2;
-  floorGlow.position.set(0, 0.012, 0);
-  floorGlow.renderOrder = 3;
-  group.add(floorGlow);
-  disposables.push(floorMat, floorGlow.geometry);
-  const motes = [];
-  const moteMat = new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.7 });
-  disposables.push(moteMat);
-  for (let i = 0; i < 10; i += 1) {
-    const m = new T.Sprite(moteMat);
-    const sz = 0.05 + Math.random() * 0.05;
-    m.scale.set(sz, sz, 1);
-    m.renderOrder = 12;
-    group.add(m);
-    motes.push({ m, ang: Math.random() * Math.PI * 2, rad: 0.38 + Math.random() * 0.4, ph: Math.random(), sp: 0.12 + Math.random() * 0.1 });
-  }
-  const anim = [(dt, t) => {
-    bands.forEach((b) => { b.mesh.rotation.y = t * b.speed; });
-    const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
-    auraMat.opacity = 0.26 + pulse * 0.14;
-    floorMat.opacity = 0.32 + pulse * 0.14;
-    motes.forEach((mt) => {
-      const u = (t * mt.sp + mt.ph) % 1;
-      mt.m.position.set(Math.cos(mt.ang + t * 0.3) * mt.rad, 0.05 + u * 1.2, Math.sin(mt.ang + t * 0.3) * mt.rad * 0.6);
-    });
-  }];
-  group.matrixAutoUpdate = false;
-  wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
-}
-// 렌더 루프에서 매 프레임 호출 (sec: 초 단위 시간). 사라진 캐릭터의 이펙트는 자동으로 정리한다.
-function tickWingVfx() {
-  const sec = performance.now() * 0.001;
-  const dt = wingVfxLastSec === null ? 0 : Math.min(Math.max(sec - wingVfxLastSec, 0), 0.1);
-  wingVfxLastSec = sec;
-  let attached = 0; let shown = 0;
-  for (let i = wingVfxList.length - 1; i >= 0; i -= 1) {
-    const v = wingVfxList[i];
-    const bm = v.bodyMesh;
-    let root = bm; while (root.parent) root = root.parent;
-    const inScene = !!root.isScene;
-    if (inScene) v.seen = true;
-    // 아직 장면에 붙기 전(로딩 중)에는 지우지 않고, 한 번 보인 뒤 사라졌을 때만 정리한다
-    if (!inScene && (v.seen || sec - v.born > 20)) {
-      if (v.group.parent) v.group.parent.remove(v.group);
-      v.disposables.forEach((d) => d.dispose && d.dispose());
-      wingVfxList.splice(i, 1);
-      continue;
-    }
-    if (!inScene) continue;
-    // 캐릭터 부모와 상관없이 장면 맨 위에 붙이고, 매 프레임 몸의 월드 행렬을 따라가게 한다
-    if (v.group.parent !== root) root.add(v.group);
-    // 날개와 같은 좌표: 스킨 메시는 (뼈 월드행렬 × 뼈 역행렬 × bindMatrix) 로 그려지므로 똑같이 맞춘다
-    const sk = bm.skeleton;
-    if (sk && sk.bones.length) {
-      if (v.boneIdx === undefined) {
-        const bi = sk.bones.findIndex((b) => b.name === 'Spine02');
-        v.boneIdx = bi >= 0 ? bi : Math.min(1, sk.bones.length - 1); // 새 몸 파일은 이름이 달라 2번째 뼈(허리 위)를 쓴다
-      }
-      const bone = sk.bones[v.boneIdx];
-      bone.updateWorldMatrix(true, false);
-      v.group.matrix.multiplyMatrices(bone.matrixWorld, sk.boneInverses[v.boneIdx]).multiply(bm.bindMatrix);
-    } else {
-      bm.updateWorldMatrix(true, false);
-      v.group.matrix.copy(bm.matrixWorld);
-    }
-    v.group.matrixWorldNeedsUpdate = true;
-    v.group.visible = true;
-    attached += 1;
-    v.anim.forEach((fn) => fn(dt, sec));
-    shown += v.group.userData.lit || 0;
-  }
-  const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v224 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
-}
-
-// 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
-async function attachAvatarParts(model, gender, avatar) {
-  const T = THREE_LIB;
-  let bodyMesh = null;
-  model.traverse((o) => { if (o.isSkinnedMesh && !bodyMesh) bodyMesh = o; });
-  if (!bodyMesh) return;
-  if (avatar?._gm && avatar._gmModel) { try { createGmVfx(bodyMesh); } catch (e) { console.warn('gm vfx failed', e); wingVfxErr = true; } return; }
-  if (avatar?._titles?.length) { try { createTitleVfx(bodyMesh, avatar._titles); } catch (e) { console.warn('title vfx failed', e); } }
-  const parts = pickAvatarParts(gender, avatar);
-  if (parts.wings && bodyMesh.parent) { try { createWingVfx(parts.wings.id, bodyMesh); } catch (e) { console.warn('wing vfx failed', e); wingVfxErr = true; } }
-  const ids = [parts.hair, parts.outfit?.id, parts.shoes?.id, parts.wings?.id].filter(Boolean);
-  const gltfs = await Promise.all([avatarMaskReady, ...ids.map(loadItemGltf)]).then((r) => r.slice(1));
-  reshapeBody(bodyMesh, gender, parts.outfit, parts.shoes);
-  gltfs.forEach((gltf, gi) => {
-    if (!gltf) return;
-    let mesh = null;
-    gltf.scene.traverse((o) => { if (o.isMesh && !mesh) mesh = o; });
-    if (!mesh) return;
-    const sm = new T.SkinnedMesh(mesh.geometry, mesh.material);
-    sm.castShadow = true;
-    sm.frustumCulled = false;
-    sm.position.copy(bodyMesh.position);
-    sm.quaternion.copy(bodyMesh.quaternion);
-    sm.scale.copy(bodyMesh.scale);
-    bodyMesh.parent.add(sm);
-    sm.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
-  });
-}
-
-function renderShopItemSVG(item) {
-  if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=224" alt="${item.name}" loading="lazy" />`;
-  }
-  const c = item.color || '#60A5FA';
-  const stroke = '#0F172A';
-
-  if (item.slot === 'eyewear') {
-    return `
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <rect x="8" y="23" width="20" height="15" rx="4" fill="${c}" stroke="#FBBF24" stroke-width="2.5"/>
-        <rect x="36" y="23" width="20" height="15" rx="4" fill="${c}" stroke="#FBBF24" stroke-width="2.5"/>
-        <path d="M28 28 H36 M8 27 L4 25 M56 27 L60 25" stroke="#FBBF24" stroke-width="2.5" stroke-linecap="round"/>
-      </svg>
-    `;
-  }
-  if (item.id === 'hat-crown') {
-    return `
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <polygon points="12,46 16,20 26,33 32,16 38,33 48,20 52,46" fill="#FBBF24" stroke="#78350F" stroke-width="2.4" stroke-linejoin="round"/>
-        <circle cx="32" cy="36" r="3.5" fill="#EF4444"/>
-        <circle cx="21" cy="38" r="2.8" fill="#3B82F6"/>
-        <circle cx="43" cy="38" r="2.8" fill="#10B981"/>
-      </svg>
-    `;
-  }
-  if (item.id === 'outfit-jesus-1000') {
-    return `
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <circle cx="32" cy="32" r="24" fill="none" stroke="#FDE047" stroke-width="2.5" stroke-dasharray="5 3"/>
-        <path d="M21 15 L32 20 L43 15 L51 23 L46 31 L42 29 L42 54 H22 V29 L18 31 L13 23 Z" fill="#FFFDF7" stroke="#D97706" stroke-width="2.4"/>
-        <path d="M32 24v16M26 30h12" stroke="#D97706" stroke-width="2.6" stroke-linecap="round"/>
-      </svg>
-    `;
-  }
-  if (item.outfitStyle === 'armor') {
-    return `
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M18 14 H46 L52 24 L45 31 L42 27 V52 H22 V27 L19 31 L12 24 Z" fill="#CBD5E1" stroke="#1E293B" stroke-width="2.5"/>
-        <path d="M32 20 V42 M24 28 H40" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round"/>
-      </svg>
-    `;
-  }
-  if (item.outfitStyle === 'suit' || item.outfitStyle === 'princeSuit') {
-    return `
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M19 14 H45 L51 23 L44 29 L42 26 V52 H22 V26 L20 29 L13 23 Z" fill="${c}" stroke="#0F172A" stroke-width="2.4"/>
-        <polygon points="32,16 36,24 32,38 28,24" fill="#F8FAFC"/>
-        <polygon points="32,22 35,28 32,39 29,28" fill="#F59E0B"/>
-      </svg>
-    `;
-  }
-  if (item.slot === 'top' || item.slot === 'dress') {
-    const isDress = item.slot === 'dress';
-    return `
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <path d="M22 14 L32 19 L42 14 L52 22 L47 31 L42 28 L42 ${isDress ? '54' : '48'} L22 ${isDress ? '54' : '48'} L22 28 L17 31 L12 22 Z"
-              fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/>
-        ${isDress ? '<path d="M22 36 H42" stroke="#FBBF24" stroke-width="2.5"/>' : ''}
-        ${item.pattern === 'cross' || item.pattern === 'disciple' ? '<path d="M32 25v14M27 30h10" stroke="#FFF" stroke-width="2.5" stroke-linecap="round"/>' : ''}
-        ${item.pattern === 'heart' ? '<circle cx="32" cy="32" r="4.5" fill="#FFF1F2"/>' : ''}
-        ${item.pattern === 'star' || item.pattern === 'prince' ? '<circle cx="32" cy="32" r="5" fill="#FEF08A"/>' : ''}
-        ${item.pattern === 'armor' ? '<rect x="27" y="24" width="10" height="15" rx="2" fill="none" stroke="#FACC15" stroke-width="2"/>' : ''}
-      </svg>
-    `;
-  }
-  if (item.slot === 'bottom') {
-    return item.pattern === 'pleat'
-      ? `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="20,18 44,18 52,48 12,48" fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/></svg>`
-      : `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 16 H44 L47 50 H35 L32 32 L29 50 H17 Z" fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
-  }
-  if (item.slot === 'shoes') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M16 28 H32 L38 36 H50 A5 5 0 0 1 55 41 V46 H14 V32 A4 4 0 0 1 18 28 Z" fill="${c}" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
-  }
-  if (item.slot === 'neck') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 16 Q32 42 46 16" fill="none" stroke="#FBBF24" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="39" r="7" fill="${c}" stroke="${stroke}" stroke-width="2"/></svg>`;
-  }
-  if (item.slot === 'wrist') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="25" y="12" width="14" height="40" rx="4" fill="${c}" stroke="${stroke}" stroke-width="2.2"/><rect x="21" y="22" width="22" height="20" rx="5" fill="#FBBF24" stroke="${stroke}" stroke-width="2.2"/></svg>`;
-  }
-  if (item.slot === 'hat' || item.slot === 'animalBody') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="18" fill="${c}" stroke="${stroke}" stroke-width="2.5"/><circle cx="26" cy="32" r="2.5" fill="#18181B"/><circle cx="38" cy="32" r="2.5" fill="#18181B"/></svg>`;
-  }
-  if (item.slot === 'hand') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><line x1="20" y1="48" x2="44" y2="16" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="44" cy="16" r="6" fill="#FEF08A" stroke="${stroke}" stroke-width="2"/></svg>`;
-  }
-  if (item.slot === 'back') {
-    return `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M30 32 C16 14 8 22 14 38 C18 46 26 42 30 36 Z" fill="${c}" stroke="${stroke}" stroke-width="2.2"/><path d="M34 32 C48 14 56 22 50 38 C46 46 38 42 34 36 Z" fill="${c}" stroke="${stroke}" stroke-width="2.2"/></svg>`;
-  }
-  return `<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="34" rx="20" ry="12" fill="${c}" stroke="${stroke}" stroke-width="2.5"/><circle cx="22" cy="46" r="4" fill="#334155"/><circle cx="42" cy="46" r="4" fill="#334155"/></svg>`;
-}
-
-function getSeatSpawn(index) {
-  const cols = 7;
-  const col = index % cols;
-  const row = Math.floor(index / cols);
-  return { x: -7.2 + col * 2.4, z: -1.0 + row * 2.1, rot: 0 };
-}
-
-function cleanSlot(id, cat, gender) {
-  const it = CLOTHES_CATALOG.find((c) => c.id === id);
-  return it && it.category === cat && itemFitsGender(it, gender) ? id : '';
-}
-
-function normalizeStudent(raw, idx = 0) {
-  const spawn = getSeatSpawn(idx);
-  const rawHair = String(raw.avatar?.hair || '');
-  const inferredGender = raw.gender || (rawHair.includes('female') ? 'female' : 'male');
-  const hairId = VALID_HAIR_IDS.has(rawHair)
-    ? rawHair
-    : (inferredGender === 'female' ? 'long-female' : 'short-male');
-  const baseOwned = Array.isArray(raw.ownedClothes) && raw.ownedClothes.length > 0
-    ? raw.ownedClothes
-    : [...BASE_OWNED_IDS];
-
-  const serverCleared = typeof raw.chatClearedAt === 'number' ? raw.chatClearedAt : 0;
-  const localCleared = getLocalClearedAt(raw.id);
-
-  return {
-    ...raw,
-    gender: inferredGender,
-    coins: typeof raw.coins === 'number' ? raw.coins : 0,
-    rot: typeof raw.rot === 'number' ? raw.rot : 0,
-    chatClearedAt: Math.max(serverCleared, localCleared),
-    online: Boolean(raw.online),
-    lastSeen: typeof raw.lastSeen === 'number' ? raw.lastSeen : 0,
-    ownedClothes: Array.from(new Set([...baseOwned, ...BASE_OWNED_IDS])),
-    x: typeof raw.x === 'number' ? raw.x : spawn.x,
-    z: typeof raw.z === 'number' ? raw.z : spawn.z,
-    avatar: {
-      skin: raw.avatar?.skin || 'cream',
-      hair: hairId,
-      hairColor: raw.avatar?.hairColor || 'black',
-      outfit: cleanSlot(raw.avatar?.outfit, 'outfit', inferredGender),
-      shoes: cleanSlot(raw.avatar?.shoes, 'shoes', inferredGender),
-      wings: cleanSlot(raw.avatar?.wings, 'wings', inferredGender),
-      charSkin: cleanSlot(raw.avatar?.charSkin, 'skin', inferredGender)
-    }
-  };
-}
-
-let className = '정릉제일교회 유치아동부';
-let teacherChatClearedAt = getLocalClearedAt('teacher');
-let students = [];
-let messages = [];
-let currentSession = null;
-// 지금 로그인한 학생 (선생님이면 null). 말씀 보상처럼 화면 코드 밖에서도 쓰므로 맨 위에 둔다
-function getLoggedInStudent() {
-  if (!currentSession || currentSession.role !== 'student') return null;
-  return students.find((s) => s.id === currentSession.studentId) || null;
-}
-let currentStudioMode = 'wardrobe';
-let currentWardrobeCategory = 'all';
-let currentShopCategory = 'all';
-let previewItem = null;
-let heartbeatTimer = null;
-let knownOnlineIds = new Set();
-let hasLoadedInitialStudents = false;
-
-function isStudentOnline(stu, now = Date.now()) {
-  if (!stu) return false;
-  if (currentSession?.role === 'student' && currentSession.studentId === stu.id) {
-    return true;
-  }
-  return Boolean(stu.online) && (now - (stu.lastSeen || 0)) < ONLINE_TIMEOUT_MS;
-}
-
-function getOnlineStudents() {
-  const now = Date.now();
-  return students.filter((s) => isStudentOnline(s, now));
-}
-
-async function saveRoomConfig() {
-  try {
-    await setDoc(classroomDocRef, {
-      className,
-      maxStudents: MAX_STUDENTS,
-      updatedAt: Date.now()
-    }, { merge: true });
-  } catch (err) {
-    console.error('반 설정 저장 실패:', err);
-    alert(`저장 실패: ${err.message}`);
-  }
-}
-
-
-// ===== 오늘의 말씀 (개역한글) =====
-let todayWord = null; // { bi(1~66), c1, v1, c2, v2 }
-let bibleIndex = null;
-const bibleCache = {};
-let bibleAllLoaded = false;
-const wordState = { pos: 0, sel: { bi: 43, c1: 3, v1: 16, c2: 3, v2: 21 }, hits: null, query: '' };
-const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
-
-async function bibleLoadIndex() {
-  if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=224');
-  bibleIndex = await r.json();
-  return bibleIndex;
-}
-const BIBLE_GROUPS = [[1, 5], [6, 17], [18, 22], [23, 39], [40, 44], [45, 66]]; // 파일 수를 줄이려고 여러 권씩 묶어 둠
-const bibleGroupLoading = {};
-async function bibleLoadBook(bi) {
-  if (bibleCache[bi]) return bibleCache[bi];
-  const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
-  if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=224`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
-      .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
-  }
-  await bibleGroupLoading[g];
-  if (!bibleCache[bi]) throw new Error('본문 없음');
-  return bibleCache[bi];
-}
-// 한 장 안에서 절 번호와 (합쳐진 절의) 끝 번호를 계산
-function bibleChapterVerses(arr, c) {
-  const ch = arr[c - 1] || [];
-  const out = [];
-  for (let i = 0; i < ch.length; i += 1) {
-    if (!ch[i]) continue;
-    let j = i + 1;
-    while (j < ch.length && !ch[j]) j += 1;
-    out.push({ c, s: i + 1, e: j, t: ch[i] });
-  }
-  return out;
-}
-async function wordVersesOf(w) {
-  const arr = await bibleLoadBook(w.bi);
-  const list = [];
-  for (let c = w.c1; c <= w.c2; c += 1) {
-    bibleChapterVerses(arr, c).forEach((v) => {
-      if (c === w.c1 && v.e < w.v1) return;
-      if (c === w.c2 && v.s > w.v2) return;
-      list.push(v);
-    });
-  }
-  return list;
-}
-function wordRefLabel(w) {
-  const name = bibleIndex?.[w.bi - 1]?.n || '';
-  if (w.c1 === w.c2) return `${name} ${w.c1}장 ${w.v1}${w.v2 !== w.v1 ? `~${w.v2}` : ''}절`;
-  return `${name} ${w.c1}장 ${w.v1}절 ~ ${w.c2}장 ${w.v2}절`;
-}
-
-const WORD_RECOMMEND = [[19,34,8,34,8],[42,18,16,18,16],[24,33,3,33,3],[45,5,8,5,8],[20,15,1,15,1],[43,15,5,15,5],[24,29,11,29,11],[19,19,1,19,1],[41,9,23,9,23],[40,5,14,5,16],[19,27,1,27,1],[1,1,1,1,3],[40,19,14,19,14],[62,4,19,4,19],[45,8,28,8,28],[54,4,12,4,12],[49,2,8,2,9],[6,1,9,1,9],[41,12,30,12,31],[66,21,4,21,4],[46,13,4,13,7],[23,43,1,43,1],[45,10,9,10,9],[19,23,1,23,6],[23,9,6,9,6],[43,14,6,14,6],[46,10,31,10,31],[49,4,32,4,32],[19,136,1,136,1],[1,1,27,1,27],[40,5,9,5,9],[47,12,9,12,9],[20,3,5,3,6],[1,1,31,1,31],[58,13,8,13,8],[46,13,13,13,13],[51,3,20,3,20],[59,1,5,1,5],[19,121,1,121,2],[1,12,2,12,2],[58,13,5,13,5],[19,133,1,133,1],[40,11,28,11,30],[9,16,7,16,7],[1,28,15,28,15],[36,3,17,3,17],[20,22,6,22,6],[45,15,13,15,13],[46,16,14,16,14],[40,28,19,28,20],[50,4,4,4,7],[20,1,7,1,7],[50,4,13,4,13],[19,56,3,56,3],[43,14,27,14,27],[44,1,8,1,8],[33,6,8,6,8],[19,118,24,118,24],[62,1,9,1,9],[66,3,20,3,20],[43,8,12,8,12],[23,40,31,40,31],[62,4,11,4,11],[40,18,20,18,20],[52,5,16,5,18],[40,7,7,7,8],[42,2,10,2,11],[19,139,14,139,14],[40,22,37,22,39],[43,3,16,3,16],[20,18,10,18,10],[19,91,11,91,11],[5,31,6,31,6],[49,6,1,6,3],[58,11,1,11,1],[51,3,23,3,23],[60,5,7,5,7],[42,6,31,6,31],[19,37,4,37,4],[45,12,12,12,12],[43,10,11,10,11],[40,6,9,6,13],[45,8,38,8,39],[62,4,7,4,8],[48,5,22,5,23],[19,46,1,46,1],[55,1,7,1,7],[20,16,3,16,3],[2,20,12,20,12],[23,41,10,41,10],[59,4,8,4,8],[19,1,1,1,3],[21,3,11,3,11],[44,16,31,16,31],[5,6,5,6,7],[20,17,17,17,17],[19,100,1,100,5],[60,4,8,4,8],[43,11,25,11,25],[35,3,18,3,18],[47,5,17,5,17],[43,1,12,1,12],[43,15,12,15,13],[21,12,1,12,1],[43,13,34,13,34],[19,119,105,119,105],[40,6,33,6,33]]; // 아이들에게 좋은 말씀 107개 (섞어 둔 순서대로 하루에 하나씩)
-const wordDayOf = (ms) => Math.floor(((ms || 0) + 9 * 3600 * 1000) / 86400000);
-// 오늘 보여줄 말씀: 선생님이 오늘 정했으면 그것, 아니면 날짜에 따라 추천 말씀
-function effectiveWord() {
-  const today = wordDayOf(Date.now());
-  // 선생님 화면은 예배용으로 자유롭게 고른 범위(이 기기에서만 보임). 학생 화면은 항상 오늘의 추천 말씀
-  if (currentSession?.role === 'teacher' && wordState.tw) return { ...wordState.tw, src: 'mine' };
-  const r = WORD_RECOMMEND[((today % WORD_RECOMMEND.length) + WORD_RECOMMEND.length) % WORD_RECOMMEND.length];
-  return { bi: r[0], c1: r[1], v1: r[2], c2: r[3], v2: r[4], src: 'auto' };
-}
-
-async function renderWord() {
-  const body = document.getElementById('wordBody');
-  const desc = document.getElementById('wordDesc');
-  if (!body) return;
-  const isTeacher = currentSession?.role === 'teacher';
-  try { await bibleLoadIndex(); } catch (e) { body.innerHTML = '<p class="word-empty">성경 목록을 불러오지 못했어요.</p>'; return; }
-  if (desc) desc.textContent = isTeacher ? '예배용으로 원하는 말씀을 찾아 보세요. 학생들의 오늘의 말씀(매일 자동 추천)과는 별개예요. 키보드 ← → 로 넘겨요.' : '오늘의 말씀을 한 절씩 읽어요.';
-  body.innerHTML = '';
-  const wrap = document.createElement('div');
-  wrap.className = `word-wrap${isTeacher ? ' has-side' : ''}`;
-  const stage = document.createElement('div');
-  stage.id = 'wordStage';
-  stage.className = 'word-stage';
-  const view = document.createElement('div');
-  view.id = 'wordViewer';
-  view.className = 'word-viewer';
-  stage.appendChild(view);
-  wrap.appendChild(stage);
-  if (isTeacher) {
-    const side = document.createElement('div');
-    side.className = 'word-side';
-    wrap.appendChild(side);
-    buildWordTeacher(side);
-  }
-  body.appendChild(wrap);
-  await renderWordViewer();
-}
-
-// 말씀이 길면 글자 크기를 줄여서 카드 안에 전부 보이게 한다 (전체화면 포함)
-function fitWordText() {
-  const card = document.querySelector('#wordViewer .word-card');
-  const tx = card?.querySelector('.word-tx');
-  if (!card || !tx) return;
-  tx.style.fontSize = '';
-  let size = parseFloat(getComputedStyle(tx).fontSize);
-  let guard = 40;
-  while (card.scrollHeight > card.clientHeight + 1 && size > 16 && guard-- > 0) {
-    size *= 0.93;
-    tx.style.fontSize = `${size}px`;
-  }
-}
-window.addEventListener('resize', () => { if (document.getElementById('wordViewer')) fitWordText(); });
-
-function wordToggleFull(force) {
-  const stage = document.getElementById('wordStage');
-  if (!stage) return;
-  const on = typeof force === 'boolean' ? force : !stage.classList.contains('word-full');
-  stage.classList.toggle('word-full', on);
-  document.body.classList.toggle('word-fs', on);
-  renderWordViewer();
-  try {
-    if (on && stage.requestFullscreen) stage.requestFullscreen().catch(() => {});
-    else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  } catch (e) { /* 아이폰처럼 전체화면 API가 없으면 화면 가득 채우기만 한다 */ }
-}
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement) {
-    document.getElementById('wordStage')?.classList.remove('word-full');
-    document.body.classList.remove('word-fs');
-    renderWordViewer();
-  }
-});
-// 키보드: → ↓ 스페이스 PageDown = 다음 / ← ↑ PageUp = 이전 / F = 전체화면 / Esc = 닫기
-window.addEventListener('keydown', (e) => {
-  const v = document.getElementById('wordView');
-  if (!v || v.classList.contains('hidden')) return;
-  const tag = document.activeElement?.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-  const k = e.key;
-  if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(k)) { e.preventDefault(); document.getElementById('wordNext')?.click(); }
-  else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(k)) { e.preventDefault(); document.getElementById('wordPrev')?.click(); }
-  else if ((k === 'f' || k === 'F' || k === 'ㄹ') && currentSession?.role === 'teacher') { e.preventDefault(); wordToggleFull(); }
-  else if (k === 'Escape') wordToggleFull(false);
-});
-
-const WORD_REWARD = 50;
-async function claimWordReward() {
-  const stu = getLoggedInStudent();
-  if (currentSession?.role !== 'student' || !stu) return null;
-  const day = Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000); // 한국 시간 기준 날짜
-  if (wordState.claim?.day === day) return wordState.claim.status;
-  wordState.claim = { day, status: 'pending' };
-  let status = 'fail';
-  try {
-    const ref = doc(studentsColRef, stu.id);
-    await runTransaction(db, async (tx) => {
-      const d = (await tx.get(ref)).data();
-      if (!d) throw new Error('학생 정보를 찾을 수 없습니다.');
-      if (d.wordDay === day) { status = 'already'; return; }
-      tx.update(ref, { coins: Number(d.coins || 0) + WORD_REWARD, wordDay: day });
-      status = 'got';
-    });
-  } catch (err) { console.error('말씀 보상 저장 실패:', err); status = 'fail'; }
-  wordState.claim = status === 'fail' ? null : { day, status };
-  return status;
-}
-
-async function renderWordViewer() {
-  const view = document.getElementById('wordViewer');
-  if (!view) return;
-  const w = effectiveWord();
-  const isTeacher = currentSession?.role === 'teacher';
-  const nowEl = document.getElementById('wsNow');
-  if (nowEl) nowEl.textContent = `지금 화면: ${wordRefLabel(w)} (${w.src === 'mine' ? '내가 고른 말씀' : '오늘의 추천 말씀'})`;
-  let list;
-  try { list = await wordVersesOf(w); } catch (e) { view.innerHTML = '<div class="word-card"><p class="word-empty">말씀을 불러오지 못했어요.</p></div>'; return; }
-  if (!list.length) { view.innerHTML = '<div class="word-card"><p class="word-empty">정한 범위에 본문이 없어요.</p></div>'; return; }
-  const key = `${w.bi}:${w.c1}:${w.v1}:${w.c2}:${w.v2}`;
-  if (wordState.key !== key) { wordState.key = key; wordState.pos = 0; }
-  wordState.pos = Math.max(0, Math.min(list.length - 1, wordState.pos));
-  const v = list[wordState.pos];
-  const vlabel = v.e > v.s ? `${v.s}~${v.e}절` : `${v.s}절`;
-  const last = wordState.pos === list.length - 1;
-  const full = document.getElementById('wordStage')?.classList.contains('word-full');
-  view.innerHTML = `
-    <div class="word-top">
-      <span class="word-ref">${wordEsc(wordRefLabel(w))}</span>
-      <span class="word-src">${w.src === 'mine' ? '내가 고른 말씀 (학생에게는 안 보여요)' : '오늘의 추천 말씀'}</span>
-      ${isTeacher ? `<button type="button" class="wbtn ghost" id="wordFull" title="전체화면 (F)">${full ? '닫기 (Esc)' : '전체화면'}</button>` : ''}
-    </div>
-    <div class="word-card">
-      <div class="word-vn">${wordEsc(w.c1 !== w.c2 ? `${v.c}장 ${vlabel}` : vlabel)}</div>
-      <div class="word-tx">${wordEsc(v.t)}</div>
-      ${last ? '<div class="word-done">끝까지 읽었어요!</div><div class="word-done" id="wordReward"></div>' : ''}
-    </div>
-    <div class="word-foot">
-      <div class="word-bar"><i style="width:${((wordState.pos + 1) / list.length) * 100}%"></i></div>
-      <div class="word-cnt">${wordState.pos + 1} / ${list.length}</div>
-      <div class="word-nav">
-        <button type="button" class="wbtn ghost" id="wordPrev" ${wordState.pos === 0 ? 'disabled' : ''}>이전</button>
-        <button type="button" class="wbtn" id="wordNext" ${last ? 'disabled' : ''}>다음 절</button>
-      </div>
-    </div>`;
-  if (last && currentSession?.role === 'student') {
-    claimWordReward().then((st) => {
-      const el = document.getElementById('wordReward');
-      if (!el || !st || st === 'pending') return;
-      el.textContent = st === 'got' ? `${WORD_REWARD}코인을 받았어요!` : st === 'already' ? '오늘 말씀 코인은 이미 받았어요.' : '코인을 저장하지 못했어요. 다시 마지막 절을 열어 보세요.';
-    });
-  }
-  fitWordText();
-  const wf = document.getElementById('wordFull');
-  if (wf) wf.onclick = () => wordToggleFull();
-  document.getElementById('wordPrev').onclick = () => { wordState.pos -= 1; renderWordViewer(); };
-  document.getElementById('wordNext').onclick = () => { wordState.pos += 1; renderWordViewer(); };
-}
-
-function buildWordTeacher(body) {
-  const box = document.createElement('div');
-  box.className = 'word-set';
-  const opts = bibleIndex.map((b, i) => `<option value="${i + 1}" ${b.c ? '' : 'disabled'}>${wordEsc(b.n)}${b.c ? '' : ' (본문 없음)'}</option>`).join('');
-  box.innerHTML = `
-    <h3>말씀 찾기 (예배용)</h3>
-    <p class="panel-desc" id="wsNow" style="margin:0"></p>
-    <div class="word-row"><label>책</label><select id="wsBook" class="select-input">${opts}</select></div>
-    <div class="word-row"><label>시작</label><select id="wsC1" class="select-input"></select><select id="wsV1" class="select-input"></select></div>
-    <div class="word-row"><label>끝</label><select id="wsC2" class="select-input"></select><select id="wsV2" class="select-input"></select></div>
-    <div class="word-row"><button type="button" id="wsSave" class="wbtn" style="flex:1">이 범위로 보기</button>
-      <button type="button" id="wsClear" class="wbtn ghost" style="flex:1" title="오늘의 추천 말씀으로 돌아가요">추천 말씀</button></div>
-    <p class="panel-desc" id="wsMsg"></p>
-    <h3 style="margin-top:6px">말씀 검색</h3>
-    <div class="word-row"><input id="wsQ" class="text-input" placeholder="찾을 단어 (예: 사랑, 믿음)" /><button type="button" id="wsFind" class="wbtn" style="flex:0 0 auto">검색</button></div>
-    <div id="wsRes" class="word-res"></div>`;
-  body.appendChild(box);
-  const $ = (id) => box.querySelector(id);
-  const S = wordState.sel;
-  { const ew = effectiveWord(); Object.assign(S, { bi: ew.bi, c1: ew.c1, v1: ew.v1, c2: ew.c2, v2: ew.v2 }); }
-  if (!bibleIndex[S.bi - 1]?.c) S.bi = 43;
-  const fill = (el, n, cur) => { el.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i + 1}">${i + 1}${el.id.includes('C') ? '장' : '절'}</option>`).join(''); el.value = String(Math.min(Math.max(1, cur), n)); };
-  async function refresh(keep) {
-    $('#wsBook').value = String(S.bi);
-    const arr = await bibleLoadBook(S.bi);
-    const nc = arr.length;
-    S.c1 = Math.min(S.c1, nc); S.c2 = Math.min(S.c2, nc);
-    if (S.c2 < S.c1) S.c2 = S.c1;
-    fill($('#wsC1'), nc, S.c1); fill($('#wsC2'), nc, S.c2);
-    fill($('#wsV1'), (arr[S.c1 - 1] || []).length, S.v1);
-    fill($('#wsV2'), (arr[S.c2 - 1] || []).length, S.v2);
-    S.v1 = Number($('#wsV1').value); S.v2 = Number($('#wsV2').value);
-    if (S.c1 === S.c2 && S.v2 < S.v1) { S.v2 = S.v1; $('#wsV2').value = String(S.v2); }
-    const list = await wordVersesOf(S);
-    $('#wsMsg').textContent = `${wordRefLabel(S)} · 총 ${list.length}절`;
-  }
-  $('#wsBook').onchange = () => { S.bi = Number($('#wsBook').value); S.c1 = 1; S.v1 = 1; S.c2 = 1; S.v2 = 1; refresh(); };
-  $('#wsC1').onchange = () => { S.c1 = Number($('#wsC1').value); S.v1 = 1; if (S.c2 < S.c1) { S.c2 = S.c1; S.v2 = 1; } refresh(); };
-  $('#wsV1').onchange = () => { S.v1 = Number($('#wsV1').value); refresh(); };
-  $('#wsC2').onchange = () => { S.c2 = Number($('#wsC2').value); S.v2 = 1; if (S.c2 < S.c1) { S.c1 = S.c2; S.v1 = 1; } refresh(); };
-  $('#wsV2').onchange = () => { S.v2 = Number($('#wsV2').value); refresh(); };
-  $('#wsSave').onclick = async () => {
-    const list = await wordVersesOf(S);
-    if (!list.length) { $('#wsMsg').textContent = '이 범위에는 본문이 없어요.'; return; }
-    wordState.tw = { bi: S.bi, c1: S.c1, v1: S.v1, c2: S.c2, v2: S.v2 };
-    wordState.pos = 0;
-    $('#wsMsg').textContent = `"${wordRefLabel(S)}"을(를) 화면에 띄웠어요.`;
-    renderWordViewer();
-  };
-  $('#wsClear').onclick = () => {
-    wordState.tw = null; wordState.pos = 0;
-    $('#wsMsg').textContent = '오늘의 추천 말씀으로 돌아갔어요.';
-    const ew = effectiveWord(); Object.assign(S, { bi: ew.bi, c1: ew.c1, v1: ew.v1, c2: ew.c2, v2: ew.v2 });
-    refresh(); renderWordViewer();
-  };
-  async function find() {
-    const q = $('#wsQ').value.trim();
-    const res = $('#wsRes');
-    if (q.length < 1) { res.innerHTML = ''; return; }
-    res.innerHTML = '<p class="panel-desc">찾는 중...</p>';
-    const hits = [];
-    for (let bi = 1; bi <= bibleIndex.length && hits.length < 60; bi += 1) {
-      if (!bibleIndex[bi - 1].c) continue;
-      let arr; try { arr = await bibleLoadBook(bi); } catch (e) { continue; }
-      for (let c = 0; c < arr.length && hits.length < 60; c += 1) {
-        for (let v = 0; v < arr[c].length; v += 1) {
-          if (arr[c][v] && arr[c][v].includes(q)) { hits.push({ bi, c: c + 1, v: v + 1, t: arr[c][v] }); if (hits.length >= 60) break; }
-        }
-      }
-    }
-    if (!hits.length) { res.innerHTML = '<p class="panel-desc">찾은 말씀이 없어요.</p>'; return; }
-    const hi = (t) => wordEsc(t).split(wordEsc(q)).join(`<mark>${wordEsc(q)}</mark>`);
-    res.innerHTML = hits.map((h, i) => `<div class="word-hit"><b>${wordEsc(bibleIndex[h.bi - 1].n)} ${h.c}:${h.v}</b> ${hi(h.t)}<div class="hb"><button type="button" data-i="${i}" data-k="s">시작으로</button><button type="button" data-i="${i}" data-k="e">끝으로</button></div></div>`).join('')
-      + (hits.length >= 60 ? '<p class="panel-desc">60개까지만 보여요. 더 정확한 단어로 찾아 보세요.</p>' : '');
-    res.querySelectorAll('button[data-i]').forEach((b) => {
-      b.onclick = async () => {
-        const h = hits[Number(b.dataset.i)];
-        if (b.dataset.k === 's') { S.bi = h.bi; S.c1 = h.c; S.v1 = h.v; S.c2 = h.c; S.v2 = h.v; }
-        else if (h.bi === S.bi) { S.c2 = h.c; S.v2 = h.v; if (S.c2 < S.c1 || (S.c2 === S.c1 && S.v2 < S.v1)) { S.c1 = h.c; S.v1 = h.v; } }
-        else { S.bi = h.bi; S.c1 = h.c; S.v1 = h.v; S.c2 = h.c; S.v2 = h.v; }
-        await refresh(); box.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      };
-    });
-  }
-  $('#wsFind').onclick = find;
-  $('#wsQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); find(); } };
-  refresh().catch(() => { $('#wsMsg').textContent = '본문을 불러오지 못했어요.'; });
-}
-
-async function saveStudentDoc(stu) {
-  if (!stu?.id) return;
-  try {
-    await updateDoc(doc(studentsColRef, stu.id), { avatar: stu.avatar });
-  } catch (err) {
-    console.error('학생 데이터 저장 실패:', err);
-    alert(`학생 저장 실패: ${err.message}`);
-  }
-}
-
-async function setStudentPresence(studentId, isOnline) {
-  if (!studentId) return;
-  const target = students.find((s) => s.id === studentId);
-  const now = isOnline ? Date.now() : 0;
-  if (target) {
-    target.online = isOnline;
-    target.lastSeen = now;
-  }
-  try {
-    await updateDoc(doc(studentsColRef, studentId), { online: isOnline, lastSeen: now });
-  } catch (err) {
-    console.error('온라인 상태 갱신 실패:', err);
-  }
-}
-
-function startPresenceHeartbeat(studentId) {
-  stopPresenceHeartbeat();
-  setStudentPresence(studentId, true);
-  heartbeatTimer = setInterval(() => {
-    if (currentSession?.role === 'student' && currentSession.studentId === studentId) {
-      setStudentPresence(studentId, true);
-    }
-  }, HEARTBEAT_INTERVAL_MS);
-}
-
-function stopPresenceHeartbeat() {
-  if (heartbeatTimer) {
-    clearInterval(heartbeatTimer);
-    heartbeatTimer = null;
-  }
-}
-
-async function patchStudentTransform(stu) {
-  if (!stu?.id) return;
-  try {
-    await updateDoc(doc(studentsColRef, stu.id), {
-      x: stu.x,
-      z: stu.z,
-      rot: stu.rot,
-      online: true,
-      lastSeen: Date.now()
-    });
-  } catch (err) {
-    console.error('위치 동기화 실패:', err);
-  }
-}
+import {
+  MAX_AUTH_VER,
+  MAX_STUDENTS,
+  QUIZ_COUNTED_ROUNDS,
+  accountsColRef,
+  auth,
+  classroomDocRef,
+  db,
+  isNoReset,
+  loginIdOf,
+  makeTempPassword,
+  messagesColRef,
+  mutesColRef,
+  normName,
+  signupAuth,
+  studentsColRef,
+  toEmail,
+  toEmailV
+} from './js/firebase.js?v=225';
+import {
+  AVATAR_SLOTS,
+  BASE_OWNED_IDS,
+  CLOTHES_CATALOG,
+  HAIR_COLOR_OPTIONS,
+  HAIR_OPTIONS,
+  ITEM_CATEGORIES,
+  SKIN_MODELS,
+  SKIN_OPTIONS,
+  SLOT_LABELS,
+  coinImg,
+  filterBadWords,
+  getLocalClearedAt,
+  itemFitsGender,
+  setLocalClearedAt
+} from './js/data.js?v=225';
+import {
+  getLoggedInStudent,
+  getOnlineStudents,
+  isStudentOnline,
+  saveRoomConfig,
+  state
+} from './js/state.js?v=225';
+import {
+  EMOTE_ICONS,
+  GM_FLOAT_Y,
+  GM_MODEL_FILES,
+  GM_NAMES,
+  SEASON_LIMITED_END,
+  SNOWFLAKE_SVG,
+  TITLE_COLORS,
+  TITLE_DEFS,
+  applyTheme,
+  attachAvatarParts,
+  cleanSlot,
+  createGmSummon,
+  createMonthlyFx,
+  createTitleVfx,
+  currentTheme,
+  getSeatSpawn,
+  gmKeyOf,
+  hasMonthlyTitle,
+  isGmName,
+  normalizeStudent,
+  renderShopItemSVG,
+  themedImg,
+  tickWingVfx,
+  titleIdsOf,
+  titlePeriodKey
+} from './js/avatar3d.js?v=225';
+import { renderWord, renderWordViewer } from './js/word.js?v=225';
+import {
+  patchStudentTransform,
+  saveStudentDoc,
+  setStudentPresence,
+  startPresenceHeartbeat,
+  stopPresenceHeartbeat
+} from './js/students.js?v=225';
+import { paintBirthdayDday } from './js/extras.js?v=225';
+import './js/extras.js?v=225';
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginScreen = document.getElementById('loginScreen');
@@ -1667,10 +197,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const now = Date.now();
     const nextOnlineIds = new Set();
     let joinedName = null;
-    students.forEach((stu) => {
+    state.students.forEach((stu) => {
       if (isStudentOnline(stu, now)) {
         nextOnlineIds.add(stu.id);
-        if (hasLoadedInitialStudents && !knownOnlineIds.has(stu.id)) {
+        if (state.hasLoadedInitialStudents && !state.knownOnlineIds.has(stu.id)) {
           joinedName = stu.name;
           if (isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now()); // GM 입장: 소환 효과
           else if (hasMonthlyTitle(stu.id)) room3D.pendingMonthlyFx.set(stu.id, Date.now()); // 이달의 칭호: 은은한 빛
@@ -1678,17 +208,17 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
     let leftName = null;
-    if (hasLoadedInitialStudents) {
-      knownOnlineIds.forEach((id) => {
+    if (state.hasLoadedInitialStudents) {
+      state.knownOnlineIds.forEach((id) => {
         if (nextOnlineIds.has(id)) return;
-        if (currentSession?.role === 'student' && currentSession.studentId === id) return;
-        const prev = (prevById && prevById.get(id)) || students.find((s) => s.id === id);
+        if (state.currentSession?.role === 'student' && state.currentSession.studentId === id) return;
+        const prev = (prevById && prevById.get(id)) || state.students.find((s) => s.id === id);
         if (prev?.name) leftName = prev.name;
       });
     }
-    knownOnlineIds = nextOnlineIds;
-    hasLoadedInitialStudents = true;
-    const inRoom = currentSession && classroomView && !classroomView.classList.contains('hidden');
+    state.knownOnlineIds = nextOnlineIds;
+    state.hasLoadedInitialStudents = true;
+    const inRoom = state.currentSession && classroomView && !classroomView.classList.contains('hidden');
     if (inRoom) {
       if (leftName) showToastText(`${leftName}님이 로그아웃했어요`);
       else if (joinedName) showShalomToast(joinedName);
@@ -1739,8 +269,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function getEffectiveAvatar(student) {
     if (!student) return null;
     const base = { ...student.avatar };
-    if (previewItem && !previewItem.comingSoon && previewItem.slot) {
-      base[previewItem.slot] = previewItem.id;
+    if (state.previewItem && !state.previewItem.comingSoon && state.previewItem.slot) {
+      base[state.previewItem.slot] = state.previewItem.id;
     }
     return base;
   }
@@ -1752,15 +282,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderChat() {
     if (!chatMessageList) return;
-    const isTeacher = currentSession?.role === 'teacher';
+    const isTeacher = state.currentSession?.role === 'teacher';
     if (clearChatBtn) clearChatBtn.classList.toggle('hidden', !isTeacher);
 
     const loggedStudent = getLoggedInStudent();
     const clearedAt = isTeacher
-      ? Math.max(Number(teacherChatClearedAt || 0), getLocalClearedAt('teacher'))
+      ? Math.max(Number(state.teacherChatClearedAt || 0), getLocalClearedAt('teacher'))
       : Math.max(Number(loggedStudent?.chatClearedAt || 0), getLocalClearedAt(loggedStudent?.id || ''));
 
-    const visibleMessages = messages.filter((msg) => Number(msg.createdAt || 0) > clearedAt);
+    const visibleMessages = state.messages.filter((msg) => Number(msg.createdAt || 0) > clearedAt);
 
     chatMessageList.innerHTML = '';
     if (visibleMessages.length === 0) {
@@ -1779,13 +309,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const sender = document.createElement('span');
       sender.className = 'chat-sender';
       sender.textContent = `${msg.sender}:`;
-      const senderStu = students.find((st) => st.name === msg.sender);
+      const senderStu = state.students.find((st) => st.name === msg.sender);
       if (senderStu && canMute() && senderStu.id !== getLoggedInStudent()?.id) {
         sender.classList.add('mutable');
-        sender.title = mutedIds.has(senderStu.id) ? '눌러서 뮤트 해제' : '눌러서 뮤트';
+        sender.title = state.mutedIds.has(senderStu.id) ? '눌러서 뮤트 해제' : '눌러서 뮤트';
         sender.addEventListener('click', () => toggleMute(senderStu));
       }
-      if (senderStu && mutedIds.has(senderStu.id)) row.classList.add('chat-muted');
+      if (senderStu && state.mutedIds.has(senderStu.id)) row.classList.add('chat-muted');
 
       const text = document.createElement('span');
       text.textContent = filterBadWords(msg.text);
@@ -1795,14 +325,14 @@ document.addEventListener('DOMContentLoaded', () => {
       time.textContent = formatChatTime(msg.createdAt);
 
       const badges = document.createDocumentFragment();
-      const who = students.find((st) => st.name === msg.sender);
+      const who = state.students.find((st) => st.name === msg.sender);
       if (who) {
         titleIdsOf(who.id).forEach((tid) => {
           const def = TITLE_DEFS.find((d) => d.id === tid) || (tid === 'birthday' ? { ko: '생일 축하해요' } : null);
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=224`;
+          im.src = `./chat-title-${tid}.webp?v=225`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -1817,24 +347,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 뮤트: 선생님과 GM만 켜고 끌 수 있다. 뮤트된 학생은 채팅을 보낼 수 없다 (서버 규칙에서도 막힘)
   function canMute() {
-    if (currentSession?.role === 'teacher') return true;
+    if (state.currentSession?.role === 'teacher') return true;
     const me = getLoggedInStudent();
     return !!(me && isGmName(me.name));
   }
   async function toggleMute(stu) {
     if (!canMute() || !stu) return;
-    const on = mutedIds.has(stu.id);
+    const on = state.mutedIds.has(stu.id);
     if (!window.confirm(on ? `${stu.name} 학생의 뮤트를 해제할까요?` : `${stu.name} 학생을 뮤트할까요? 채팅을 보낼 수 없게 돼요.`)) return;
     try {
       if (on) await deleteDoc(doc(mutesColRef, stu.id));
-      else await setDoc(doc(mutesColRef, stu.id), { by: currentSession?.role === 'teacher' ? 'teacher' : (getLoggedInStudent()?.id || ''), at: Date.now() });
+      else await setDoc(doc(mutesColRef, stu.id), { by: state.currentSession?.role === 'teacher' ? 'teacher' : (getLoggedInStudent()?.id || ''), at: Date.now() });
     } catch (err) {
       alert(`뮤트 변경 실패: ${err.message}`);
     }
   }
   function syncMuteUI() {
     const me = getLoggedInStudent();
-    const muted = !!(me && currentSession?.role !== 'teacher' && mutedIds.has(me.id));
+    const muted = !!(me && state.currentSession?.role !== 'teacher' && state.mutedIds.has(me.id));
     if (chatInput) {
       chatInput.disabled = muted;
       if (muted) chatInput.placeholder = '뮤트 중이라 채팅을 보낼 수 없어요';
@@ -1844,13 +374,13 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function sendChatMessage() {
-    if (!currentSession) return;
-    if (currentSession.role !== 'teacher' && mutedIds.has(currentSession.studentId)) { alert('뮤트 중이라 채팅을 보낼 수 없어요.'); return; }
+    if (!state.currentSession) return;
+    if (state.currentSession.role !== 'teacher' && state.mutedIds.has(state.currentSession.studentId)) { alert('뮤트 중이라 채팅을 보낼 수 없어요.'); return; }
     const rawText = (chatInput?.value || '').trim();
     if (!rawText) return;
 
     const filteredText = filterBadWords(rawText).slice(0, 120);
-    const senderName = currentSession.role === 'teacher'
+    const senderName = state.currentSession.role === 'teacher'
       ? '교사'
       : (getLoggedInStudent()?.name || '학생');
 
@@ -1858,8 +388,8 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       await addDoc(messagesColRef, {
         sender: senderName,
-        senderId: currentSession.role === 'teacher' ? 'teacher' : currentSession.studentId,
-        role: currentSession.role,
+        senderId: state.currentSession.role === 'teacher' ? 'teacher' : state.currentSession.studentId,
+        role: state.currentSession.role,
         text: filteredText,
         createdAt: Date.now()
       });
@@ -1889,12 +419,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   clearChatBtn?.addEventListener('click', async () => {
-    if (currentSession?.role !== 'teacher') return;
+    if (state.currentSession?.role !== 'teacher') return;
     if (!confirm('모임 채팅 내역을 모두 비울까요?')) return;
     try {
       const snap = await getDocs(messagesColRef);
       await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
-      messages = [];
+      state.messages = [];
       renderChat();
     } catch (err) {
       console.error('채팅 비우기 실패:', err);
@@ -2164,7 +694,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=224`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=225`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -2264,10 +794,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function syncClassNameUI() {
-    if (loginClassTitle) loginClassTitle.textContent = className;
+    if (loginClassTitle) loginClassTitle.textContent = state.className;
     
     if (classNameInput && document.activeElement !== classNameInput) {
-      classNameInput.value = className;
+      classNameInput.value = state.className;
     }
 
     const loggedStu = getLoggedInStudent();
@@ -2281,15 +811,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const onlineCount = getOnlineStudents().length;
-    const countText = `${students.length} / ${MAX_STUDENTS}명 등록 · ${onlineCount}명 온라인`;
+    const countText = `${state.students.length} / ${MAX_STUDENTS}명 등록 · ${onlineCount}명 온라인`;
     if (loginCapacityNotice) {
       loginCapacityNotice.textContent = 'OPEN BETA';
     }
     if (teacherQuotaText) {
-      teacherQuotaText.textContent = `(${students.length} / ${MAX_STUDENTS}명)`;
+      teacherQuotaText.textContent = `(${state.students.length} / ${MAX_STUDENTS}명)`;
     }
     if (addStudentSubmitBtn) {
-      const isFull = students.length >= MAX_STUDENTS;
+      const isFull = state.students.length >= MAX_STUDENTS;
       addStudentSubmitBtn.disabled = isFull;
       addStudentSubmitBtn.textContent = isFull ? `정원 초과 (${MAX_STUDENTS}명)` : '학생 추가';
     }
@@ -2298,7 +828,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (room3D.boardMesh.material.map) {
         room3D.boardMesh.material.map.dispose();
       }
-      room3D.boardMesh.material.map = makeChurchBannerTexture(className);
+      room3D.boardMesh.material.map = makeChurchBannerTexture(state.className);
       room3D.boardMesh.material.needsUpdate = true;
     }
   }
@@ -2932,16 +1462,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=224`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=225`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
-      if (currentSession) refreshActiveView();
+      if (state.currentSession) refreshActiveView();
     } catch (err) {
       console.warn(`${name} 모델을 불러오지 못했습니다:`, err);
       modelFailed[name] = true;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
-      if (currentSession) refreshActiveView();
+      if (state.currentSession) refreshActiveView();
     }
   });
 
@@ -2950,11 +1480,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel(gk = 'gm') {
     if (bodyModels[gk] || gmLoading[gk]) return;
     gmLoading[gk] = true;
-    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=224`).then((g) => {
+    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=225`).then((g) => {
       bodyModels[gk] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
-      if (currentSession) refreshActiveView();
-    }).catch((err) => { console.warn(`${gk} GM 모델을 불러오지 못했습니다:`, err); modelFailed[gk] = true; if (currentSession) refreshActiveView(); });
+      if (state.currentSession) refreshActiveView();
+    }).catch((err) => { console.warn(`${gk} GM 모델을 불러오지 못했습니다:`, err); modelFailed[gk] = true; if (state.currentSession) refreshActiveView(); });
   }
 
   // 캐릭터 스킨(케이팝스타 등)은 쓰는 사람이 화면에 있을 때 한 번만 불러온다
@@ -2962,11 +1492,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=224`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=225`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
-      if (currentSession) refreshActiveView();
-    }).catch((err) => { console.warn(`${id} 를 불러오지 못했습니다:`, err); modelFailed[id] = true; if (currentSession) refreshActiveView(); });
+      if (state.currentSession) refreshActiveView();
+    }).catch((err) => { console.warn(`${id} 를 불러오지 못했습니다:`, err); modelFailed[id] = true; if (state.currentSession) refreshActiveView(); });
   }
 
   function buildModelCharacter(a) {
@@ -4240,7 +2770,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const boardMesh = new THREE.Mesh(
         new THREE.BoxGeometry(4.4, 1.65, 0.14),
-        new THREE.MeshStandardMaterial({ map: makeChurchBannerTexture(className), roughness: 0.6 })
+        new THREE.MeshStandardMaterial({ map: makeChurchBannerTexture(state.className), roughness: 0.6 })
       );
       boardMesh.position.set(0, 5.45, -5.96);
       boardMesh.visible = false; // 현판 제거 (십자가로 대체)
@@ -4275,7 +2805,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=224`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=225`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4565,7 +3095,7 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (!on && gmRumbleTimer) { clearInterval(gmRumbleTimer); gmRumbleTimer = null; }
   }
   function checkGmEntrance(onlineStudents, loggedStudent) {
-    if (!hasLoadedInitialStudents) return;
+    if (!state.hasLoadedInitialStudents) return;
     const myKey = loggedStudent && isGmName(loggedStudent.name) ? gmKeyOf(loggedStudent.name) : null;
     const nowKeys = [...new Set(onlineStudents.filter((st) => isGmName(st.name)).map((st) => gmKeyOf(st.name)))];
     // 본인 GM 화면에서는 본인 연출 제외 (다른 GM 연출은 보임)
@@ -4607,7 +3137,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (dB) { dB.title = sk ? sk.danceLabel : '춤'; dB.innerHTML = EMOTE_ICONS[(sk && sk.icons && sk.icons[0]) || 'dance']; }
       if (jB) { jB.title = sk ? sk.jumpLabel : '점프'; jB.innerHTML = EMOTE_ICONS[(sk && sk.icons && sk.icons[1]) || 'jump']; }
     }
-    if (!document.body.classList.contains('fs-room')) document.getElementById('fsBtn')?.classList.toggle('hidden', currentSession?.role !== 'teacher');
+    if (!document.body.classList.contains('fs-room')) document.getElementById('fsBtn')?.classList.toggle('hidden', state.currentSession?.role !== 'teacher');
     if (nametagOverlay) nametagOverlay.innerHTML = '';
 
     if (onlineStudents.length === 0 && nametagOverlay) {
@@ -4808,7 +3338,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setFsRoom(on) {
     document.body.classList.toggle('fs-room', on);
     if (!on) document.body.classList.remove('fs-chat');
-    fsBtn?.classList.toggle('hidden', !(currentSession?.role === 'teacher') || on);
+    fsBtn?.classList.toggle('hidden', !(state.currentSession?.role === 'teacher') || on);
     fsChatBtn?.classList.toggle('hidden', !on);
     if (fsBtn) fsBtn.querySelector('#fsBtnText').textContent = '전체화면';
     if (fsChatBtn) fsChatBtn.querySelector('#fsChatText').textContent = '채팅 켜기';
@@ -4825,7 +3355,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(resizeAll3D, 400);
   }
   function enterFsRoom() {
-    if (currentSession?.role !== 'teacher') return;
+    if (state.currentSession?.role !== 'teacher') return;
     setFsRoom(true);
     const el = document.documentElement;
     try { (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); } catch (e) { /* 아이폰 등은 화면 덮기 방식만 사용 */ }
@@ -4874,8 +3404,8 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('jumpBtn')?.addEventListener('click', () => sendEmote('jump'));
   // 친구가 보낸 동작 신호 받기 (처음 불러올 때와 오래된 신호는 무시)
   function handleEmoteSignals() {
-    const meId = currentSession?.role === 'student' ? currentSession.studentId : null;
-    students.forEach((stu) => {
+    const meId = state.currentSession?.role === 'student' ? state.currentSession.studentId : null;
+    state.students.forEach((stu) => {
       const at = Number(stu.emoteAt || 0);
       if (!at || emoteSeen.get(stu.id) === at) return;
       const first = !emoteSeen.has(stu.id);
@@ -4963,7 +3493,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initStudio3D();
     resizeRenderer(studio3D, studio3dCanvasWrap, 330, 330);
 
-    const isShopMode = currentStudioMode === 'shop';
+    const isShopMode = state.currentStudioMode === 'shop';
     if (studioPanelTitle) {
       const titleImg = studioPanelTitle.querySelector('img');
       if (titleImg) {
@@ -4982,9 +3512,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (previewStudentName) previewStudentName.textContent = `${student.name}의 3D 아바타`;
 
     if (previewBanner && previewBannerText) {
-      if (previewItem && !previewItem.comingSoon) {
+      if (state.previewItem && !state.previewItem.comingSoon) {
         previewBanner.classList.remove('hidden');
-        previewBannerText.textContent = `미리보기 중: ${previewItem.name} (${previewItem.price} 코인)`;
+        previewBannerText.textContent = `미리보기 중: ${state.previewItem.name} (${state.previewItem.price} 코인)`;
       } else {
         previewBanner.classList.add('hidden');
       }
@@ -5009,7 +3539,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!id) return null;
         const found = CLOTHES_CATALOG.find((c) => c.id === id && !c.comingSoon);
         if (!found) return null;
-        return previewItem?.id === found.id ? `${found.name} (미리보기)` : found.name;
+        return state.previewItem?.id === found.id ? `${found.name} (미리보기)` : found.name;
       })
       .filter(Boolean);
     if (equippedSummary) {
@@ -5025,7 +3555,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btn.className = `chip-btn ${student.avatar.hair === opt.id ? 'selected' : ''}`;
           btn.textContent = opt.label;
           btn.addEventListener('click', async () => {
-            previewItem = null;
+            state.previewItem = null;
             student.avatar.hair = opt.id;
             student.gender = opt.gender;
             renderStudentStudio();
@@ -5045,7 +3575,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btn.className = `chip-btn ${student.avatar.hairColor === opt.id ? 'selected' : ''}`;
           btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
           btn.addEventListener('click', async () => {
-            previewItem = null;
+            state.previewItem = null;
             student.avatar.hairColor = opt.id;
             renderStudentStudio();
             if (saveStatusText) saveStatusText.textContent = '저장 중...';
@@ -5064,7 +3594,7 @@ document.addEventListener('DOMContentLoaded', () => {
           btn.className = `chip-btn ${student.avatar.skin === opt.id ? 'selected' : ''}`;
           btn.innerHTML = `<span class="swatch" style="background:${opt.color}"></span>${opt.label}`;
           btn.addEventListener('click', async () => {
-            previewItem = null;
+            state.previewItem = null;
             student.avatar.skin = opt.id;
             renderStudentStudio();
             if (saveStatusText) saveStatusText.textContent = '저장 중...';
@@ -5082,14 +3612,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const tabRow = document.createElement('div');
         tabRow.className = 'shop-tabs';
-        if (currentWardrobeCategory === 'skin') currentWardrobeCategory = 'all';
+        if (state.currentWardrobeCategory === 'skin') state.currentWardrobeCategory = 'all';
         ITEM_CATEGORIES.filter((cat) => cat.id !== 'skin').forEach((cat) => {
           const tab = document.createElement('button');
           tab.type = 'button';
-          tab.className = `shop-tab-btn ${currentWardrobeCategory === cat.id ? 'active' : ''}`;
+          tab.className = `shop-tab-btn ${state.currentWardrobeCategory === cat.id ? 'active' : ''}`;
           tab.textContent = cat.label;
           tab.addEventListener('click', () => {
-            currentWardrobeCategory = cat.id;
+            state.currentWardrobeCategory = cat.id;
             renderStudentStudio();
           });
           tabRow.appendChild(tab);
@@ -5098,7 +3628,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const removableSlots = AVATAR_SLOTS;
         const change = async (slot, id) => {
-          previewItem = null;
+          state.previewItem = null;
           student.avatar[slot] = id;
           renderStudentStudio();
           if (saveStatusText) saveStatusText.textContent = '저장 중...';
@@ -5123,7 +3653,7 @@ document.addEventListener('DOMContentLoaded', () => {
           cell.addEventListener('click', () => {
             if (!item) return;
             if (removableSlots.includes(slot)) return change(slot, '');
-            currentWardrobeCategory = item.category;
+            state.currentWardrobeCategory = item.category;
             renderStudentStudio();
           });
           equip.appendChild(cell);
@@ -5135,7 +3665,7 @@ document.addEventListener('DOMContentLoaded', () => {
           && item.category !== 'skin' // 스킨은 아래 '내 스킨' 칸에서 따로
           && student.ownedClothes.includes(item.id)
           && itemFitsGender(item, student.gender)
-          && (currentWardrobeCategory === 'all' || item.category === currentWardrobeCategory));
+          && (state.currentWardrobeCategory === 'all' || item.category === state.currentWardrobeCategory));
         const bag = document.createElement('div');
         bag.className = 'inv-grid';
         owned.forEach((item) => {
@@ -5163,7 +3693,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sk = SKIN_MODELS[item.id] || {};
             const card = document.createElement('div');
             card.className = `my-skin-card${on ? ' on' : ''}`;
-            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=224" alt="${item.name}" loading="lazy" /></div>
+            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=225" alt="${item.name}" loading="lazy" /></div>
               <div class="ms-season">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
               <div class="ms-name">${item.name}</div>
               <div class="ms-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>`;
@@ -5191,10 +3721,10 @@ document.addEventListener('DOMContentLoaded', () => {
         ITEM_CATEGORIES.filter((cat) => cat.id !== 'skin').forEach((cat) => {
           const tab = document.createElement('button');
           tab.type = 'button';
-          tab.className = `shop-tab-btn ${currentShopCategory === cat.id ? 'active' : ''}`;
+          tab.className = `shop-tab-btn ${state.currentShopCategory === cat.id ? 'active' : ''}`;
           tab.textContent = cat.label;
           tab.addEventListener('click', () => {
-            currentShopCategory = cat.id;
+            state.currentShopCategory = cat.id;
             renderStudentStudio();
           });
           shopCategoryTabs.appendChild(tab);
@@ -5207,8 +3737,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (item.limited) return false; // 시즌 한정은 아래 별도 창에서 판매
           if (!itemFitsGender(item, student.gender)) return false;
           if (!item.comingSoon && item.price <= 0) return false;
-          if (currentShopCategory === 'all') return true;
-          return item.category === currentShopCategory;
+          if (state.currentShopCategory === 'all') return true;
+          return item.category === state.currentShopCategory;
         });
         const seasonItems = CLOTHES_CATALOG.filter((item) => item.limited && itemFitsGender(item, student.gender));
         const seasonEl = document.getElementById('seasonShop');
@@ -5247,7 +3777,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
           const alreadyOwned = student.ownedClothes.includes(item.id);
           const canAfford = student.coins >= item.price;
-          const isPreviewing = previewItem?.id === item.id;
+          const isPreviewing = state.previewItem?.id === item.id;
 
           const card = document.createElement('div');
           card.className = `shop-item-card ${item.price >= 3000 ? 'legendary' : ''} ${isPreviewing ? 'previewing' : ''}`;
@@ -5258,7 +3788,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
               <div class="season-ribbon">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=224" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=225" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               <div class="season-price">${coinImg('xs')}${item.price} 코인 · 캐릭터 스킨 · ${item.gender === 'female' ? '여자' : '남자'} 전용${isPreviewing ? ' · 미리보기' : ''}</div>
@@ -5276,16 +3806,16 @@ document.addEventListener('DOMContentLoaded', () => {
           card.addEventListener('click', async (e) => {
             if (e.target.closest('button')) return;
             if (alreadyOwned) {
-              previewItem = null;
+              state.previewItem = null;
               student.avatar[item.slot] = item.id;
               renderStudentStudio();
               if (saveStatusText) saveStatusText.textContent = '저장 중...';
               await saveStudentDoc(student);
               if (saveStatusText) saveStatusText.textContent = `'${item.name}' 착용 완료`;
             } else {
-              previewItem = isPreviewing ? null : item;
+              state.previewItem = isPreviewing ? null : item;
               if (saveStatusText) {
-                saveStatusText.textContent = previewItem ? `'${item.name}' 미리보기 중` : '미리보기 해제';
+                saveStatusText.textContent = state.previewItem ? `'${item.name}' 미리보기 중` : '미리보기 해제';
               }
               renderStudentStudio();
             }
@@ -5344,7 +3874,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     avatar
                   });
                 });
-                previewItem = null;
+                state.previewItem = null;
                 if (saveStatusText) saveStatusText.textContent = `'${item.name}' 구매 및 착용 완료`;
               } catch (err) {
                 alert(`구매 실패: ${err.message}${dbg}`);
@@ -5361,7 +3891,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   resetPreviewBtn?.addEventListener('click', () => {
-    previewItem = null;
+    state.previewItem = null;
     if (saveStatusText) saveStatusText.textContent = '미리보기 해제';
     renderStudentStudio();
   });
@@ -5370,8 +3900,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (loginScreen) loginScreen.classList.add('hidden');
     if (mainApp) mainApp.classList.remove('hidden');
 
-    if (currentSession.role === 'teacher') {
-      previewItem = null;
+    if (state.currentSession.role === 'teacher') {
+      state.previewItem = null;
       if (sessionBadge) sessionBadge.textContent = 'TEACHER MODE';
       wardrobeTabBtn?.classList.add('hidden');
       shopTabBtn?.classList.add('hidden');
@@ -5398,9 +3928,9 @@ document.addEventListener('DOMContentLoaded', () => {
       changePwBtn?.classList.remove('hidden');
       if (stu && isGmName(stu.name)) room3D.pendingGmSummons.set(stu.id, Date.now());
       else if (stu && hasMonthlyTitle(stu.id)) room3D.pendingMonthlyFx.set(stu.id, Date.now());
-      recordDailyLogin(currentSession.studentId);
+      recordDailyLogin(state.currentSession.studentId);
       syncClassNameUI();
-      startPresenceHeartbeat(currentSession.studentId);
+      startPresenceHeartbeat(state.currentSession.studentId);
       if (stu?.name) showShalomToast(stu.name);
       switchTab(initialTab === 'teacher' ? 'classroom' : initialTab);
     }
@@ -5653,11 +4183,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const monthLabel = (key) => `${Number(key.slice(4))}월`;
   const QUIZ_PRIZES = [500, 300, 100];
   let quizPrizeMonths = [];
-  const rankingOf = (key) => students
+  const rankingOf = (key) => state.students
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=224" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=225" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5707,7 +4237,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function awardQuizPrizes() {
-    if (currentSession?.role !== 'teacher') return;
+    if (state.currentSession?.role !== 'teacher') return;
     const prevKey = monthKeyOf(-1);
     const winners = rankingOf(prevKey).slice(0, 3);
     if (!winners.length) return;
@@ -5936,7 +4466,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (err) {
       console.warn('선물 기록 읽기 실패', err);
     }
-    const friends = students.filter((st) => st.id !== me.id).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+    const friends = state.students.filter((st) => st.id !== me.id).sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
     if (!friends.length) {
       grid.innerHTML = '<p class="friends-empty">아직 친구가 없어요.</p>';
       return;
@@ -6010,8 +4540,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderTitlesTab() {
     const body = document.getElementById('titleBody');
     if (!body) return;
-    const isTeacher = currentSession?.role === 'teacher';
-    const sorted = [...students].sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
+    const isTeacher = state.currentSession?.role === 'teacher';
+    const sorted = [...state.students].sort((a, b) => String(a.name).localeCompare(String(b.name), 'ko'));
     const desc = document.getElementById('titleDesc');
     if (desc) desc.textContent = isTeacher
       ? '칭호마다 받을 학생을 골라 주세요. 고르면 그 학생 캐릭터에 칭호 띠가 5초마다 나타나요.'
@@ -6026,7 +4556,7 @@ document.addEventListener('DOMContentLoaded', () => {
       head.className = 'title-card-head';
       head.innerHTML = `<b class="title-en">${def.en}</b><small class="title-ko">${def.ko}</small>`;
       card.appendChild(head);
-      const holderId = titleHolders[def.id] || '';
+      const holderId = state.titleHolders[def.id] || '';
       if (isTeacher) {
         const sel = document.createElement('select');
         sel.className = 'title-select';
@@ -6039,12 +4569,12 @@ document.addEventListener('DOMContentLoaded', () => {
           o.textContent = `${loginIdOf(st) || '아이디 미등록'} · ${st.name}`;
           sel.appendChild(o);
         });
-        sel.value = students.some((st) => st.id === holderId) ? holderId : '';
+        sel.value = state.students.some((st) => st.id === holderId) ? holderId : '';
         sel.addEventListener('change', async () => {
           sel.disabled = true;
           try {
             const pk = titlePeriodKey(def);
-            const who = students.find((st) => st.id === sel.value);
+            const who = state.students.find((st) => st.id === sel.value);
             await updateDoc(classroomDocRef, {
               [`titleHolders.${def.id}`]: sel.value,
               [`titleHistory.${pk}.${def.id}`]: sel.value ? { id: sel.value, name: who?.name || '' } : deleteField()
@@ -6056,7 +4586,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         card.appendChild(sel);
       } else {
-        const who = students.find((st) => st.id === holderId);
+        const who = state.students.find((st) => st.id === holderId);
         const p = document.createElement('div');
         p.className = 'title-holder';
         p.textContent = who ? who.name : '(아직 없음)';
@@ -6074,15 +4604,15 @@ document.addEventListener('DOMContentLoaded', () => {
     host.innerHTML = '';
     host.classList.toggle('hidden', !isTeacher);
     if (!isTeacher) return;
-    const nameOf = (rec) => (students.find((st) => st.id === rec.id)?.name) || rec.name || '(알 수 없음)';
+    const nameOf = (rec) => (state.students.find((st) => st.id === rec.id)?.name) || rec.name || '(알 수 없음)';
     const build = (prefix, title, labelOf, defs) => {
-      const keys = Object.keys(titleHistory).filter((k) => k.startsWith(prefix)).sort().reverse();
+      const keys = Object.keys(state.titleHistory).filter((k) => k.startsWith(prefix)).sort().reverse();
       const sec = document.createElement('div');
       sec.className = 'title-hist-sec';
       sec.innerHTML = `<h3>${title}</h3>`;
       if (!keys.length) { const p = document.createElement('p'); p.className = 'title-hist-empty'; p.textContent = '아직 기록이 없어요. 칭호를 고르면 여기에 쌓여요.'; sec.appendChild(p); }
       keys.forEach((k) => {
-        const rec = titleHistory[k] || {};
+        const rec = state.titleHistory[k] || {};
         const parts = defs.filter((d) => rec[d.id]?.id).map((d) => `<span class="th-chip"><i>${d.ko.replace(/^이달의 |^이번주 /, '')}</i>${nameOf(rec[d.id])}</span>`);
         if (!parts.length) return;
         const row = document.createElement('div');
@@ -6105,7 +4635,7 @@ document.addEventListener('DOMContentLoaded', () => {
       { key: 'giftTotals', title: '기부왕', unit: '코인', icon: 'hall-gift' }
     ];
     const months = new Set([monthKeyOf()]);
-    students.forEach((st) => cats.forEach((ct) => Object.keys(st[ct.key] || {}).forEach((k) => months.add(k))));
+    state.students.forEach((st) => cats.forEach((ct) => Object.keys(st[ct.key] || {}).forEach((k) => months.add(k))));
     const list = [...months].sort().reverse().slice(0, 12);
     const now = monthKeyOf();
     body.innerHTML = '';
@@ -6113,13 +4643,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const sec = document.createElement('div');
       sec.className = 'hall-month';
       const cols = cats.map((ct) => {
-        const rows = students
+        const rows = state.students
           .map((st) => ({ name: st.name, v: Number(st[ct.key]?.[mk] || 0) }))
           .filter((r) => r.v > 0)
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=224" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=225" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
@@ -6127,10 +4657,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function switchTab(target) {
-    if (target === 'teacher' && currentSession?.role !== 'teacher') return;
-    if ((target === 'wardrobe' || target === 'shop' || target === 'quiz' || target === 'friends') && currentSession?.role !== 'student') return;
+    if (target === 'teacher' && state.currentSession?.role !== 'teacher') return;
+    if ((target === 'wardrobe' || target === 'shop' || target === 'quiz' || target === 'friends') && state.currentSession?.role !== 'student') return;
     if (target !== 'shop') {
-      previewItem = null;
+      state.previewItem = null;
     }
 
     classroomView?.classList.add('hidden');
@@ -6158,7 +4688,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderClassroom();
       requestAnimationFrame(resizeAll3D);
     } else if (target === 'wardrobe' || target === 'shop') {
-      currentStudioMode = target;
+      state.currentStudioMode = target;
       studioView?.classList.remove('hidden');
       if (target === 'wardrobe') wardrobeTabBtn?.classList.add('active');
       if (target === 'shop') shopTabBtn?.classList.add('active');
@@ -6204,7 +4734,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 학생이 직접 비밀번호를 바꾸는 창
   changePwBtn?.addEventListener('click', () => {
-    if (currentSession?.role !== 'student') return;
+    if (state.currentSession?.role !== 'student') return;
     if (document.getElementById('pwDialog')) return;
     const wrap = document.createElement('div');
     wrap.id = 'pwDialog';
@@ -6305,7 +4835,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (st) { st.textContent = maintenance ? '켜짐' : '꺼짐'; st.classList.toggle('maint-on', maintenance); }
     const mb = document.getElementById('maintBtn');
     if (mb) mb.textContent = maintenance ? '점검 끝내기' : '점검 시작';
-    if (maintenance && currentSession?.role === 'student') {
+    if (maintenance && state.currentSession?.role === 'student') {
       logoutBtn?.click();
       setTimeout(() => alert('점검이 시작되어 로그아웃되었어요. 잠시 뒤에 다시 들어와 주세요.'), 300);
     }
@@ -6317,7 +4847,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('maintAdminBtn').textContent = on ? '점검 화면으로' : '관리자 로그인';
   });
   document.getElementById('maintBtn')?.addEventListener('click', async () => {
-    if (currentSession?.role !== 'teacher') return;
+    if (state.currentSession?.role !== 'teacher') return;
     const next = !maintenance;
     if (next && !confirm('점검을 시작하면 접속 중인 모든 학생이 바로 로그아웃돼요. 시작할까요?')) return;
     try { await setDoc(maintRef, { maintenance: next, at: Date.now() }, { merge: true }); } catch (err) { alert(`점검 설정 실패: ${err.message}`); }
@@ -6325,7 +4855,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   [['themeWinterBtn', 'winter'], ['themeSpringBtn', 'spring']].forEach(([id, t]) => {
     document.getElementById(id)?.addEventListener('click', async () => {
-      if (currentSession?.role !== 'teacher') return;
+      if (state.currentSession?.role !== 'teacher') return;
       if (t === currentTheme) return;
       try { await setDoc(maintRef, { theme: t }, { merge: true }); applyTheme(t); } catch (err) { alert(`테마 변경 실패: ${err.message}`); }
     });
@@ -6334,18 +4864,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   logoutBtn?.addEventListener('click', async () => {
     if (document.body.classList.contains('fs-room')) exitFsRoom();
-    const leavingRole = currentSession?.role || null;
-    const leavingStudentId = leavingRole === 'student' ? currentSession.studentId : null;
+    const leavingRole = state.currentSession?.role || null;
+    const leavingStudentId = leavingRole === 'student' ? state.currentSession.studentId : null;
     const clearedTime = Date.now();
 
     stopPresenceHeartbeat();
-    currentSession = null;
-    previewItem = null;
+    state.currentSession = null;
+    state.previewItem = null;
     shalomToast?.classList.add('hidden');
 
     if (leavingStudentId) {
       setLocalClearedAt(leavingStudentId, clearedTime);
-      students = students.map((s) => (
+      state.students = state.students.map((s) => (
         s.id === leavingStudentId ? { ...s, online: false, lastSeen: 0, chatClearedAt: clearedTime } : s
       ));
       try {
@@ -6359,7 +4889,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } else if (leavingRole === 'teacher') {
       setLocalClearedAt('teacher', clearedTime);
-      teacherChatClearedAt = clearedTime;
+      state.teacherChatClearedAt = clearedTime;
       try {
         await setDoc(classroomDocRef, { teacherChatClearedAt: clearedTime }, { merge: true });
       } catch (err) {
@@ -6412,7 +4942,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const loginTime = Date.now();
       setLocalClearedAt(role === 'teacher' ? 'teacher' : user.uid, loginTime);
       await startSync(role);
-      currentSession = role === 'teacher' ? { role } : { role, studentId: user.uid };
+      state.currentSession = role === 'teacher' ? { role } : { role, studentId: user.uid };
       enterApp('classroom');
     } catch (err) {
       console.error(err);
@@ -6440,21 +4970,21 @@ document.addEventListener('DOMContentLoaded', () => {
     e.preventDefault();
     const nextName = (classNameInput?.value || '').trim();
     if (!nextName) return;
-    className = nextName;
+    state.className = nextName;
     syncClassNameUI();
     await saveRoomConfig();
-    alert(`부서/반 이름이 '${className}'(으)로 변경되었습니다.`);
+    alert(`부서/반 이름이 '${state.className}'(으)로 변경되었습니다.`);
   });
 
   addStudentForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (currentSession?.role !== 'teacher') return;
-    if (students.length >= MAX_STUDENTS) return alert(`최대 ${MAX_STUDENTS}명까지 등록할 수 있습니다.`);
+    if (state.currentSession?.role !== 'teacher') return;
+    if (state.students.length >= MAX_STUDENTS) return alert(`최대 ${MAX_STUDENTS}명까지 등록할 수 있습니다.`);
     const name = newStudentName.value.trim();
     const loginId = document.getElementById('newStudentLogin').value.trim();
     const female = addStudentForm.querySelector('input[name="newStudentGender"]:checked')?.value === 'female';
     if (!name || !/^[a-z0-9]{3,20}$/i.test(loginId)) return alert('이름과 아이디(영문·숫자 3~20자)를 확인해 주세요.');
-    if (students.some((s) => normName(s.name) === normName(name))) return alert('같은 이름의 학생이 이미 있어요. 이름을 조금 다르게 적어 주세요 (예: 김하늘B).');
+    if (state.students.some((s) => normName(s.name) === normName(name))) return alert('같은 이름의 학생이 이미 있어요. 이름을 조금 다르게 적어 주세요 (예: 김하늘B).');
     try {
       let user;
       let created = false;
@@ -6465,11 +4995,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (err.code !== 'auth/email-already-in-use') throw err;
         ({ user } = await signInWithEmailAndPassword(signupAuth, toEmail(loginId), newStudentPin.value)
           .catch(() => { throw new Error('이미 있는 아이디입니다. 비밀번호가 다르면 콘솔에서 계정을 삭제해 주세요.'); }));
-        if (user.uid === auth.currentUser.uid || students.some((s) => s.id === user.uid)) {
+        if (user.uid === auth.currentUser.uid || state.students.some((s) => s.id === user.uid)) {
           throw new Error('이미 사용 중인 아이디입니다.');
         }
       }
-      const spawn = getSeatSpawn(students.length);
+      const spawn = getSeatSpawn(state.students.length);
       try {
         const batch = writeBatch(db);
         batch.set(doc(studentsColRef, user.uid), {
@@ -6510,7 +5040,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 비밀번호 초기화: 새 로그인 계정(무작위 6자리 임시 비밀번호)을 만들고 학생 정보를 그대로 옮긴 뒤 옛 정보를 지운다
   async function resetStudentPassword(stu, btn) {
-    if (currentSession?.role !== 'teacher') return;
+    if (state.currentSession?.role !== 'teacher') return;
     if (isNoReset(stu)) return alert(`${stu.name} 계정은 비밀번호 초기화를 할 수 없어요.`);
     const loginId = loginIdOf(stu);
     if (!loginId) return alert('먼저 이 학생의 "아이디 입력"을 눌러 로그인 아이디를 등록해 주세요.');
@@ -6558,7 +5088,7 @@ document.addEventListener('DOMContentLoaded', () => {
     syncClassNameUI();
     updateQuizPrizeCard();
     teacherStudentList.innerHTML = '';
-    students.forEach((stu) => {
+    state.students.forEach((stu) => {
       const li = document.createElement('li');
       li.className = 'student-row';
 
@@ -6695,7 +5225,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const muteBtn = document.createElement('button');
       muteBtn.type = 'button';
       muteBtn.className = 'small-btn';
-      muteBtn.textContent = mutedIds.has(stu.id) ? '뮤트 해제' : '뮤트';
+      muteBtn.textContent = state.mutedIds.has(stu.id) ? '뮤트 해제' : '뮤트';
       muteBtn.addEventListener('click', () => toggleMute(stu));
       actions.appendChild(muteBtn);
 
@@ -6746,11 +5276,11 @@ document.addEventListener('DOMContentLoaded', () => {
   function stopSync() {
     unsubs.forEach((off) => off());
     unsubs = [];
-    students = [];
-    messages = [];
-    knownOnlineIds = new Set();
-    hasLoadedInitialStudents = false;
-    loginIdById = new Map();
+    state.students = [];
+    state.messages = [];
+    state.knownOnlineIds = new Set();
+    state.hasLoadedInitialStudents = false;
+    state.loginIdById = new Map();
   }
 
   // 예전 학생 문서에 남아 있는 loginId 를 선생님 전용 accounts 로 옮기고 학생 문서에서는 지운다 (선생님 접속 때 한 번씩)
@@ -6779,24 +5309,24 @@ document.addEventListener('DOMContentLoaded', () => {
     return new Promise((ready, fail) => {
       if (role === 'teacher') {
         unsubs.push(onSnapshot(accountsColRef, (snap) => {
-          loginIdById = new Map(snap.docs.map((d) => [d.id, String(d.data().loginId || '')]));
+          state.loginIdById = new Map(snap.docs.map((d) => [d.id, String(d.data().loginId || '')]));
           try { renderTeacherPanel(); } catch (e) { /* ignore */ }
         }, (err) => console.warn('아이디 목록을 읽지 못했어요:', err?.code)));
       }
       unsubs.push(onSnapshot(classroomDocRef, (docSnap) => {
         if (!docSnap.exists()) return;
         const data = docSnap.data();
-        className = data.className || className;
+        state.className = data.className || state.className;
         const serverTeacherCleared = typeof data.teacherChatClearedAt === 'number' ? data.teacherChatClearedAt : 0;
-        teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
+        state.teacherChatClearedAt = Math.max(serverTeacherCleared, getLocalClearedAt('teacher'));
         quizPrizeMonths = Array.isArray(data.quizPrizeMonths) ? data.quizPrizeMonths : [];
-        titleHolders = (data.titleHolders && typeof data.titleHolders === 'object') ? data.titleHolders : {};
-        titleHistory = (data.titleHistory && typeof data.titleHistory === 'object') ? data.titleHistory : {};
+        state.titleHolders = (data.titleHolders && typeof data.titleHolders === 'object') ? data.titleHolders : {};
+        state.titleHistory = (data.titleHistory && typeof data.titleHistory === 'object') ? data.titleHistory : {};
         try { renderChat(); } catch (e) {}
-        todayWord = (data.todayWord && typeof data.todayWord === 'object') ? data.todayWord : null;
+        state.todayWord = (data.todayWord && typeof data.todayWord === 'object') ? data.todayWord : null;
         if (!document.getElementById('wordView')?.classList.contains('hidden') && document.getElementById('wordViewer')) renderWordViewer();
         syncClassNameUI();
-        if (hasLoadedInitialStudents) refreshActiveView();
+        if (state.hasLoadedInitialStudents) refreshActiveView();
         renderChat();
         updateQuizPrizeCard();
       }));
@@ -6807,23 +5337,23 @@ document.addEventListener('DOMContentLoaded', () => {
           list.push(normalizeStudent({ id: d.id, ...d.data() }, idx));
         });
         if (role === 'teacher') migrateLegacyLoginIds(snap.docs);
-        const prevById = new Map(students.map((s) => [s.id, s]));
+        const prevById = new Map(state.students.map((s) => [s.id, s]));
         const mine = getLoggedInStudent();
         const next = mine && list.find((s) => s.id === mine.id);
         if (next) Object.assign(next, { x: mine.x, z: mine.z, rot: mine.rot });
-        students = list.slice(0, MAX_STUDENTS);
+        state.students = list.slice(0, MAX_STUDENTS);
 
         applyPresenceChange(prevById);
         window.__handleEmoteSignals?.();
 
         syncClassNameUI();
 
-        if (currentSession?.role === 'student' && !getLoggedInStudent()) {
+        if (state.currentSession?.role === 'student' && !getLoggedInStudent()) {
           stopPresenceHeartbeat();
           stopSync();
           signOut(auth);
-          currentSession = null;
-          previewItem = null;
+          state.currentSession = null;
+          state.previewItem = null;
           mainApp?.classList.add('hidden');
           loginScreen?.classList.remove('hidden');
         } else {
@@ -6833,10 +5363,10 @@ document.addEventListener('DOMContentLoaded', () => {
       }, fail));
 
       unsubs.push(onSnapshot(mutesColRef, (snap) => {
-        mutedIds = new Set(snap.docs.map((d) => d.id));
+        state.mutedIds = new Set(snap.docs.map((d) => d.id));
         syncMuteUI();
         renderChat();
-        if (currentSession?.role === 'teacher') { try { renderTeacherPanel(); } catch (e) {} }
+        if (state.currentSession?.role === 'teacher') { try { renderTeacherPanel(); } catch (e) {} }
       }, () => {}));
       const msgQuery = query(messagesColRef, orderBy('createdAt', 'desc'), limit(60));
       unsubs.push(onSnapshot(msgQuery, (snap) => {
@@ -6844,27 +5374,27 @@ document.addEventListener('DOMContentLoaded', () => {
         snap.forEach((d) => {
           list.push({ id: d.id, ...d.data() });
         });
-        messages = list.reverse();
+        state.messages = list.reverse();
         renderChat();
       }));
     });
   }
 
   setInterval(() => {
-    if (currentSession && studioView?.classList.contains('hidden')) refreshActiveView();
+    if (state.currentSession && studioView?.classList.contains('hidden')) refreshActiveView();
   }, 60000);
 
   // 연결이 갑자기 끊긴 친구도 빨리 사라지도록 15초마다 접속 상태를 다시 확인
   setInterval(() => {
-    if (!currentSession || !hasLoadedInitialStudents) return;
+    if (!state.currentSession || !state.hasLoadedInitialStudents) return;
     if (applyPresenceChange(null) && studioView?.classList.contains('hidden')) refreshActiveView();
   }, 15000);
 
   // 다른 앱/탭으로 20초 넘게 나가 있으면 오프라인 처리, 돌아오면 다시 온라인
   let hiddenTimer = null;
   document.addEventListener('visibilitychange', () => {
-    if (currentSession?.role !== 'student') return;
-    const id = currentSession.studentId;
+    if (state.currentSession?.role !== 'student') return;
+    const id = state.currentSession.studentId;
     clearTimeout(hiddenTimer);
     if (document.hidden) {
       hiddenTimer = setTimeout(() => setStudentPresence(id, false), 20000);
@@ -6874,207 +5404,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   window.addEventListener('pagehide', () => {
-    if (currentSession?.role === 'student') setStudentPresence(currentSession.studentId, false);
+    if (state.currentSession?.role === 'student') setStudentPresence(state.currentSession.studentId, false);
   });
 
   syncClassNameUI();
 });
-
-/* ===== 로그인 화면: 로그인 카드 양옆에 남·여 캐릭터 (달리기) ===== */
-(function initLoginHero() {
-  const wrap = document.getElementById('loginHero3d');
-  const loginEl = document.getElementById('loginScreen');
-  if (!wrap || !loginEl) return;
-  try {
-    const T = THREE_LIB;
-    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = T.SRGBColorSpace;
-    renderer.domElement.style.cssText = 'width:100%;height:100%;display:block;';
-    wrap.appendChild(renderer.domElement);
-
-    const scene = new T.Scene();
-    const FOV = 28, DIST = 12;
-    const camera = new T.PerspectiveCamera(FOV, 1, 0.1, 60);
-    camera.position.set(0, 0, DIST);
-    scene.add(new T.HemisphereLight(0xffffff, 0xb9c4ff, 1.5));
-    const sun = new T.DirectionalLight(0xfff1d0, 2.2);
-    sun.position.set(3, 6, 8);
-    scene.add(sun);
-
-    const actors = [];
-    const layout = () => {
-      const w = wrap.clientWidth || 800;
-      const h = wrap.clientHeight || 500;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      const worldH = 2 * Math.tan((FOV * Math.PI) / 360) * DIST;
-      const pxToWorld = worldH / h;
-      const flank = w >= 1000;
-      const hpx = flank ? Math.max(200, Math.min(320, h * 0.38)) : Math.min(h * 0.9, 170);
-      const xoff = flank ? Math.min(w / 2 - 150, 430) : Math.min(w * 0.22, 80);
-      actors.forEach((a) => {
-        const k = (hpx * pxToWorld) / a.height;
-        a.model.scale.setScalar(a.baseScale * k);
-        a.holder.position.set(0, 0, 0);
-        a.model.position.y = 0;
-        a.holder.updateMatrixWorld(true);
-        const b = new T.Box3().setFromObject(a.model);
-        a.model.position.y += -b.min.y;
-        a.holder.position.x = a.side * xoff * pxToWorld;
-        a.holder.position.y = flank ? -hpx * pxToWorld * 0.42 : -h * pxToWorld * 0.5 + 6 * pxToWorld;
-        a.yaw = -a.side * 0.55;
-      });
-    };
-
-    const mixers = [];
-    const loader = new GLTFLoader();
-    [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
-      try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=224`);
-        const model = cloneRig(gltf.scene);
-        const baseScale = model.scale.x || 1;
-        const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
-        model.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-        attachAvatarParts(model, sp.name, sp.name === 'male'
-          ? { outfit: 'outfit_default_male' }
-          : { outfit: 'outfit_default_female' });
-        const holder = new T.Group();
-        holder.add(model);
-        scene.add(holder);
-        const clip = T.AnimationClip.findByName(gltf.animations, 'Walking')
-          || T.AnimationClip.findByName(gltf.animations, 'Running') || gltf.animations[0];
-        if (clip) {
-          clip.tracks.forEach((tr) => {
-            if (tr.name.endsWith('.position')) {
-              const v = tr.values;
-              for (let i = 3; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
-            }
-          });
-          const mixer = new T.AnimationMixer(model);
-          mixer.clipAction(clip).play();
-          mixers.push(mixer);
-        }
-        actors.push({ holder, model, baseScale, height: size.y || 1, side: sp.side, yaw: 0, t: Math.random() * 6 });
-        layout();
-        wrap.classList.add('ready');
-      } catch (e) { console.warn('login hero load failed', sp.name, e); }
-    });
-
-    layout();
-    window.addEventListener('resize', layout);
-    if (window.ResizeObserver) new ResizeObserver(layout).observe(wrap);
-
-    const clock = new T.Clock();
-    const tick = () => {
-      if (loginEl.classList.contains('hidden')) { setTimeout(tick, 600); clock.getDelta(); return; }
-      const dt = Math.min(clock.getDelta(), 0.05);
-      mixers.forEach((m) => m.update(dt));
-      tickWingVfx();
-      actors.forEach((a) => { a.t += dt; a.holder.rotation.y = a.yaw + Math.sin(a.t * 1.1) * 0.12; });
-      renderer.render(scene, camera);
-      requestAnimationFrame(tick);
-    };
-    tick();
-  } catch (e) { console.warn('login hero init failed', e); }
-})();
-
-// 배경음악: 무한 반복, 켜기/끄기와 볼륨은 이 기기에 기억한다 (브라우저 규칙상 첫 클릭 뒤에 재생이 시작된다)
-(function initBgm() {
-  const btn = document.getElementById('bgmToggle');
-  const vol = document.getElementById('bgmVolume');
-  if (!btn || !vol) return;
-  const store = {
-    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
-  };
-  const audio = new Audio('./bgm/bgm.mp3?v=224');
-  audio.loop = true;
-  audio.preload = 'none'; // 로그인 화면에서 3MB 를 미리 받지 않고, 재생할 때 조금씩 받는다
-  let enabled = store.get('bgmOn') !== '0';
-  let volume = Number(store.get('bgmVol'));
-  if (!Number.isFinite(volume) || store.get('bgmVol') === null) volume = 0.35;
-  audio.volume = Math.min(1, Math.max(0, volume));
-  vol.value = String(Math.round(audio.volume * 100));
-  const paint = () => { btn.setAttribute('aria-pressed', enabled ? 'true' : 'false'); };
-  const tryPlay = () => {
-    if (!enabled || document.hidden) return;
-    const p = audio.play();
-    if (p && p.catch) p.catch(() => { /* 첫 클릭 전에는 막힐 수 있다 */ });
-  };
-  paint();
-  tryPlay();
-  const unlock = () => {
-    tryPlay();
-    if (!audio.paused) {
-      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.removeEventListener(ev, unlock, true));
-    }
-  };
-  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => window.addEventListener(ev, unlock, true));
-  btn.addEventListener('click', () => {
-    enabled = !enabled;
-    store.set('bgmOn', enabled ? '1' : '0');
-    paint();
-    if (enabled) tryPlay(); else audio.pause();
-  });
-  vol.addEventListener('input', () => {
-    audio.volume = Math.min(1, Math.max(0, Number(vol.value) / 100));
-    store.set('bgmVol', String(audio.volume));
-    if (audio.volume > 0 && !enabled) { enabled = true; store.set('bgmOn', '1'); paint(); tryPlay(); }
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) audio.pause(); else tryPlay();
-  });
-})();
-
-// 생일 D-day: 생일 14일 전부터 당일까지, 교회 가는 날 바로 아래에 표시 (한국 시간 기준)
-function paintBirthdayDday() {
-  const el = document.getElementById('birthdayDday');
-  if (!el) return;
-  const k = kstNow();
-  const today = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
-  const list = [];
-  (students || []).forEach((st) => {
-    if (!/^\d{2}-\d{2}$/.test(String(st.birthday || ''))) return;
-    const [bm, bd] = st.birthday.split('-').map(Number);
-    for (const dy of [0, 1]) {
-      const left = Math.round((Date.UTC(k.getUTCFullYear() + dy, bm - 1, bd) - today) / 86400000);
-      if (left >= 0 && left <= 14) { list.push({ name: st.name, left }); break; }
-    }
-  });
-  list.sort((a, b) => a.left - b.left || String(a.name).localeCompare(String(b.name), 'ko'));
-  const shown = list.slice(0, 1); // 가장 가까운 한 명만 띠로 보여 주고, 나머지는 '+N' 을 누르면 펼친다
-  const key = JSON.stringify([list]);
-  if (el.dataset.k === key) return;
-  el.dataset.k = key;
-  el.classList.toggle('hidden', !list.length);
-  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const row = (b) => `<div class="bd-dday${b.left === 0 ? ' today' : ''}"><span class="bd-name">생일 ${esc(b.name)}</span><b class="dd-num">${b.left === 0 ? '오늘!' : `D-${b.left}`}</b></div>`;
-  const rest = list.slice(1);
-  el.innerHTML = '<div class="bd-line">' + shown.map(row).join('')
-    + (rest.length ? `<button type="button" class="bd-more" aria-label="생일 더 보기">+${rest.length}</button>` : '') + '</div>'
-    + (rest.length ? `<div class="bd-pop hidden">${rest.map(row).join('')}</div>` : '');
-  const mb = el.querySelector('.bd-more'), pop = el.querySelector('.bd-pop');
-  if (mb && pop) mb.addEventListener('click', (e) => { e.stopPropagation(); pop.classList.toggle('hidden'); });
-}
-document.addEventListener('click', () => document.querySelector('#birthdayDday .bd-pop')?.classList.add('hidden'));
-setInterval(paintBirthdayDday, 20000);
-
-// 교회 가는 날(매주 일요일) D-day: 오른쪽 위에 작게 표시 (한국 시간 기준)
-(function initChurchDday() {
-  const el = document.getElementById('churchDday');
-  if (!el) return;
-  const paint = () => {
-    const k = new Date(Date.now() + 9 * 3600 * 1000);
-    const dow = k.getUTCDay();
-    const left = (7 - dow) % 7;
-    const target = new Date(Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + left));
-    const label = `${target.getUTCMonth() + 1}/${target.getUTCDate()}(일)`;
-    el.innerHTML = left === 0
-      ? '<span class="dd-name">교회 가는 날</span><b class="dd-num today">D-DAY</b>'
-      : `<span class="dd-name">교회 가는 날 ${label}</span><b class="dd-num">D-${left}</b>`;
-  };
-  paint();
-  setInterval(paint, 60000);
-})();
