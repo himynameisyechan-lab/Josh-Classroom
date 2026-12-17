@@ -2432,3 +2432,12 @@ body[data-theme="spring"] .snowfall, .login-sky:has(.sky-bg[data-nw="1"]) .snowf
 .shop-tab-btn { background: #fffdf7; border-color: #e6d8b4; color: #6b5630; }
 .shop-tab-btn:hover { color: #4a3b1f; border-color: #d9be7c; }
 .shop-tab-btn.active { color: #2b1700; }
+/* 아바타 카드 이름(노란색이라 흰 카드에서 안 보였음) → 진한 금갈색 */
+.studio-preview-card .preview-top, #previewStudentName { color: #8a5a12; }
+.studio-preview-card .save-status { color: #1f8a5c; }
+.studio-preview-card .equipped-summary { color: #8a7650; }
+/* 상점: 짙은 남색 '보유 중' 버튼과 보라 그림칸을 아이보리 톤으로 맞춤 */
+.buy-btn.owned { background: #fbf3dc; color: #6b5630; border: 1px solid #e6d8b4; }
+.buy-btn.owned:hover { filter: brightness(.98); }
+.shop-item-card:not(.legendary) .cloth-art-box { background: #fbf6e9; }
+.shop-item-card:not(.legendary) { border-color: #ece1c4; }
