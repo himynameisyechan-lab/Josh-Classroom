@@ -1,0 +1,14 @@
+{
+  "name": "dreamtree-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "optimize-models": "node optimize-models.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.1.1",
+    "@gltf-transform/extensions": "^4.1.1",
+    "@gltf-transform/functions": "^4.1.1",
+    "sharp": "^0.33.5"
+  }
+}
