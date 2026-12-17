@@ -1177,6 +1177,11 @@ let teacherChatClearedAt = getLocalClearedAt('teacher');
 let students = [];
 let messages = [];
 let currentSession = null;
+// 지금 로그인한 학생 (선생님이면 null). 말씀 보상처럼 화면 코드 밖에서도 쓰므로 맨 위에 둔다
+function getLoggedInStudent() {
+  if (!currentSession || currentSession.role !== 'student') return null;
+  return students.find((s) => s.id === currentSession.studentId) || null;
+}
 let currentStudioMode = 'wardrobe';
 let currentWardrobeCategory = 'all';
 let currentShopCategory = 'all';
@@ -1730,11 +1735,6 @@ document.addEventListener('DOMContentLoaded', () => {
     effects: [],
     initialized: false
   };
-
-  function getLoggedInStudent() {
-    if (!currentSession || currentSession.role !== 'student') return null;
-    return students.find((s) => s.id === currentSession.studentId) || null;
-  }
 
   function getEffectiveAvatar(student) {
     if (!student) return null;
@@ -6991,7 +6991,7 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   const audio = new Audio('./bgm/bgm.mp3?v=224');
   audio.loop = true;
-  audio.preload = 'auto';
+  audio.preload = 'none'; // 로그인 화면에서 3MB 를 미리 받지 않고, 재생할 때 조금씩 받는다
   let enabled = store.get('bgmOn') !== '0';
   let volume = Number(store.get('bgmVol'));
   if (!Number.isFinite(volume) || store.get('bgmVol') === null) volume = 0.35;

@@ -1,0 +1,13 @@
+{
+  "name": "dreamtree-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --config ../../firebase.json --only firestore,auth --project demo-dreamtree \"node run.mjs\""
+  },
+  "devDependencies": {
+    "firebase": "10.12.2",
+    "firebase-tools": "^13.29.0",
+    "three": "0.160.0"
+  }
+}
