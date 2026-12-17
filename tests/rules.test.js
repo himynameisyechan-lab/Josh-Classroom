@@ -131,3 +131,55 @@ test('선생님은 예전 loginId 를 accounts 로 옮기고 학생 문서에서
   b.update(doc(db, `${S}/A`), { loginId: deleteField() });
   await assertSucceeds(b.commit());
 });
+
+// ---- 퀴즈 보상: 앱이 보내는 값 그대로 (한 판 5문제, 정답당 20코인, 하루 100코인, 순위는 하루 3판) ----
+async function readAdmin(uid) {
+  let d;
+  await env.withSecurityRulesDisabled(async (ctx) => { d = (await getDoc(doc(ctx.firestore(), `${S}/${uid}`))).data(); });
+  return d;
+}
+async function quizRound(db, uid, correct) {
+  const day = kstDay();
+  const mk = monthKey();
+  const ref = doc(db, `${S}/${uid}`);
+  const d = await readAdmin(uid);
+  const earned = d.gameDay === day ? Number(d.gameEarned || 0) : 0;
+  const granted = Math.max(0, Math.min(correct * 20, 100 - earned));
+  const rounds = d.quizDay === day ? Number(d.quizRounds || 0) : 0;
+  const patch = {};
+  if (rounds < 3) {
+    const scores = { ...(d.quizScores || {}) };
+    scores[mk] = Number(scores[mk] || 0) + correct;
+    Object.assign(patch, { quizScores: scores, quizDay: day, quizRounds: rounds + 1 });
+  }
+  if (granted > 0) Object.assign(patch, { coins: d.coins + granted, gameDay: day, gameEarned: earned + granted });
+  if (!Object.keys(patch).length) return { granted, skipped: true };
+  await updateDoc(ref, patch);
+  return { granted };
+}
+test('퀴즈: 첫 판 3문제 정답이면 60코인', async () => {
+  await assertSucceeds(quizRound(as('A'), 'A', 3));
+  const d = await readAdmin('A');
+  if (d.coins !== 560) throw new Error(`coins ${d.coins}`);
+});
+test('퀴즈: 하루 여러 판 → 100코인까지 받고, 그 뒤엔 점수만', async () => {
+  await assertSucceeds(quizRound(as('A'), 'A', 3)); // +60
+  await assertSucceeds(quizRound(as('A'), 'A', 5)); // +40 (하루 100 채움)
+  await assertSucceeds(quizRound(as('A'), 'A', 5)); // 코인 0, 점수만 (3판째)
+  const d = await readAdmin('A');
+  if (d.coins !== 600 || d.gameEarned !== 100 || d.quizRounds !== 3) throw new Error(JSON.stringify(d));
+});
+test('퀴즈: 4판째부터는 코인도 점수도 안 바뀜 (보낼 것이 없음)', async () => {
+  for (let i = 0; i < 3; i += 1) await quizRound(as('A'), 'A', 5);
+  const r = await quizRound(as('A'), 'A', 5);
+  if (!r.skipped) throw new Error('4판째에 무언가 썼음');
+});
+test('선생님 코인 지급·차감은 된다', async () => {
+  const { increment } = await import('firebase/firestore');
+  await assertSucceeds(updateDoc(doc(as('T'), `${S}/A`), { coins: increment(100) }));
+  await assertSucceeds(updateDoc(doc(as('T'), `${S}/A`), { coins: increment(-30) }));
+});
+test('하루 첫 접속 기록은 된다', async () => {
+  const mk = monthKey();
+  await assertSucceeds(updateDoc(doc(as('A'), `${S}/A`), { lastLoginDay: kstDay(), loginCounts: { [mk]: 1 } }));
+});
