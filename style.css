@@ -2531,3 +2531,50 @@ body:has(#mainApp:not(.hidden)) #bgmControl { display: none; }
 /* 흰 카드 안의 제목·설명 글씨도 진한 갈색으로 */
 .section-card h3, .custom-block h3, .teacher-card h3, .section-title-row h3 { color: var(--brown) !important; }
 .section-card .hint-inline, .section-card .panel-desc, .teacher-card .panel-desc, .section-card p { color: var(--brown-soft); }
+
+/* ===== v237 밀크 화이트로 통일 (사용자 확인): 누런 아이보리 → 크리미한 흰색 ===== */
+/* 상점·옷장·칭호·말씀 */
+.studio-preview-card .canvas-wrap, .studio-canvas { background: #fbf9f5 !important; }
+.shop-item-card:not(.legendary) { background: linear-gradient(180deg, #fffefb, #fbf8f2) !important; border-color: #ece6da !important; }
+.shop-item-card:not(.legendary) .cloth-art-box { background: #fff !important; }
+.buy-btn.owned { background: #f7f3ec !important; border-color: #ece6da !important; }
+.buy-btn:disabled:not(.owned) { background: #f4f0e8 !important; }
+.shop-tab-btn { background: #fff !important; border-color: #ece6da !important; }
+.equip-grid { background: #fbf8f2 !important; border-color: #ece6da !important; }
+.equip-slot, .inv-item { background: #fff !important; border-color: #ece6da !important; }
+.title-card { background: #fffefb; box-shadow: 0 2px 0 #f1ece2; }
+.word-stage:not(.word-full) .word-card { background: linear-gradient(160deg, #fffefb, #fbf8f2); border-color: #ece6da; }
+.word-set, .word-ref { background: #fffefb; border-color: #ece6da; }
+/* 명예의 전당·성경퀴즈·친구·실시간 모임 채팅 */
+:root { --cream: #fffefb; --cream2: #fbf8f2; --cline: #ece6da; --brown: #4a2f12; --brown-soft: #8a6c45; }
+.quiz-card, .friend-card, .hall-month { background: #fff !important; color: var(--brown); box-shadow: 0 14px 34px rgba(60, 40, 120, .18); }
+.quiz-card h3, .quiz-q, .hall-month h3, .friend-name, .hall-name { color: var(--brown); }
+.quiz-card p, .quiz-board-hint, .quiz-board-empty, .quiz-board-me { color: var(--brown-soft); }
+.quiz-progress i { background: var(--cline); }
+.quiz-progress i.now { background: #e0b65a; }
+.quiz-choice { background: var(--cream); border-color: var(--cline); color: var(--brown); }
+.quiz-rank li { background: var(--cream2); color: var(--brown); }
+.quiz-rank .rn { background: var(--cline); color: var(--brown-soft); }
+.quiz-rank li.r1 { background: linear-gradient(180deg, #fffdf6, #faf5e8); }
+.quiz-rank li.r2 { background: linear-gradient(180deg, #fdfdfb, #f5f3ee); }
+.quiz-rank li.r3 { background: linear-gradient(180deg, #fff8f2, #fbefe4); }
+.quiz-prev { background: var(--cream2); color: var(--brown); }
+.hall-cell { background: linear-gradient(180deg, var(--cream), var(--cream2)); border: 1px solid var(--cline); }
+.hall-title { color: var(--brown-soft); }
+.hall-empty { color: var(--brown-soft); }
+.hall-month h3 em { background: #f7f0de; color: #8a5a12; }
+.friend-card { border: 1px solid #f1ead8; }
+.friend-stats { background: var(--cream2); border: 1px solid var(--cline); border-radius: 14px; padding: 10px 12px !important; }
+.friend-stats li, .friend-wear { color: var(--brown); }
+.friend-stats span, .friend-wear, .friend-state { color: var(--brown-soft); }
+.friend-state.on { color: #a06a12; }
+.friend-state.on::before { background: #f5b73a; box-shadow: 0 0 6px rgba(245, 183, 58, .7); }
+.friend-gift-btn:disabled { color: var(--brown-soft); background: var(--cream2); border: 1px solid var(--cline); }
+/* 실시간 모임 채팅 (GM 말풍선은 특별해서 그대로) */
+.chat-panel { background: #fff !important; border-color: #f1ead8; }
+.chat-header strong { color: var(--brown); }
+.chat-messages { background: var(--cream2); border: 1px solid var(--cline); box-shadow: inset 0 2px 6px rgba(120, 90, 40, .08); }
+.chat-item:not(.chat-gm) { background: #fff; color: var(--brown); border: 1px solid var(--cline); box-shadow: 0 1px 3px rgba(120, 90, 40, .1); }
+.chat-item:not(.chat-gm) .chat-sender { color: #a06a12; }
+.chat-item:not(.chat-gm) .chat-time { color: var(--brown-soft); }
+.chat-form .text-input { background: var(--cream); border-color: var(--cline); color: var(--brown); }
