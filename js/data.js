@@ -72,7 +72,7 @@ export const HAIR_OPTIONS = [
 
 export const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=240';
+const COIN_IMG = './coin.webp?v=241';
 export const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -82,11 +82,15 @@ export const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoe
 // dance / jump 버튼에 연결되는 고유 동작. 배열이면 순서대로 이어서 재생 (web: 거미줄 표시)
 export const SKIN_MODELS = {
   skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', scale: 2.9, icons: ['stage', 'bow'], danceLabel: '댄스', jumpLabel: '무대인사' },
-  // webFx: 바닥 거미줄·스핀 고리·구르기 자국 / thunder: 도끼 번개·땅 칠 때 하늘 번개
+  // webFx: 바닥 거미줄·구르기 자국 / thunder: 도끼 번개·땅 칠 때 하늘 번개
   skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: ['Spin_Jump', 'Roll_Dodge'], web: true, webFx: true, scale: 2.9, icons: ['web', 'spin'], danceLabel: '거미줄 타기', jumpLabel: '스핀 점프·구르기' },
   // magic: 동작할 때 양손에 초록 마법진·손 빛, 오른손에서 은은한 에너지파
   skin_doctorevil: { file: 'items/skin_doctorevil.glb', gender: 'male', dance: 'mage_soell_cast_3', jump: 'mage_soell_cast_6', magic: true, scale: 2.9, icons: ['magic', 'beam'], danceLabel: '마법 시전', jumpLabel: '에너지파' },
-  skin_thunderhero: { file: 'items/skin_thunderhero.glb', gender: 'male', dance: 'Axe_Spin_Attack', jump: 'Thunder_Smash', thunder: true, scale: 2.9, icons: ['axe', 'bolt'], danceLabel: '도끼 회전 공격', jumpLabel: '천둥 내려찍기' }
+  skin_thunderhero: { file: 'items/skin_thunderhero.glb', gender: 'male', dance: 'Axe_Spin_Attack', jump: 'Thunder_Smash', thunder: true, scale: 2.9, icons: ['axe', 'bolt'], danceLabel: '도끼 회전 공격', jumpLabel: '천둥 내려찍기' },
+  // float: 뼈대 없는 스킨 — 둥둥 떠다니고, 버튼 동작은 코드로 (빙글빙글 / 통통 점프). glasses: 세트 효과 선글라스 위치(눈 높이 비율, 폭 나눔값, 앞쪽 비율)
+  skin_hachiwa: { file: 'items/skin_hachiwa.glb', gender: 'female', float: true, height: 2.7, scale: 2.3, glasses: { y: 0.58, w: 2.1, z: 1.08 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' },
+  skin_usa: { file: 'items/skin_usa.glb', gender: 'female', float: true, height: 2.7, scale: 2.3, glasses: { y: 0.62, w: 1.6, z: 0.95 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' },
+  skin_momong: { file: 'items/skin_momong.glb', gender: 'female', float: true, height: 2.5, scale: 2.2, glasses: { y: 0.58, w: 1.6, z: 0.95 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' }
 };
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
@@ -104,10 +108,13 @@ export const CLOTHES_CATALOG = [
   { id: 'shoes_platform', category: 'shoes', name: '룻의 플랫폼 슈즈', gender: 'female', foot: { top: 0.22, ramp: 0.05, fs: 0.99, lift: 0.06 } },
   { id: 'wings_small', category: 'wings', name: '가브리엘의 날개', gender: 'all' },
   { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' },
-  { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true, season: '2026년 12월' },
-  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true, season: '2026년 12월' },
-  { id: 'skin_doctorevil', category: 'skin', name: '닥터이블', gender: 'male', limited: true, season: '2026년 12월' },
-  { id: 'skin_thunderhero', category: 'skin', name: '천둥 히어로', gender: 'male', limited: true, season: '2026년 12월' }
+  { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true, season: '1-2월' },
+  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true, season: '1-2월' },
+  { id: 'skin_doctorevil', category: 'skin', name: '닥터이블', gender: 'male', limited: true, season: '1-2월' },
+  { id: 'skin_thunderhero', category: 'skin', name: '천둥 히어로', gender: 'male', limited: true, season: '1-2월' },
+  { id: 'skin_hachiwa', category: 'skin', name: '하치와', gender: 'female', limited: true, season: '1-2월', set: '하치와·우사·모몽 세트 효과' },
+  { id: 'skin_usa', category: 'skin', name: '우사', gender: 'female', limited: true, season: '1-2월', set: '하치와·우사·모몽 세트 효과' },
+  { id: 'skin_momong', category: 'skin', name: '모몽', gender: 'female', limited: true, season: '1-2월', set: '하치와·우사·모몽 세트 효과' }
 ].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICE_OVERRIDE[it.id] ?? ITEM_PRICING[it.category] }));
 
 export const SLOT_LABELS = {

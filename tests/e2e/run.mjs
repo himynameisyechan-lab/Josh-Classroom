@@ -30,7 +30,8 @@ const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
 // 테스트에서 캐릭터 동작을 원하는 순간에 멈춰 볼 수 있게 rig 를 꺼내 둔다 (실제 저장소 파일은 바꾸지 않음)
 function patchForTest(src) {
-  return src.replace('    group.userData.rig = rig;\n', '    group.userData.rig = rig; (window.__testRigs ||= []).push(rig);\n');
+  return src.replace('    group.userData.rig = rig;\n', '    group.userData.rig = rig; (window.__testRigs ||= []).push(rig);\n')
+    .replace('if (on !== party.on) { party.on = on;', 'window.__testParty = on; if (on !== party.on) { party.on = on;');
 }
 
 // 앱 코드에 에뮬레이터 연결을 끼워 넣는다 (실제 저장소 파일은 바꾸지 않음)
@@ -307,9 +308,11 @@ async function main() {
     const H = { 'content-type': 'application/json', authorization: 'Bearer owner' };
     const list = await (await fetch(base, { headers: H })).json();
     const me = list.documents.find((d) => d.fields?.name?.stringValue === STUDENT.name);
-    const setSkin = (id) => fetch(`${me.name.replace(/^projects\/.*?documents\//, `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/`)}?updateMask.fieldPaths=avatar.charSkin&updateMask.fieldPaths=ownedClothes`, {
+    const hair0 = me.fields?.avatar?.mapValue?.fields?.hair?.stringValue || 'short-male';
+    // 여자 전용 스킨은 머리 모양이 여자여야 입혀진다
+    const setSkin = (id, hair = hair0) => fetch(`${me.name.replace(/^projects\/.*?documents\//, `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/`)}?updateMask.fieldPaths=avatar.charSkin&updateMask.fieldPaths=avatar.hair&updateMask.fieldPaths=gender&updateMask.fieldPaths=ownedClothes`, {
       method: 'PATCH', headers: H,
-      body: JSON.stringify({ fields: { avatar: { mapValue: { fields: { charSkin: { stringValue: id } } } }, ownedClothes: { arrayValue: { values: id ? [{ stringValue: id }] : [] } } } })
+      body: JSON.stringify({ fields: { gender: { stringValue: hair.includes('female') ? 'female' : 'male' }, avatar: { mapValue: { fields: { charSkin: { stringValue: id }, hair: { stringValue: hair } } } }, ownedClothes: { arrayValue: { values: id ? [{ stringValue: id }] : [] } } } })
     }).then((x) => { if (!x.ok) throw new Error(`스킨 입히기 실패: ${x.status}`); });
     // 동작을 원하는 단계·시각에 멈추고 찍는다 (느린 테스트 컴퓨터에서도 정확하게)
     const seekShot = async (name, stage, time) => {
@@ -346,6 +349,38 @@ async function main() {
         await page.waitForTimeout(1000);
       }
     }
+    // 뼈대 없는 스킨 (하치와·우사·모몽): 둥둥 + 버튼 동작은 실제 시간으로 움직이므로 누르고 바로 찍는다
+    for (const id of ['skin_usa', 'skin_momong', 'skin_hachiwa']) {
+      await setSkin(id, 'long-female');
+      await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '빙글빙글', null, { timeout: 20000 });
+      await page.waitForTimeout(5000);
+      await page.screenshot({ path: path.join(OUT, `skin-${id}-float.png`), clip: { x: 440, y: 110, width: 400, height: 300 } });
+      await page.click('#jumpBtn');
+      await page.waitForTimeout(600);
+      await page.screenshot({ path: path.join(OUT, `skin-${id}-jump.png`), clip: { x: 440, y: 110, width: 400, height: 300 } });
+      await page.waitForTimeout(1500);
+    }
+    // 세트 효과: 우사·모몽 친구 둘을 내 옆에 접속시킨다 → 원·디스코볼·선글라스
+    const mine = await (await fetch(me.name.replace(/^projects\/.*?documents\//, `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/`), { headers: H })).json();
+    const mx = Number(mine.fields?.x?.doubleValue ?? mine.fields?.x?.integerValue ?? 0), mz = Number(mine.fields?.z?.doubleValue ?? mine.fields?.z?.integerValue ?? 0);
+    const friend = (uid, name, skin, dx, on) => fetch(`${base}/${uid}`, {
+      method: 'PATCH', headers: H,
+      body: JSON.stringify({ fields: {
+        name: { stringValue: name }, gender: { stringValue: 'female' }, coins: { integerValue: '0' }, x: { doubleValue: mx + dx }, z: { doubleValue: mz }, rot: { doubleValue: 0 },
+        online: { booleanValue: on }, lastSeen: { integerValue: String(on ? Date.now() : 0) }, chatClearedAt: { integerValue: '0' },
+        ownedClothes: { arrayValue: { values: [{ stringValue: skin }] } },
+        avatar: { mapValue: { fields: { skin: { stringValue: 'cream' }, hair: { stringValue: 'long-female' }, hairColor: { stringValue: 'black' }, outfit: { stringValue: '' }, shoes: { stringValue: '' }, wings: { stringValue: '' }, charSkin: { stringValue: skin } } } }
+      } })
+    }).then((x) => { if (!x.ok) throw new Error(`친구 만들기 실패: ${x.status}`); });
+    await friend('partyUsa', '우사친구', 'skin_usa', -3.2, true);
+    await friend('partyMomong', '모몽친구', 'skin_momong', 3.2, true);
+    await page.waitForFunction(() => window.__testParty === true, null, { timeout: 40000 });
+    await page.waitForTimeout(6000);
+    await page.screenshot({ path: path.join(OUT, 'skin-party.png') });
+    log.party = await page.evaluate(() => window.__testParty);
+    await friend('partyUsa', '우사친구', 'skin_usa', -3.2, false);
+    await friend('partyMomong', '모몽친구', 'skin_momong', 3.2, false);
+    await page.waitForFunction(() => window.__testParty === false, null, { timeout: 40000 });
     await setSkin('');
     await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '춤', null, { timeout: 20000 });
   }

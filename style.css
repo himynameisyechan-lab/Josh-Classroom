@@ -2578,3 +2578,6 @@ body:has(#mainApp:not(.hidden)) #bgmControl { display: none; }
 .chat-item:not(.chat-gm) .chat-sender { color: #a06a12; }
 .chat-item:not(.chat-gm) .chat-time { color: var(--brown-soft); }
 .chat-form .text-input { background: var(--cream); border-color: var(--cline); color: var(--brown); }
+
+/* v241: 세트 효과 안내 (하치와·우사·모몽) */
+.season-card .season-set { margin: 2px 0 4px; font-size: 12px; font-weight: 700; color: #a06a12; text-align: center; }

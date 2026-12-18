@@ -18,13 +18,14 @@ service cloud.firestore {
       'outfit_hoodie': 200, 'outfit_windbreaker': 200, 'outfit_cargo': 200, 'outfit_suit': 200, 'outfit_tennis': 200, 'outfit_esther': 200,
       'shoes_sneakers': 100, 'shoes_boots': 100, 'shoes_platform': 100,
       'wings_small': 1500, 'wings_archangel': 3000,
-      'skin_kpopstar': 1000, 'skin_spiderhero': 1000, 'skin_doctorevil': 1000, 'skin_thunderhero': 1000
+      'skin_kpopstar': 1000, 'skin_spiderhero': 1000, 'skin_doctorevil': 1000, 'skin_thunderhero': 1000,
+      'skin_hachiwa': 1000, 'skin_usa': 1000, 'skin_momong': 1000
     }; }
     // 슬롯별로 입을 수 있는 아이템 (다른 슬롯 아이템을 끼워 넣는 것을 막음)
     function slotItems(slot) {
       return slot == 'outfit' ? ['outfit_hoodie', 'outfit_windbreaker', 'outfit_cargo', 'outfit_suit', 'outfit_tennis', 'outfit_esther']
         : slot == 'shoes' ? ['shoes_sneakers', 'shoes_boots', 'shoes_platform']
-        : slot == 'charSkin' ? ['skin_kpopstar', 'skin_spiderhero', 'skin_doctorevil', 'skin_thunderhero']
+        : slot == 'charSkin' ? ['skin_kpopstar', 'skin_spiderhero', 'skin_doctorevil', 'skin_thunderhero', 'skin_hachiwa', 'skin_usa', 'skin_momong']
         : ['wings_small', 'wings_archangel'];
     }
     // 예전 기본 신발 값이 남아 있는 학생 문서도 통과시키기 위한 호환용 (구매 항목 아님)
