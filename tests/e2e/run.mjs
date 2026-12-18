@@ -227,6 +227,36 @@ async function main() {
   await shot('04-student-classroom');
   await auditText(page, 'classroom');
 
+  step('예배당 입구 문으로 나가서 하늘 섬 → 다시 들어오기');
+  await page.evaluate(() => document.activeElement?.blur?.());
+  // 문 가운데(x≈0)로 먼저 옮긴 뒤 아래(문 쪽)로 걷는다
+  const sx = await page.evaluate(async () => {
+    const url = performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('/js/state.js'));
+    window.__e2eState = await import(url);
+    return window.__e2eState.getLoggedInStudent()?.x ?? 0;
+  });
+  if (Math.abs(sx) > 1.5) {
+    const key = sx < 0 ? 'ArrowRight' : 'ArrowLeft';
+    await page.keyboard.down(key);
+    await page.waitForFunction(() => Math.abs(window.__e2eState.getLoggedInStudent()?.x ?? 0) < 1.5, null, { timeout: 20000, polling: 50 });
+    await page.keyboard.up(key);
+  }
+  await page.keyboard.down('ArrowDown');
+  await page.waitForSelector('.island-fade', { state: 'attached', timeout: 30000 }).catch(() => {});
+  await page.keyboard.up('ArrowDown');
+  if (!(await page.$('.island-fade'))) throw new Error('예배당 문으로 나가지 못함');
+  await page.waitForFunction(() => !document.querySelector('.island-fade.show'), null, { timeout: 60000 });
+  await page.waitForTimeout(2500);
+  await shot('04b-island');
+  if (!((await page.evaluate(() => window.__e2eState.getLoggedInStudent()?.x ?? 0)) > 150)) throw new Error('하늘 섬으로 옮겨지지 않음');
+  await page.keyboard.down('ArrowUp');
+  await page.waitForSelector('.island-fade.show', { timeout: 20000 }).catch(() => {});
+  await page.keyboard.up('ArrowUp');
+  await page.waitForFunction(() => !document.querySelector('.island-fade.show'), null, { timeout: 20000 });
+  await page.waitForTimeout(1000);
+  await shot('04c-back-in-chapel');
+  if (!((await page.evaluate(() => window.__e2eState.getLoggedInStudent()?.x ?? 0)) < 150)) throw new Error('예배당으로 돌아오지 못함');
+
   step('화면 크기별 3D 교실 위치');
   log.layout = {};
   for (const [w, h] of [[1280, 800], [1366, 768], [1920, 1080], [1024, 768], [820, 1180], [390, 844], [360, 740]]) {

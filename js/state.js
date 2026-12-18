@@ -1,7 +1,7 @@
 // 여러 파일이 함께 읽고 바꾸는 앱 상태 (로그인 정보, 학생 목록 등)
 import { setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { MAX_STUDENTS, ONLINE_TIMEOUT_MS, classroomDocRef } from './firebase.js?v=248';
-import { getLocalClearedAt } from './data.js?v=248';
+import { MAX_STUDENTS, ONLINE_TIMEOUT_MS, classroomDocRef } from './firebase.js?v=249';
+import { getLocalClearedAt } from './data.js?v=249';
 
 export const state = {
   loginIdById: new Map(),
