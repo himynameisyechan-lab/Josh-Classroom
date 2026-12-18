@@ -32,7 +32,8 @@ const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 function patchForTest(src) {
   return src.replace('    group.userData.rig = rig;\n', '    group.userData.rig = rig; (window.__testRigs ||= []).push(rig);\n')
     .replace('if (on !== party.on) { party.on = on;', 'window.__testParty = on; if (on !== party.on) { party.on = on;')
-    .replace('studio3D.avatarGroup.rotation.y = studioDrag.yaw;', 'studio3D.avatarGroup.rotation.y = studioDrag.yaw; window.__testStudioYaw = studioDrag.yaw;');
+    .replace('studio3D.avatarGroup.rotation.y = studioDrag.yaw;', 'studio3D.avatarGroup.rotation.y = studioDrag.yaw; window.__testStudioYaw = studioDrag.yaw;')
+    .replace('wordState.quiz = { day: kstToday(),', 'wordState.quiz = window.__testWQ = { day: kstToday(),');
 }
 
 // 앱 코드에 에뮬레이터 연결을 끼워 넣는다 (실제 저장소 파일은 바꾸지 않음)
@@ -409,6 +410,30 @@ async function main() {
       await page.waitForFunction(() => window.__testStudioYaw === 0, null, { timeout: 20000 });
       log.studioDrag = { y0, y1, y2 };
       if (!(y0 === 0 && y1 > 0.5 && Math.abs(y2 - y1) < 1e-6)) throw new Error('옷장 돌리기 이상: ' + JSON.stringify(log.studioDrag));
+    }
+    // 오늘의 말씀: 끝까지 읽은 뒤 빈칸 퀴즈 (한 번 틀리고 다 맞히면 40코인)
+    if (btn === 'wordTabBtn') {
+      for (let i = 0; i < 40 && await page.locator('#wordNext:not([disabled])').count(); i++) { await page.click('#wordNext'); await page.waitForTimeout(200); }
+      await page.waitForSelector('#wordQuizGo', { timeout: 20000 });
+      await shot('11b-word-quiz-start');
+      await page.click('#wordQuizGo');
+      let first = true;
+      for (let i = 0; i < 10; i++) {
+        const q = await page.evaluate(() => { const w = window.__testWQ; return w && w.status === 'play' ? { stem: w.qs[w.at].stem, at: w.at } : null; });
+        if (!q) break;
+        if (first) {
+          await page.locator('.wq-ch').filter({ hasNotText: q.stem }).first().click();
+          await page.waitForTimeout(400);
+          await shot('11c-word-quiz-wrong');
+          first = false;
+        }
+        await page.locator('.wq-ch').filter({ hasText: new RegExp(`^${q.stem}$`) }).click();
+        await page.waitForFunction((at) => window.__testWQ.at > at || window.__testWQ.status !== 'play', q.at, { timeout: 10000 });
+      }
+      await page.waitForFunction(() => ['got', 'already', 'fail'].includes(window.__testWQ?.status), null, { timeout: 20000 });
+      log.wordQuiz = await page.evaluate(() => ({ status: window.__testWQ.status, got: window.__testWQ.got, n: window.__testWQ.qs.length, wrong: window.__testWQ.wrong }));
+      await shot('11d-word-quiz-done');
+      if (log.wordQuiz.status !== 'got' || log.wordQuiz.got !== 40) throw new Error('말씀 퀴즈 이상: ' + JSON.stringify(log.wordQuiz));
     }
     // 색 조합 비교용: PALETTE_DIR 에 있는 css 를 하나씩 입혀서 찍어 본다 (평소 테스트에는 영향 없음)
     if (process.env.PALETTE_DIR && (btn === 'wardrobeTabBtn' || btn === 'shopTabBtn')) {

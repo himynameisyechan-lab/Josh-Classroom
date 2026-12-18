@@ -96,6 +96,14 @@ service cloud.firestore {
         && resource.data.get('wordDay', 0) != today()
         && request.resource.data.coins == resource.data.coins + 50;
     }
+    // 말씀 빈칸 퀴즈: 그날 말씀을 끝까지 읽은 뒤 하루 한 번, 20·30·40·50코인 중 하나
+    function validWordQuiz() {
+      return changed().hasOnly(['coins', 'wordQuizDay'])
+        && resource.data.get('wordDay', 0) == today()
+        && request.resource.data.wordQuizDay == today()
+        && resource.data.get('wordQuizDay', 0) != today()
+        && (request.resource.data.coins - resource.data.coins) in [20, 30, 40, 50];
+    }
     // 춤 / 점프 동작 신호: 내 문서에 emote 와 emoteAt 만, 이전 신호보다 1.5초 이상 뒤에만
     function validEmote() {
       return changed().hasOnly(['emote', 'emoteAt'])
@@ -187,7 +195,7 @@ service cloud.firestore {
         allow update: if isTeacher() || validGiftReceive(uid) || (signedIn() && request.auth.uid == uid && (
           validSelfState()
           || validPurchase()
-          || validQuizRound() || validWordReward() || validDailyLogin() || validGiftSend() || validEmote()));
+          || validQuizRound() || validWordReward() || validWordQuiz() || validDailyLogin() || validGiftSend() || validEmote()));
       }
       match /gifts/{giftId} {
         allow read: if isMember();

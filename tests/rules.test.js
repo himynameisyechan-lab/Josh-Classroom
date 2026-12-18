@@ -121,6 +121,24 @@ test('닥터이블을 싸게(코인을 덜 내고) 사는 것은 막힌다', asy
 test('말씀 보상은 그대로 된다', async () => {
   await assertSucceeds(updateDoc(doc(as('A'), `${S}/A`), { coins: 550, wordDay: kstDay() }));
 });
+test('말씀 퀴즈: 말씀을 읽은 날 40코인 받기는 된다', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `${S}/A`), { coins: 500, wordDay: kstDay() }));
+  await assertSucceeds(updateDoc(doc(as('A'), `${S}/A`), { coins: 540, wordQuizDay: kstDay() }));
+});
+test('말씀 퀴즈: 하루 두 번은 안 된다', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `${S}/A`), { coins: 500, wordDay: kstDay(), wordQuizDay: kstDay() }));
+  await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 550, wordQuizDay: kstDay() }));
+});
+test('말씀 퀴즈: 50코인보다 많이, 또는 20·30·40·50 이 아닌 코인은 안 된다', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `${S}/A`), { coins: 500, wordDay: kstDay() }));
+  await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 560, wordQuizDay: kstDay() }));
+  await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 515, wordQuizDay: kstDay() }));
+  await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 510, wordQuizDay: kstDay() }));
+});
+test('말씀 퀴즈: 말씀을 안 읽은 날에는 안 된다', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `${S}/A`), { coins: 500, wordDay: kstDay() - 1 }));
+  await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 550, wordQuizDay: kstDay() }));
+});
 test('학생은 자기 코인을 마음대로 늘릴 수 없다', async () => {
   await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 99999 }));
 });

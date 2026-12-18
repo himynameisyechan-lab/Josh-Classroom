@@ -1,7 +1,7 @@
 // 오늘의 말씀 (성경 보기, 말씀 보상)
 import { doc, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { db, studentsColRef } from './firebase.js?v=244';
-import { getLoggedInStudent, state } from './state.js?v=244';
+import { db, studentsColRef } from './firebase.js?v=245';
+import { getLoggedInStudent, state } from './state.js?v=245';
 
 // ===== 오늘의 말씀 (개역한글) =====
 let bibleIndex = null;
@@ -12,7 +12,7 @@ const wordEsc = (s) => String(s).replace(/[&<>"]/g, (m) => ({ '&': '&amp;', '<':
 
 async function bibleLoadIndex() {
   if (bibleIndex) return bibleIndex;
-  const r = await fetch('./bible/index.json?v=244');
+  const r = await fetch('./bible/index.json?v=245');
   bibleIndex = await r.json();
   return bibleIndex;
 }
@@ -22,7 +22,7 @@ async function bibleLoadBook(bi) {
   if (bibleCache[bi]) return bibleCache[bi];
   const g = BIBLE_GROUPS.findIndex(([a, b]) => bi >= a && bi <= b) + 1;
   if (!bibleGroupLoading[g]) {
-    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=244`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
+    bibleGroupLoading[g] = fetch(`./bible/g${g}.json?v=245`).then((r) => { if (!r.ok) throw new Error('본문 파일 없음'); return r.json(); })
       .then((d) => { Object.keys(d).forEach((k) => { bibleCache[Number(k)] = d[k]; }); }).catch((e) => { bibleGroupLoading[g] = null; throw e; });
   }
   await bibleGroupLoading[g];
@@ -158,6 +158,7 @@ async function claimWordReward() {
     await runTransaction(db, async (tx) => {
       const d = (await tx.get(ref)).data();
       if (!d) throw new Error('학생 정보를 찾을 수 없습니다.');
+      wordState.quizDoneDay = Number(d.wordQuizDay || 0);
       if (d.wordDay === day) { status = 'already'; return; }
       tx.update(ref, { coins: Number(d.coins || 0) + WORD_REWARD, wordDay: day });
       status = 'got';
@@ -170,6 +171,7 @@ async function claimWordReward() {
 export async function renderWordViewer() {
   const view = document.getElementById('wordViewer');
   if (!view) return;
+  if (wordState.quiz && wordState.quiz.day === kstToday() && state.currentSession?.role === 'student') { renderWordQuiz(view); return; }
   const w = effectiveWord();
   const isTeacher = state.currentSession?.role === 'teacher';
   const nowEl = document.getElementById('wsNow');
@@ -208,6 +210,16 @@ export async function renderWordViewer() {
       const el = document.getElementById('wordReward');
       if (!el || !st || st === 'pending') return;
       el.textContent = st === 'got' ? `${WORD_REWARD}코인을 받았어요!` : st === 'already' ? '오늘 말씀 코인은 이미 받았어요.' : '코인을 저장하지 못했어요. 다시 마지막 절을 열어 보세요.';
+      if (st !== 'got' && st !== 'already') return;
+      const box = document.createElement('div');
+      box.className = 'wq-start';
+      if (wordState.quizDoneDay === kstToday()) box.innerHTML = '<div class="word-done">오늘 말씀 퀴즈도 다 풀었어요!</div>';
+      else {
+        box.innerHTML = `<button type="button" class="wbtn wq-go" id="wordQuizGo">말씀 퀴즈 풀고 ${WQ_MAX}코인 더 받기</button><div class="wq-note">하루 한 번 · 틀릴 때마다 −${WQ_STEP} · 최소 ${WQ_MIN}코인</div>`;
+        box.querySelector('#wordQuizGo').onclick = () => startWordQuiz(list, w);
+      }
+      el.after(box);
+      fitWordText();
     });
   }
   fitWordText();
@@ -215,6 +227,189 @@ export async function renderWordViewer() {
   if (wf) wf.onclick = () => wordToggleFull();
   document.getElementById('wordPrev').onclick = () => { wordState.pos -= 1; renderWordViewer(); };
   document.getElementById('wordNext').onclick = () => { wordState.pos += 1; renderWordViewer(); };
+}
+
+// ===== 말씀 빈칸 퀴즈 (말씀을 끝까지 읽은 뒤 하루 한 번, 최대 50코인) =====
+const WQ_MAX = 50, WQ_STEP = 10, WQ_MIN = 20, WQ_COUNT = 3;
+const kstToday = () => Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000);
+// 낱말 끝의 조사를 떼어 내서 빈칸에는 낱말만, 조사는 그대로 보이게 한다 (조사만 보고 답을 맞히지 못하게)
+const WQ_PARTICLES = ['으로부터', '에게서', '께서는', '에게는', '에서는', '으로', '에게', '께서', '에서', '까지', '부터', '보다', '처럼', '마다', '이요', '이며', '이니', '와', '과', '을', '를', '이', '가', '은', '는', '의', '에', '도', '로', '께'];
+const WQ_SKIP = new Set(['그리', '무엇보다', '어디', '아무것', '무엇', '무엇임', '것들', '것임', '날에', '들어', '자들', '제일', '사람들', '너희', '우리', '저희', '그들', '그가', '내가', '네가', '나의', '너의', '이것', '그것', '저것', '모든', '무릇', '그러므로', '그런즉', '이는', '아무', '자기', '누구', '무엇', '여기', '거기', '때', '것', '자', '중', '안', '날']);
+const WQ_POOL = ['사랑', '은혜', '평강', '믿음', '소망', '기쁨', '진리', '생명', '구원', '지혜', '능력', '말씀', '영광', '찬송', '기도', '하늘', '마음', '감사', '빛', '길', '복', '용서', '위로', '목자', '나라', '열매', '천국', '세상'];
+const wqShuffle = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+
+// 말씀 한 절에서 빈칸으로 쓸 만한 낱말들을 찾는다 (조사가 붙은 이름씨 위주)
+const WQ_KEEP = ['그리스도', '여호와', '하나님', '예수', '아버지', '성령', '예루살렘', '사마리아'];
+const wqBadStem = (st) => !WQ_POOL.includes(st) && WQ_KEEP.indexOf(st) < 0 && (st.length < 1 || st.length > 4 || WQ_SKIP.has(st) || (st.length === 1 && !WQ_POOL.includes(st))
+  || /^(하|그러|이러|이같|그같|저러)/.test(st) || /것|[기게고며시서니지라하가까대므같든었들께에어았웠르리거끗]$/.test(st));
+function wqCandidates(text) {
+  const out = [];
+  const parts = String(text).split(/(\s+)/);
+  parts.forEach((tok, idx) => {
+    if (/^\s*$/.test(tok)) return;
+    const m = tok.match(/^([가-힣]+)([^가-힣]*)$/);
+    if (!m) return;
+    const word = m[1];
+    let stem = null;
+    const keep = WQ_KEEP.find((k) => word.startsWith(k) && (word === k || WQ_PARTICLES.some((p) => word.slice(k.length).startsWith(p))));
+    if (keep) stem = keep;
+    else if (WQ_POOL.includes(word)) stem = word;
+    else {
+      // 조사를 한두 번 떼어 낸다 (어깨에는 → 어깨, 아버지께로 → 아버지)
+      let st = word, n = 0;
+      for (let k = 0; k < 2; k += 1) {
+        const p = WQ_PARTICLES.find((x) => st.endsWith(x) && st.length - x.length >= 1);
+        if (!p) break;
+        st = st.slice(0, st.length - p.length); n += 1;
+        if (!/[에께]$/.test(st)) break;
+      }
+      if (n) stem = st;
+    }
+    if (!stem || wqBadStem(stem)) return;
+    out.push({ idx, stem, rest: word.slice(stem.length) + m[2] });
+  });
+  return out;
+}
+
+function startWordQuiz(list, w) {
+  const all = [];
+  list.forEach((v, vi) => wqCandidates(v.t).forEach((c) => all.push({ ...c, vi })));
+  // 같은 낱말은 한 번만, 여러 절이면 되도록 다른 절에서 고른다
+  const seen = new Set();
+  const picks = [];
+  const order = wqShuffle(all);
+  for (const pass of [0, 1]) {
+    for (const c of order) {
+      if (picks.length >= WQ_COUNT || seen.has(c.stem)) continue;
+      if (pass === 0 && picks.some((p) => p.vi === c.vi) && list.length > 1) continue;
+      seen.add(c.stem); picks.push(c);
+    }
+  }
+  // 빈칸을 만들 낱말이 모자라면(짧은 말씀) 두 글자 이상 낱말로 채운다: 먼저 움직씨 같지 않은 것, 그래도 없으면 아무거나
+  for (const loose of [false, true]) {
+    if (picks.length) break;
+    list.forEach((v, vi) => String(v.t).split(/(\s+)/).forEach((tok, idx) => {
+      const m = tok.match(/^([가-힣]{2,4})([^가-힣]*)$/);
+      if (m && picks.length < WQ_COUNT && !seen.has(m[1]) && (loose || !wqBadStem(m[1]))) { seen.add(m[1]); picks.push({ idx, stem: m[1], rest: m[2], vi }); }
+    }));
+  }
+  if (!picks.length) return;
+  picks.sort((a, b) => a.vi - b.vi || a.idx - b.idx);
+  const stems = [...new Set(all.map((c) => c.stem))];
+  const qs = picks.map((p) => {
+    const others = wqShuffle(stems.filter((x) => x !== p.stem)).slice(0, 1);
+    const pool = wqShuffle(WQ_POOL.filter((x) => x !== p.stem && !others.includes(x)));
+    const wrong = [...others, ...pool].slice(0, 3);
+    return { ...p, choices: wqShuffle([p.stem, ...wrong]), tried: [] };
+  });
+  wordState.quiz = { day: kstToday(), list, ref: wordRefLabel(w), multi: w.c1 !== w.c2, qs, at: 0, wrong: 0, status: 'play' };
+  renderWordViewer();
+}
+
+const wqCoins = (q) => Math.max(WQ_MIN, WQ_MAX - WQ_STEP * q.wrong);
+
+// 문제 화면에 보여 줄 말씀 (빈칸 자리만 바꿔서)
+function wqVerseHtml(q, vi, fill) {
+  const parts = String(q.list[vi].t).split(/(\s+)/);
+  const blanks = q.qs.filter((x) => x.vi === vi);
+  return parts.map((tok, idx) => {
+    const b = blanks.find((x) => x.idx === idx);
+    if (!b) return wordEsc(tok);
+    const done = fill === 'all' || (fill === 'done' && q.qs.indexOf(b) < q.at);
+    const cur = q.qs[q.at] === b && fill !== 'all';
+    if (!done && !cur) return wordEsc(tok);
+    return `<span class="wq-blank${done ? ' ok' : ''}">${done ? wordEsc(b.stem) : '&nbsp;'}</span>${wordEsc(b.rest)}`;
+  }).join('');
+}
+
+const WQ_STAR = '<svg class="wq-star" viewBox="0 0 120 120" aria-hidden="true"><circle cx="18" cy="30" r="5" fill="#f28ab2"/><circle cx="102" cy="26" r="4" fill="#7cc4f2"/><circle cx="96" cy="92" r="5" fill="#8fd6a0"/><circle cx="24" cy="94" r="4" fill="#c7a4f2"/><rect x="10" y="58" width="10" height="4" rx="2" fill="#f5b73a" transform="rotate(-30 15 60)"/><rect x="100" y="58" width="10" height="4" rx="2" fill="#f28ab2" transform="rotate(30 105 60)"/><path d="M60 14l12.9 26.2 28.9 4.2-20.9 20.4 4.9 28.8L60 80.1 34.2 93.6l4.9-28.8L18.2 44.4l28.9-4.2z" fill="url(#wqg)" stroke="#c98a1c" stroke-width="3" stroke-linejoin="round"/><defs><linearGradient id="wqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#f5b73a"/></linearGradient></defs></svg>';
+
+function renderWordQuiz(view) {
+  const q = wordState.quiz;
+  const coins = wqCoins(q);
+  if (q.status === 'play') {
+    const cur = q.qs[q.at];
+    const v = q.list[cur.vi];
+    const vlabel = v.e > v.s ? `${v.s}~${v.e}절` : `${v.s}절`;
+    view.innerHTML = `
+      <div class="word-card wq-card">
+        <div class="wq-top"><span class="wq-step">문제 ${q.at + 1} / ${q.qs.length}</span><span class="wq-coin">${coins < WQ_MAX ? `<s>${WQ_MAX}</s> ` : ''}${coins}코인</span></div>
+        <div class="wq-ask">빈칸에 들어갈 말은?</div>
+        <div class="wq-ref">${wordEsc(q.ref)}${q.list.length > 1 ? ` · ${wordEsc(q.multi ? `${v.c}장 ${vlabel}` : vlabel)}` : ''}</div>
+        <div class="word-tx wq-tx">${wqVerseHtml(q, cur.vi, 'done')}</div>
+        <div class="wq-choices">${cur.choices.map((c) => `<button type="button" class="wq-ch${cur.tried.includes(c) ? ' no' : ''}" data-c="${wordEsc(c)}" ${cur.tried.includes(c) ? 'disabled' : ''}>${wordEsc(c)}</button>`).join('')}</div>
+        <div class="wq-msg" id="wqMsg">${cur.tried.length ? `아쉬워요! 다시 골라 보세요 (−${WQ_STEP}코인)` : ''}</div>
+      </div>`;
+    view.querySelectorAll('.wq-ch').forEach((btn) => {
+      btn.onclick = () => {
+        if (q.lock) return;
+        const c = btn.dataset.c;
+        if (c === cur.stem) {
+          q.lock = true;
+          btn.classList.add('yes');
+          const bl = view.querySelector('.wq-blank');
+          if (bl) { bl.textContent = cur.stem; bl.classList.add('ok'); }
+          setTimeout(() => {
+            q.lock = false;
+            q.at += 1;
+            if (q.at >= q.qs.length) { q.status = 'saving'; renderWordViewer(); claimWordQuiz(); } else renderWordViewer();
+          }, 800);
+        } else {
+          if (!cur.tried.includes(c)) { cur.tried.push(c); q.wrong += 1; }
+          renderWordViewer();
+        }
+      };
+    });
+    fitWordText();
+    return;
+  }
+  const sameVerse = q.qs.every((x) => x.vi === q.qs[0].vi);
+  const wrongText = q.wrong ? `${q.qs.length}문제 중 ${q.wrong}번 틀렸어요` : '한 번도 안 틀렸어요!';
+  const msg = q.status === 'saving' ? '코인을 저장하는 중…'
+    : q.status === 'got' ? `${q.got}코인을 더 받았어요!`
+    : q.status === 'already' ? '오늘 말씀 퀴즈 코인은 이미 받았어요.'
+    : '코인을 저장하지 못했어요.';
+  view.innerHTML = `
+    <div class="word-card wq-card wq-end">
+      ${WQ_STAR}
+      <div class="wq-big">말씀 퀴즈 성공!</div>
+      <div class="wq-sub">${wrongText}</div>
+      ${sameVerse ? `<div class="word-tx wq-tx wq-small">${wqVerseHtml(q, q.qs[0].vi, 'all')}</div>` : `<div class="wq-chips">${q.qs.map((x) => `<span class="wq-blank ok">${wordEsc(x.stem)}</span>`).join('')}</div>`}
+      <div class="wq-big wq-gold">${msg}</div>
+      ${q.status === 'got' ? `<div class="wq-sub">오늘 받은 코인: 읽기 ${WORD_REWARD} + 퀴즈 ${q.got} = ${WORD_REWARD + q.got}코인</div>` : ''}
+      ${q.status === 'fail' ? '<button type="button" class="wbtn" id="wqRetry">다시 저장하기</button>' : ''}
+      ${q.status !== 'saving' ? '<button type="button" class="wbtn ghost wq-back" id="wqBack">말씀으로 돌아가기</button>' : ''}
+    </div>`;
+  const rb = document.getElementById('wqRetry');
+  if (rb) rb.onclick = () => { q.status = 'saving'; renderWordViewer(); claimWordQuiz(); };
+  const bb = document.getElementById('wqBack');
+  if (bb) bb.onclick = () => { wordState.quiz = null; renderWordViewer(); };
+  fitWordText();
+}
+
+async function claimWordQuiz() {
+  const q = wordState.quiz;
+  const stu = getLoggedInStudent();
+  if (!q || !stu) return;
+  const day = q.day;
+  const reward = wqCoins(q);
+  let status = 'fail';
+  try {
+    const ref = doc(studentsColRef, stu.id);
+    await runTransaction(db, async (tx) => {
+      const d = (await tx.get(ref)).data();
+      if (!d) throw new Error('학생 정보를 찾을 수 없습니다.');
+      if (d.wordQuizDay === day) { status = 'already'; return; }
+      if (d.wordDay !== day) throw new Error('오늘 말씀을 먼저 끝까지 읽어야 해요.');
+      tx.update(ref, { coins: Number(d.coins || 0) + reward, wordQuizDay: day });
+      status = 'got';
+    });
+  } catch (err) { console.error('말씀 퀴즈 보상 저장 실패:', err); status = 'fail'; }
+  if (wordState.quiz !== q) return;
+  q.status = status;
+  q.got = reward;
+  if (status === 'got' || status === 'already') wordState.quizDoneDay = day;
+  renderWordViewer();
 }
 
 function buildWordTeacher(body) {
