@@ -2625,3 +2625,15 @@ body:has(#mainApp:not(.hidden)) #bgmControl { display: none; }
 .wq-end .wbtn { margin-top: 12px; }
 .wq-back { color: #8a5a12 !important; }
 @media (max-width: 640px) { .wq-ch { font-size: 17px; padding: 12px 6px; } .wq-choices { gap: 8px; } }
+
+/* 칭호 있는 친구 접속 문구 */
+.title-join-banner { position: absolute; top: 22px; left: 50%; z-index: 16; display: flex; align-items: center; gap: 9px; padding: 8px 20px 8px 12px; border-radius: 999px; white-space: nowrap; font-weight: 900; font-size: 17px; pointer-events: none;
+  opacity: 0; transform: translate(-50%, -14px) scale(.92); transition: opacity .35s ease, transform .45s cubic-bezier(.2, 1.4, .4, 1); }
+.title-join-banner.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.title-join-banner svg { width: 30px; height: 30px; flex: 0 0 auto; }
+.title-join-banner .tjb-tag { border-radius: 999px; padding: 3px 12px; font-size: 14px; }
+.title-join-banner.gold { background: linear-gradient(180deg, #fff6d6, #f4d78f 55%, #d9a64c); border: 2px solid #fff3cc; color: #4a2c06; box-shadow: 0 0 0 2px #b98a3e, 0 6px 22px rgba(160, 110, 20, .45), 0 0 40px rgba(255, 220, 120, .55); }
+.title-join-banner.gold .tjb-tag { background: #7a4a0c; color: #fff3cc; }
+.title-join-banner.blue { background: linear-gradient(180deg, #f2fbff, #bfe6ff 55%, #7fc4f0); border: 2px solid #f2fbff; color: #0d3a5c; box-shadow: 0 0 0 2px #3f86b8, 0 6px 22px rgba(30, 90, 150, .35), 0 0 40px rgba(140, 210, 255, .55); }
+.title-join-banner.blue .tjb-tag { background: #0d4a75; color: #eefaff; }
+@media (max-width: 640px) { .title-join-banner { font-size: 13px; gap: 6px; padding: 6px 14px 6px 9px; top: 14px; } .title-join-banner svg { width: 22px; height: 22px; } .title-join-banner .tjb-tag { font-size: 11.5px; padding: 2px 9px; } }

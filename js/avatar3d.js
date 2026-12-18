@@ -1,7 +1,7 @@
 // 3D 아바타, 착용 파츠, 날개·GM·칭호 이펙트, 계절 테마
 import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { normName } from './firebase.js?v=245';
+import { normName } from './firebase.js?v=246';
 import {
   BASE_OWNED_IDS,
   CATEGORY_SLOT,
@@ -9,21 +9,21 @@ import {
   VALID_HAIR_IDS,
   getLocalClearedAt,
   itemFitsGender
-} from './data.js?v=245';
-import { state } from './state.js?v=245';
+} from './data.js?v=246';
+import { state } from './state.js?v=246';
 
 // ---------- 3D 아바타: 기본 몸 + 착용 파츠 (뼈를 공유하는 SkinnedMesh) ----------
 const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=245`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=246`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=245').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=246').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -496,7 +496,7 @@ export const SNOWFLAKE_SVG = '<svg class="snow-ico" viewBox="0 0 24 24" fill="no
 // ===== 계절 테마 (겨울 에디션 / 기본) =====
 export let currentTheme = 'winter';
 try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
-export function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=245`; }
+export function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=246`; }
 export function applyTheme(t) {
   if (t !== 'winter' && t !== 'spring') return;
   currentTheme = t;
@@ -571,197 +571,351 @@ function drawCrown(g, cx, cy, sc, fill) {
 export function hasMonthlyTitle(studentId) {
   return titleIdsOf(studentId).some((id) => TITLE_DEFS.find((d) => d.id === id)?.tier === 'gold');
 }
-function makeTitleTexture(def) {
-  const c = document.createElement('canvas');
-  c.width = 2048; c.height = 128;
-  const g = c.getContext('2d');
-  const col = TITLE_COLORS[def.tier] || TITLE_COLORS.gold;
-  const royal = def.tier === 'gold'; // 이달의 칭호: 앤틱 골드 + 이중 테두리 + 왕관
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const units = 2; const unit = 2048 / units;
-  if (royal) {
-    g.fillStyle = 'rgba(176,140,40,0.42)'; g.fillRect(0, 0, 2048, 128);
-    g.strokeStyle = '#f1d98a'; g.lineWidth = 3;
-    g.strokeRect(8, 8, 2032, 112); g.strokeRect(17, 17, 2014, 94);
-    g.font = '700 40px "Noto Serif KR", Georgia, "Times New Roman", serif';
-    if ('letterSpacing' in g) g.letterSpacing = '3px';
-    for (let k = 0; k < units; k += 1) {
-      const x = unit * k + unit * 0.45;
-      g.lineWidth = 8; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
-      g.fillStyle = col.text; g.fillText(def.en, x, 66);
-      drawCrown(g, unit * k + unit * 0.945, 66, 0.8, '#fdf2c4');
-    }
-  } else {
-    g.fillStyle = col.fill; g.fillRect(0, 0, 2048, 128);
-    g.fillStyle = col.line; g.fillRect(0, 8, 2048, 4); g.fillRect(0, 116, 2048, 4);
-    g.font = '800 44px "Noto Serif KR", Georgia, "Times New Roman", serif';
-    if ('letterSpacing' in g) g.letterSpacing = '3px';
-    for (let k = 0; k < units; k += 1) {
-      const x = unit * k + unit * 0.46;
-      g.lineWidth = 9; g.strokeStyle = col.edge; g.strokeText(def.en, x, 66);
-      g.fillStyle = col.text; g.fillText(def.en, x, 66);
-      drawStar4(g, unit * k + unit * 0.955, 64, 16, 5, col.line);
-    }
-  }
-  const tex = new THREE_LIB.CanvasTexture(c);
-  tex.colorSpace = THREE_LIB.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+let titleFxTex = null;
+function titleFxTextures() {
+  if (titleFxTex) return titleFxTex;
+  const T = THREE_LIB;
+  const mk = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+  titleFxTex = {
+    // 보석이 박힌 얇은 고리 (흰색으로 그리고 색은 재질 색으로 입힌다)
+    gem: mk(1024, 32, (g, W) => { g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(0, 13, W, 6); for (let i = 0; i < 12; i += 1) drawStar4(g, i * W / 12 + W / 24, 16, 15, 4, '#ffffff'); }),
+    star: mk(128, 128, (g) => { g.shadowColor = '#fff'; g.shadowBlur = 10; drawStar4(g, 64, 64, 58, 9, '#ffffff'); }),
+    glow: mk(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); })
+  };
+  return titleFxTex;
 }
-// 칭호 띠: 5초마다 3초 동안 은은하게 나타났다 사라진다. 칭호가 여러 개면 돌아가며 하나씩.
+// 칭호 띠 색 (이달의 칭호: 금색 / 이번주 칭호: 파란색)
+const TITLE_FX = {
+  gold: { glow: 0xffe08a, spark: 0xffd25a, rim: 0xfff0b0 },
+  blue: { glow: 0xa8dcff, spark: 0x7cc8ff, rim: 0xe8f6ff }
+};
+// 띠 그림(가로로 긴 리본)을 캐릭터 둘레에 한 바퀴 감는다. 그림 비율 1820:101
+const TITLE_BAND_ASPECT = 1820 / 101;
+const titleImgTex = {};
+function titleImage(name) {
+  if (titleImgTex[name]) return titleImgTex[name];
+  const T = THREE_LIB;
+  const tx = new T.TextureLoader().load(`./${name}.webp?v=246`);
+  tx.colorSpace = T.SRGBColorSpace;
+  tx.anisotropy = 8;
+  titleImgTex[name] = tx;
+  return tx;
+}
+// 칭호마다 머리 위·옆에 떠 있는 장식 그림 (한 번 그려 두고 같이 쓴다)
+let titleIconTex = null;
+function titleIcons() {
+  if (titleIconTex) return titleIconTex;
+  const T = THREE_LIB;
+  const mk = (glow, f) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d'); g.shadowColor = glow; g.shadowBlur = 18; f(g);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  };
+  const GG = 'rgba(255,220,120,.9)', BG = 'rgba(150,210,255,.9)';
+  const goldG = (g) => { const r = g.createLinearGradient(0, 40, 0, 220); r.addColorStop(0, '#fff6c8'); r.addColorStop(0.5, '#f2c54a'); r.addColorStop(1, '#b97d18'); return r; };
+  const blueG = (g) => { const r = g.createLinearGradient(0, 40, 0, 220); r.addColorStop(0, '#f2fbff'); r.addColorStop(0.5, '#7cc6f7'); r.addColorStop(1, '#2f78c4'); return r; };
+  const star5 = (g, cx, cy, R, r) => { g.beginPath(); for (let i = 0; i < 10; i += 1) { const a = -Math.PI / 2 + i * Math.PI / 5; const rr = i % 2 ? r : R; g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); };
+  const heart = (g, wings) => {
+    if (wings) for (const sd of [-1, 1]) { g.fillStyle = '#ffffff'; g.strokeStyle = '#c9b48a'; g.lineWidth = 4; for (let i = 0; i < 3; i += 1) { g.beginPath(); g.ellipse(128 + sd * (70 + i * 16), 100 + i * 18, 36 - i * 6, 16, sd * (-0.5 + i * 0.25), 0, 7); g.fill(); g.stroke(); } }
+    g.fillStyle = goldG(g); g.strokeStyle = '#8a5a10'; g.lineWidth = 6; g.beginPath(); g.moveTo(128, 206); g.bezierCurveTo(wings ? 40 : 30, 140, wings ? 60 : 50, wings ? 60 : 50, 128, wings ? 100 : 92); g.bezierCurveTo(wings ? 196 : 206, wings ? 60 : 50, wings ? 216 : 226, 140, 128, 206); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(98, 104, 15, 9, -0.6, 0, 7); g.fill();
+  };
+  const star = (gold) => (g) => { g.fillStyle = gold ? goldG(g) : blueG(g); g.strokeStyle = gold ? '#8a5a10' : '#1d5a99'; g.lineWidth = 6; star5(g, 128, 134, 96, 42); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.beginPath(); g.ellipse(106, 104, 14, 8, -0.6, 0, 7); g.fill(); };
+  const sparkle = (gold) => (g) => { drawStar4(g, 128, 128, 110, 18, gold ? '#fff2b0' : '#e8f7ff'); drawStar4(g, 128, 128, 60, 10, '#ffffff'); };
+  titleIconTex = {
+    book: mk(GG, (g) => { g.fillStyle = '#fff8e6'; g.strokeStyle = '#8a5a10'; g.lineWidth = 6; g.beginPath(); g.moveTo(128, 80); g.quadraticCurveTo(80, 60, 30, 74); g.lineTo(30, 190); g.quadraticCurveTo(80, 176, 128, 196); g.quadraticCurveTo(176, 176, 226, 190); g.lineTo(226, 74); g.quadraticCurveTo(176, 60, 128, 80); g.closePath(); g.fill(); g.stroke(); g.beginPath(); g.moveTo(128, 80); g.lineTo(128, 196); g.stroke(); g.strokeStyle = '#d9a64c'; g.lineWidth = 4; for (let i = 0; i < 4; i += 1) { g.beginPath(); g.moveTo(48, 100 + i * 20); g.lineTo(110, 104 + i * 20); g.stroke(); g.beginPath(); g.moveTo(146, 104 + i * 20); g.lineTo(208, 100 + i * 20); g.stroke(); } }),
+    leaf: mk(GG, (g) => { g.fillStyle = goldG(g); g.strokeStyle = '#8a5a10'; g.lineWidth = 5; g.beginPath(); g.moveTo(60, 200); g.quadraticCurveTo(70, 70, 200, 56); g.quadraticCurveTo(190, 180, 60, 200); g.fill(); g.stroke(); g.beginPath(); g.moveTo(66, 194); g.lineTo(186, 70); g.stroke(); }),
+    heartw: mk(GG, (g) => heart(g, true)),
+    heart: mk(GG, (g) => heart(g, false)),
+    starG: mk(GG, star(true)),
+    starB: mk(BG, star(false)),
+    sparkleG: mk(GG, sparkle(true)),
+    sparkleB: mk(BG, sparkle(false)),
+    sprout: mk(GG, (g) => { g.strokeStyle = '#8a5a10'; g.lineWidth = 8; g.beginPath(); g.moveTo(128, 220); g.quadraticCurveTo(124, 160, 128, 120); g.stroke(); g.fillStyle = goldG(g); g.lineWidth = 5; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(128, 124); g.quadraticCurveTo(128 + sd * 30, 60, 128 + sd * 96, 70); g.quadraticCurveTo(128 + sd * 80, 130, 128, 124); g.fill(); g.stroke(); } }),
+    bow: mk(BG, (g) => { g.fillStyle = blueG(g); g.strokeStyle = '#1d5a99'; g.lineWidth = 6; for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(128, 118); g.bezierCurveTo(128 + sd * 40, 40, 128 + sd * 110, 60, 128 + sd * 100, 120); g.bezierCurveTo(128 + sd * 96, 170, 128 + sd * 40, 150, 128, 124); g.fill(); g.stroke(); g.beginPath(); g.moveTo(128 + sd * 8, 130); g.lineTo(128 + sd * 50, 214); g.lineTo(128 + sd * 24, 200); g.lineTo(128 + sd * 14, 224); g.closePath(); g.fill(); g.stroke(); } g.beginPath(); g.arc(128, 124, 18, 0, 7); g.fill(); g.stroke(); }),
+    wings: mk(BG, (g) => { for (const sd of [-1, 1]) { g.fillStyle = '#ffffff'; g.strokeStyle = '#7fb2dc'; g.lineWidth = 5; for (let i = 0; i < 4; i += 1) { g.beginPath(); g.ellipse(128 + sd * (40 + i * 20), 110 + i * 16, 44 - i * 7, 17, sd * (-0.45 + i * 0.2), 0, 7); g.fill(); g.stroke(); } } }),
+    focus: mk(BG, (g) => { g.strokeStyle = '#e8f7ff'; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 74, 0, 7); g.stroke(); g.lineWidth = 3; g.globalAlpha = 0.6; g.beginPath(); g.arc(128, 128, 96, 0, 7); g.stroke(); g.globalAlpha = 1; drawStar4(g, 128, 128, 70, 14, '#ffffff'); drawStar4(g, 128, 128, 40, 8, '#bfe6ff'); }),
+    swirl: mk(BG, (g) => { g.strokeStyle = '#bfe6ff'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.arc(128, 128, 70, Math.PI * 0.2, Math.PI * 1.7); g.stroke(); g.fillStyle = '#bfe6ff'; g.beginPath(); g.moveTo(186, 60); g.lineTo(206, 96); g.lineTo(168, 94); g.closePath(); g.fill(); }),
+    // 빛 궤도 선 (끝이 밝은 꼬리), 햇살 빛줄기
+    trail: (() => { const c = document.createElement('canvas'); c.width = 1024; c.height = 16; const g = c.getContext('2d'); const r = g.createLinearGradient(0, 0, 1024, 0); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.55, 'rgba(255,255,255,.2)'); r.addColorStop(0.97, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 4, 1024, 8); return new T.CanvasTexture(c); })(),
+    rays: (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.translate(256, 256); for (let i = 0; i < 28; i += 1) { g.rotate(Math.PI * 2 / 28); const r = g.createLinearGradient(0, 0, 0, -250); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.beginPath(); g.moveTo(-(i % 2 ? 5 : 10), 0); g.lineTo(0, -(i % 2 ? 170 : 250)); g.lineTo(i % 2 ? 5 : 10, 0); g.fill(); } return new T.CanvasTexture(c); })()
+  };
+  return titleIconTex;
+}
+// 칭호별 장식: 위 두 개(머리 양옆), 옆 두 개(띠 양 끝). 'crown' 은 띠 그림의 왕관 이미지
+const TITLE_ICON_SET = {
+  quiz: { top: ['crown', 'crown'], side: ['book', 'leaf'], topSize: 0.18 },
+  give: { top: ['heartw', 'heartw'], side: ['heart', 'heart'] },
+  attend: { top: ['starG', 'sparkleG'], side: ['sprout', 'starG'] },
+  kind: { top: ['starB', 'starB'], side: ['swirl', 'swirl'] },
+  manner: { top: ['wings', 'wings'], side: ['bow', 'bow'] },
+  focus: { top: ['sparkleB', 'focus'], side: ['focus', 'sparkleB'] }
+};
+function titleIconTexture(name) {
+  return name === 'crown' ? titleImage('title-crown-quiz') : titleIcons()[name];
+}
+// 몸 뒤의 빛(후광·빛줄기)은 늘 카메라 반대쪽에 두어서, 뒤에서 봐도 캐릭터를 가리지 않게 한다
+const _camLocal = new THREE_LIB.Vector3();
+function keepBehind(sprite, group, dist, y) {
+  sprite.onBeforeRender = (renderer, scene, camera) => {
+    _camLocal.setFromMatrixPosition(camera.matrixWorld);
+    group.worldToLocal(_camLocal);
+    _camLocal.y = 0;
+    if (_camLocal.lengthSq() < 1e-6) _camLocal.set(0, 0, 1);
+    _camLocal.normalize().multiplyScalar(-dist);
+    sprite.position.set(_camLocal.x, y, _camLocal.z);
+    sprite.updateMatrixWorld();
+    sprite.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse, sprite.matrixWorld);
+  };
+}
+// 띠 하나 (안쪽 면 → 바깥 면 순서로 그린다). 돌리는 건 spin, 기울기는 pivot
+function titleBand(T, group, disposables, map, r, h, y, tiltZ, tiltX, order) {
+  const geo = new T.CylinderGeometry(r, r, h, 120, 1, true);
+  const pivot = new T.Group(); pivot.position.y = y; pivot.rotation.z = tiltZ; pivot.rotation.x = tiltX;
+  const spin = new T.Group(); pivot.add(spin);
+  const mats = [[T.BackSide, order, 0.8], [T.FrontSide, order + 1, 1]].map(([side, o, k]) => {
+    const mat = new T.MeshBasicMaterial({ map, transparent: true, opacity: 0, side, depthWrite: false, depthTest: true });
+    mat.userData.k = k;
+    const mesh = new T.Mesh(geo, mat); mesh.renderOrder = o; spin.add(mesh);
+    disposables.push(mat);
+    return mat;
+  });
+  group.add(pivot); disposables.push(geo);
+  return { pivot, spin, mats };
+}
+// 칭호 띠: 5초마다 3초 동안 나타났다 사라진다. 칭호가 여러 개면 돌아가며 하나씩.
+// 칭호 리본 띠 + 엇갈려 도는 빛 궤도 + 칭호별 장식 + 반짝이 + 뒤쪽 빛줄기 + 발밑 빛
 export function createTitleVfx(bodyMesh, titleIds) {
   if (!bodyMesh.parent) return;
   const defs = titleIds.map((id) => TITLE_DEFS.find((d) => d.id === id)).filter(Boolean);
   if (!defs.length) return;
   const T = THREE_LIB;
+  const X = titleFxTextures();
+  const I = titleIcons();
   const group = new T.Group();
   const disposables = [];
-  const texs = defs.map(makeTitleTexture);
-  disposables.push(...texs);
-  const grand = defs.some((d) => d.tier === 'gold');
-  const geo = new T.CylinderGeometry(0.72, 0.72, 0.26, 80, 1, true);
-  const pivot = new T.Group();
-  pivot.position.set(0, 0.55, 0);
-  pivot.rotation.z = 0.05;
-  const spin = new T.Group();
-  pivot.add(spin);
-  const mats = [];
-  [[T.BackSide, 10], [T.FrontSide, 11]].forEach(([side, order]) => {
-    const mat = new T.MeshBasicMaterial({ map: texs[0], transparent: true, opacity: 0, side, depthWrite: false, depthTest: true });
-    const mesh = new T.Mesh(geo, mat);
-    mesh.renderOrder = order;
-    spin.add(mesh);
-    mats.push(mat);
-    disposables.push(mat);
+  const mats = [];   // 나타났다 사라질 때 함께 투명도를 바꿀 재질들 { mat, k }
+  const fadeMat = (mat, k = 1) => { mats.push({ mat, k }); return mat; };
+  const R = 0.7;
+  const main = titleBand(T, group, disposables, titleImage(`title-band-${defs[0].id}`), R, 2 * Math.PI * R / TITLE_BAND_ASPECT, 0.74, 0.16, 0.2, 10);
+  main.mats.forEach((m) => fadeMat(m, m.userData.k));
+  const trails = [[0.98, 0.72, -0.38, 0.9, 0], [0.94, 0.6, 0.36, -1.2, 2], [1.06, 0.8, 0.12, 0.7, 4], [1.0, 0.4, -0.12, 1.1, 1]].map(([r, y, tz, sp, ph]) => {
+    const b = titleBand(T, group, disposables, I.trail, r, 0.04, y, tz, 0, 12);
+    b.mats.forEach((m) => fadeMat(m, 1));
+    return { b, sp, ph };
   });
-  group.add(pivot);
-  disposables.push(geo);
+  const stars = [];
+  for (let i = 0; i < 22; i += 1) {
+    const mat = fadeMat(new T.SpriteMaterial({ map: X.star, transparent: true, opacity: 0, depthWrite: false }), 1);
+    const sp = new T.Sprite(mat); sp.renderOrder = 14;
+    const big = i % 7 === 0;
+    sp.userData = { a: (i / 22) * Math.PI * 2 * 1.7, r: 0.95 + 0.15 * Math.sin(i * 2.1), y: 0.3 + ((i * 0.37) % 1) * 0.85, s: big ? 0.15 : 0.05 + 0.06 * (((i * 37) % 10) / 10), ph: i * 1.7 };
+    group.add(sp); stars.push(sp); disposables.push(mat);
+  }
+  // 장식 4개 (칭호가 바뀌면 그림도 바뀐다)
+  const icons = [[-0.48, 1.26, 0.15, 0.36, 0.25, 'top', 0], [0.48, 1.26, 0.15, 0.36, -0.25, 'top', 1], [-0.96, 0.64, 0.25, 0.26, 0.3, 'side', 0], [0.96, 0.64, 0.25, 0.26, -0.3, 'side', 1]].map(([x, y, z, s, rot, kind, idx]) => {
+    const mat = fadeMat(new T.SpriteMaterial({ transparent: true, opacity: 0, depthWrite: false, rotation: rot }), 1);
+    const sp = new T.Sprite(mat); sp.position.set(x, y, z); sp.renderOrder = 15;
+    sp.userData = { x, y, s, kind, idx };
+    group.add(sp); disposables.push(mat);
+    return sp;
+  });
+  const haloMat = fadeMat(new T.SpriteMaterial({ map: X.glow, transparent: true, opacity: 0, depthWrite: false }), 0.75);
+  const halo = new T.Sprite(haloMat); halo.scale.set(2.8, 2.4, 1); halo.renderOrder = 2;
+  keepBehind(halo, group, 0.6, 0.7);
+  const rayMat = fadeMat(new T.SpriteMaterial({ map: I.rays, transparent: true, opacity: 0, depthWrite: false }), 0.5);
+  const ray = new T.Sprite(rayMat); ray.scale.set(2.4, 2.4, 1); ray.renderOrder = 3;
+  keepBehind(ray, group, 0.7, 0.95);
+  group.add(halo, ray); disposables.push(haloMat, rayMat);
+  const floorMat = fadeMat(new T.MeshBasicMaterial({ map: X.glow, transparent: true, opacity: 0, depthWrite: false }), 0.95);
+  const floor = new T.Mesh(new T.CircleGeometry(1.1, 48), floorMat);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; floor.renderOrder = 3;
+  group.add(floor); disposables.push(floorMat, floor.geometry);
   const offset = Math.random() * 5;
   let lastCycle = -1;
   const anim = [(dt, t) => {
     const tt = t + offset;
     const cycle = Math.floor(tt / 5);
     const ph = tt - cycle * 5;
-    if (cycle !== lastCycle) { lastCycle = cycle; mats.forEach((m) => { m.map = texs[cycle % texs.length]; m.needsUpdate = true; }); }
-    const a = ph < 0.8 ? ph / 0.8 : ph < 3 ? 1 : ph < 3.8 ? 1 - (ph - 3) / 0.8 : 0;
     const cur = defs[cycle % defs.length];
-    const gold = cur.tier === 'gold';
-    mats[0].opacity = a * (gold ? 0.6 : 0.5);
-    mats[1].opacity = a * (gold ? 0.95 : 0.8);
-    spin.rotation.y = -tt * 0.35;
+    if (cycle !== lastCycle) {
+      lastCycle = cycle;
+      const C = TITLE_FX[cur.tier] || TITLE_FX.gold;
+      const tex = titleImage(`title-band-${cur.id}`);
+      main.mats.forEach((m) => { m.map = tex; m.needsUpdate = true; });
+      trails.forEach(({ b }) => b.mats.forEach((m) => m.color.setHex(C.spark)));
+      stars.forEach((sp) => sp.material.color.setHex(C.spark));
+      haloMat.color.setHex(C.glow); rayMat.color.setHex(C.glow); floorMat.color.setHex(C.glow);
+      const set = TITLE_ICON_SET[cur.id] || TITLE_ICON_SET.quiz;
+      icons.forEach((sp) => {
+        const name = set[sp.userData.kind][sp.userData.idx];
+        sp.material.map = titleIconTexture(name); sp.material.needsUpdate = true;
+        const s = sp.userData.kind === 'top' && set.topSize ? set.topSize : sp.userData.s;
+        sp.userData.sx = s; sp.userData.sy = name === 'crown' ? s * 0.7 : s;
+        sp.scale.set(sp.userData.sx, sp.userData.sy, 1);
+      });
+    }
+    const a = ph < 0.8 ? ph / 0.8 : ph < 3 ? 1 : ph < 3.8 ? 1 - (ph - 3) / 0.8 : 0;
+    mats.forEach(({ mat, k }) => { mat.opacity = a * k; });
+    main.spin.rotation.y = -tt * 0.35;
+    trails.forEach(({ b, sp, ph: p }) => { b.spin.rotation.y = tt * sp + p; });
+    stars.forEach((sp) => {
+      const u = sp.userData; const ang = u.a + tt * 0.5;
+      sp.position.set(Math.cos(ang) * u.r, u.y + Math.sin(tt * 1.3 + u.ph) * 0.05, Math.sin(ang) * u.r);
+      const tw = 0.6 + 0.4 * Math.sin(tt * 4 + u.ph);
+      sp.scale.setScalar(u.s * (0.7 + 0.5 * tw));
+      sp.material.opacity = a * tw;
+    });
+    icons.forEach((sp) => { sp.position.y = sp.userData.y + Math.sin(tt * 2 + sp.userData.x * 3) * 0.03; });
   }];
   group.matrixAutoUpdate = false;
   wingVfxList.push({ group, disposables, anim, bodyMesh, born: performance.now() * 0.001 });
 }
+// 칭호 중 가장 높은 것 (이달의 칭호 > 이번주 칭호). 없으면 null
+export function topTitleDef(studentId) {
+  const defs = titleIdsOf(studentId).map((id) => TITLE_DEFS.find((d) => d.id === id)).filter(Boolean);
+  return defs.find((d) => d.tier === 'gold') || defs[0] || null;
+}
+// 칭호 있는 친구가 접속하면: 등 뒤에서 날개가 접힌 채 나타나 활짝 펼쳐지고, 살랑 퍼덕인 뒤 사라진다 (약 3초)
+// anchor: 캐릭터 전체 그룹(월드 크기·방향 그대로 따라감)
+const titleWingTex = {};
+export function createTitleJoinVfx(anchor, tier, hgt = 2.5, y0 = 0) {
+  if (!anchor) return;
+  const T = THREE_LIB;
+  const X = titleFxTextures();
+  const gold = tier === 'gold';
+  if (!titleWingTex[tier]) {
+    const tx = new T.TextureLoader().load(`./title-wing-${gold ? 'gold' : 'blue'}.webp?v=246`);
+    tx.colorSpace = T.SRGBColorSpace;
+    titleWingTex[tier] = tx;
+  }
+  // 캐릭터 키(hgt)에 맞춰 크기와 높이를 정한다 (기본 캐릭터 키 약 2.5, y0: 떠 있는 높이)
+  const k = Math.max(0.6, Math.min(2, hgt / 2.5));
+  const DUR = 3.2;
+  const group = new T.Group();
+  const disposables = [];
+  const root = new T.Group(); root.position.set(0, y0 + hgt * 0.62, -0.28 * k); group.add(root);
+  const WS = (gold ? 1.7 : 1.0) * 2.1 * k;
+  const geo = new T.PlaneGeometry(1.0 * WS, 1.2 * WS);
+  geo.translate(-0.45 * WS, (gold ? 0.06 : 0.122) * 1.2 * WS, 0);
+  disposables.push(geo);
+  const wings = [-1, 1].map((sd) => {
+    const piv = new T.Group(); piv.position.x = sd * 0.17 * k; root.add(piv);
+    const mat = new T.MeshBasicMaterial({ map: titleWingTex[tier], transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide });
+    const mesh = new T.Mesh(geo, mat); mesh.scale.x = -sd; mesh.renderOrder = 2; piv.add(mesh);
+    disposables.push(mat);
+    return { piv, mat, sd };
+  });
+  const haloMat = new T.SpriteMaterial({ map: X.glow, color: gold ? 0xffe7a0 : 0xcfeaff, transparent: true, opacity: 0, depthWrite: false });
+  const halo = new T.Sprite(haloMat); halo.scale.set(4.6 * (gold ? 1.7 : 1.1) * k, 3.8 * (gold ? 1.5 : 1.1) * k, 1); halo.position.set(0, 0, -0.35 * k); halo.renderOrder = 1; root.add(halo);
+  disposables.push(haloMat);
+  const dust = [];
+  for (let i = 0; i < 16; i += 1) {
+    const m = new T.SpriteMaterial({ map: X.star, color: gold ? 0xf2b733 : 0x6cbcf5, transparent: true, opacity: 0, depthWrite: false });
+    const sp = new T.Sprite(m); sp.renderOrder = 15;
+    sp.userData = { a: i * 2.4, r: (0.9 + (i % 4) * 0.45) * k, s: (0.12 + (i % 3) * 0.06) * k, y0: (0.6 + ((i * 0.37) % 1) * 2.2) * k, d: (i % 5) * 0.12 };
+    group.add(sp); dust.push(sp); disposables.push(m);
+  }
+  const back = (x) => { const c1 = 1.4, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+  const born = performance.now() * 0.001;
+  const anim = [(dt, sec) => {
+    const t = sec - born;
+    const p = Math.min(1, t / DUR);
+    const open = Math.min(1, p / 0.45);
+    const ease = back(open);
+    const flap = p > 0.45 ? Math.sin((p - 0.45) * 14) * 0.07 * Math.max(0, 1 - (p - 0.45) * 1.5) : 0;
+    const fade = p < 0.75 ? Math.min(1, t / 0.25) : Math.max(0, 1 - (p - 0.75) / 0.25);
+    wings.forEach(({ piv, mat, sd }) => {
+      piv.rotation.z = -sd * ((1 - ease) * 1.1 + flap);
+      piv.rotation.y = -sd * (0.35 + (1 - ease) * 0.9);
+      piv.scale.setScalar(0.4 + 0.6 * ease);
+      mat.opacity = fade;
+    });
+    haloMat.opacity = 0.5 * fade;
+    dust.forEach((sp) => {
+      const u = sp.userData;
+      sp.position.set(Math.cos(u.a) * u.r, u.y0 - ((t * 0.5 + u.d) % 1) * 0.8 * k, Math.sin(u.a) * u.r * 0.5 - 0.2 * k);
+      sp.scale.setScalar(u.s * (0.7 + 0.3 * Math.sin(t * 6 + u.a)));
+      sp.material.opacity = fade;
+    });
+  }];
+  group.matrixAutoUpdate = false;
+  wingVfxList.push({ group, disposables, anim, bodyMesh: anchor, born, expire: born + DUR + 0.1 });
+}
 export const GM_FLOAT_Y = 4.0;
 export function isGmName(name) { return GM_NAMES.includes(normName(name)); }
-function makeGmBandTexture() {
-  const W = 4096; const H = 128; const UNITS = 12;
-  const c = document.createElement('canvas');
-  c.width = W; c.height = H;
+// GM: 'GM ★ GAME MASTER' 리본 띠 세 줄이 엇갈려 돌고, 머리 위에 금 왕관, 뒤에 빛줄기, 발밑에 금빛 마법진
+let gmCircleTex = null;
+function gmMagicCircle() {
+  if (gmCircleTex) return gmCircleTex;
+  const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = 'rgba(255, 200, 60, 0.30)';
-  g.fillRect(0, 0, W, H);
-  g.fillStyle = 'rgba(255, 238, 160, 0.95)';
-  g.fillRect(0, 5, W, 7);
-  g.fillRect(0, H - 12, W, 7);
-  g.font = '900 78px "Noto Serif KR", Georgia, serif';
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.lineJoin = 'round';
-  const unit = W / UNITS;
-  for (let k = 0; k < UNITS; k += 1) {
-    const x = unit * k + unit * 0.36;
-    g.lineWidth = 12; g.strokeStyle = '#6b3500';
-    g.strokeText('GM', x, H / 2 + 4);
-    g.fillStyle = '#ffd54a';
-    g.fillText('GM', x, H / 2 + 4);
-    // 네 꼭짓점 별
-    const sx = unit * k + unit * 0.78; const sy = H / 2; const r = 24; const q = 7;
-    g.beginPath();
-    g.moveTo(sx, sy - r); g.lineTo(sx + q, sy - q); g.lineTo(sx + r, sy); g.lineTo(sx + q, sy + q);
-    g.lineTo(sx, sy + r); g.lineTo(sx - q, sy + q); g.lineTo(sx - r, sy); g.lineTo(sx - q, sy - q);
-    g.closePath();
-    g.lineWidth = 5; g.strokeStyle = '#8a4b00'; g.stroke();
-    g.fillStyle = '#fff6c4'; g.fill();
-  }
-  const tex = new THREE_LIB.CanvasTexture(c);
-  tex.colorSpace = THREE_LIB.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  g.strokeStyle = 'rgba(255,215,110,.95)'; g.shadowColor = '#ffd45a'; g.shadowBlur = 12;
+  for (const [r, w] of [[240, 4], [205, 2], [150, 3], [90, 2]]) { g.lineWidth = w; g.beginPath(); g.arc(256, 256, r, 0, 7); g.stroke(); }
+  for (let i = 0; i < 12; i += 1) { const a = i / 12 * Math.PI * 2; drawStar4(g, 256 + Math.cos(a) * 222, 256 + Math.sin(a) * 222, 12, 3, '#fff4c0'); }
+  g.lineWidth = 2; g.beginPath();
+  for (let i = 0; i <= 6; i += 1) { const a = i / 6 * Math.PI * 4; g.lineTo(256 + Math.cos(a) * 150, 256 + Math.sin(a) * 150); }
+  g.stroke();
+  gmCircleTex = new THREE_LIB.CanvasTexture(c);
+  gmCircleTex.colorSpace = THREE_LIB.SRGBColorSpace;
+  return gmCircleTex;
 }
-// 'GM' 이 적힌 금빛 띠 두 줄이 서로 반대로 기울어진 채 캐릭터 둘레를 돈다
+let gmBandTex = null;
 function createGmVfx(bodyMesh) {
   if (!bodyMesh.parent) return;
   const T = THREE_LIB;
+  const X = titleFxTextures();
+  const I = titleIcons();
   const group = new T.Group();
   const disposables = [];
-  const tex = makeGmBandTexture();
-  disposables.push(tex);
-  const bands = [];
-  // 투명 띠는 그리는 순서가 섞이기 쉬워서, 띠마다 '뒤쪽 면'과 '앞쪽 면'을 따로 만들어
-  // 큰 띠 뒤 → 작은 띠 뒤 → 작은 띠 앞 → 큰 띠 앞 순서로 그린다.
-  [{ r: 1.38, tilt: -0.24, speed: -0.42, back: 6, front: 9 }, { r: 1.18, tilt: 0.22, speed: 0.55, back: 7, front: 8 }].forEach((cfg) => {
-    const geo = new T.CylinderGeometry(cfg.r, cfg.r, 0.24, 96, 1, true);
-    const pivot = new T.Group();
-    pivot.position.set(0, 0.74, 0);
-    pivot.rotation.z = cfg.tilt;
-    const spin = new T.Group();
-    pivot.add(spin);
-    [['back', T.BackSide, cfg.back], ['front', T.FrontSide, cfg.front]].forEach(([, side, order]) => {
-      const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side, depthWrite: false, depthTest: true });
-      const mesh = new T.Mesh(geo, mat);
-      mesh.renderOrder = order;
-      spin.add(mesh);
-      disposables.push(mat);
-    });
-    group.add(pivot);
-    disposables.push(geo);
-    bands.push({ mesh: spin, speed: cfg.speed });
+  if (!gmBandTex) {
+    gmBandTex = new T.TextureLoader().load('./title-band-gm.webp?v=246');
+    gmBandTex.colorSpace = T.SRGBColorSpace; gmBandTex.anisotropy = 8;
+    gmBandTex.wrapS = T.RepeatWrapping; gmBandTex.repeat.x = 2;   // 한 줄에 글씨가 두 번
+  }
+  const bands = [[1.3, 0.7, -0.42, 0.15, -0.42], [1.2, 0.74, 0.4, -0.05, 0.55], [1.4, 0.62, 0.04, 0.3, -0.3]].map(([r, y, tz, tx, sp], i) => {
+    const b = titleBand(T, group, disposables, gmBandTex, r, 2 * Math.PI * r / TITLE_BAND_ASPECT / 2, y, tz, tx, 6 + i * 2);
+    b.mats.forEach((m) => { m.opacity = m.userData.k; });
+    return { b, sp, i };
   });
-  // 은은한 광채: 몸 뒤의 부드러운 금빛 후광 + 바닥 빛 + 천천히 오르는 빛 알갱이
-  const glowCv = document.createElement('canvas');
-  glowCv.width = glowCv.height = 128;
-  const gg = glowCv.getContext('2d');
-  const grad = gg.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grad.addColorStop(0, 'rgba(255,236,170,0.95)');
-  grad.addColorStop(0.35, 'rgba(255,214,110,0.45)');
-  grad.addColorStop(1, 'rgba(255,200,80,0)');
-  gg.fillStyle = grad; gg.fillRect(0, 0, 128, 128);
-  const glowTex = new T.CanvasTexture(glowCv);
-  disposables.push(glowTex);
-  const auraMat = new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending, opacity: 0.32 });
-  const aura = new T.Sprite(auraMat);
-  aura.position.set(0, 0.62, -0.05);
-  aura.scale.set(1.9, 1.9, 1);
-  aura.renderOrder = 4;
-  group.add(aura);
-  disposables.push(auraMat);
-  const floorMat = new T.MeshBasicMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.4 });
-  const floorGlow = new T.Mesh(new T.PlaneGeometry(1.7, 1.7), floorMat);
-  floorGlow.rotation.x = -Math.PI / 2;
-  floorGlow.position.set(0, 0.012, 0);
-  floorGlow.renderOrder = 3;
-  group.add(floorGlow);
-  disposables.push(floorMat, floorGlow.geometry);
-  const motes = [];
-  const moteMat = new T.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: T.AdditiveBlending, opacity: 0.7 });
-  disposables.push(moteMat);
-  for (let i = 0; i < 10; i += 1) {
-    const m = new T.Sprite(moteMat);
-    const sz = 0.05 + Math.random() * 0.05;
-    m.scale.set(sz, sz, 1);
-    m.renderOrder = 12;
-    group.add(m);
-    motes.push({ m, ang: Math.random() * Math.PI * 2, rad: 0.38 + Math.random() * 0.4, ph: Math.random(), sp: 0.12 + Math.random() * 0.1 });
+  const trail = titleBand(T, group, disposables, I.trail, 1.45, 0.04, 0.9, 0.1, 0, 12);
+  trail.mats.forEach((m) => { m.opacity = 1; m.color.setHex(0xffd25a); });
+  const crownMat = new T.SpriteMaterial({ map: titleImage('title-crown-gm'), transparent: true, depthWrite: false });
+  const crown = new T.Sprite(crownMat); crown.scale.set(0.5, 0.35, 1); crown.position.set(0, 1.5, 0.05); crown.renderOrder = 15;
+  const haloMat = new T.SpriteMaterial({ map: X.glow, color: 0xffe08a, transparent: true, opacity: 0.75, depthWrite: false });
+  const halo = new T.Sprite(haloMat); halo.scale.set(4, 3.4, 1); halo.renderOrder = 2;
+  keepBehind(halo, group, 0.6, 0.7);
+  const rayMat = new T.SpriteMaterial({ map: I.rays, color: 0xffe08a, transparent: true, opacity: 0.5, depthWrite: false });
+  const ray = new T.Sprite(rayMat); ray.scale.set(3.6, 3.6, 1); ray.renderOrder = 3;
+  keepBehind(ray, group, 0.7, 1.0);
+  const floorMat = new T.MeshBasicMaterial({ map: X.glow, color: 0xffe08a, transparent: true, opacity: 0.95, depthWrite: false });
+  const floor = new T.Mesh(new T.CircleGeometry(1.1, 48), floorMat);
+  floor.scale.setScalar(1.6); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.02; floor.renderOrder = 3;
+  const circleMat = new T.MeshBasicMaterial({ map: gmMagicCircle(), transparent: true, depthWrite: false });
+  const circle = new T.Mesh(new T.PlaneGeometry(2.6, 2.6), circleMat);
+  circle.rotation.x = -Math.PI / 2; circle.position.y = 0.03; circle.renderOrder = 4;
+  group.add(crown, halo, ray, floor, circle);
+  disposables.push(crownMat, haloMat, rayMat, floorMat, floor.geometry, circleMat, circle.geometry);
+  const stars = [];
+  for (let i = 0; i < 22; i += 1) {
+    const mat = new T.SpriteMaterial({ map: X.star, color: 0xffd25a, transparent: true, depthWrite: false });
+    const sp = new T.Sprite(mat); sp.renderOrder = 14;
+    sp.userData = { a: (i / 22) * Math.PI * 2 * 1.7, r: 1.2 + 0.25 * Math.sin(i * 2.1), y: 0.2 + ((i * 0.37) % 1) * 1.1, s: (i % 7 === 0 ? 0.2 : 0.07 + 0.08 * (((i * 37) % 10) / 10)), ph: i * 1.7 };
+    group.add(sp); stars.push(sp); disposables.push(mat);
   }
   const anim = [(dt, t) => {
-    bands.forEach((b) => { b.mesh.rotation.y = t * b.speed; });
+    bands.forEach(({ b, sp, i }) => { b.spin.rotation.y = t * sp + i; });
+    trail.spin.rotation.y = t * 0.7;
     const pulse = 0.5 + 0.5 * Math.sin(t * 1.3);
-    auraMat.opacity = 0.26 + pulse * 0.14;
-    floorMat.opacity = 0.32 + pulse * 0.14;
-    motes.forEach((mt) => {
-      const u = (t * mt.sp + mt.ph) % 1;
-      mt.m.position.set(Math.cos(mt.ang + t * 0.3) * mt.rad, 0.05 + u * 1.2, Math.sin(mt.ang + t * 0.3) * mt.rad * 0.6);
+    haloMat.opacity = 0.6 + pulse * 0.2;
+    circle.rotation.z = t * 0.15;
+    crown.position.y = 1.5 + Math.sin(t * 1.6) * 0.03;
+    stars.forEach((sp) => {
+      const u = sp.userData; const ang = u.a + t * 0.4;
+      sp.position.set(Math.cos(ang) * u.r, u.y + Math.sin(t * 1.3 + u.ph) * 0.05, Math.sin(ang) * u.r);
+      const tw = 0.6 + 0.4 * Math.sin(t * 4 + u.ph);
+      sp.scale.setScalar(u.s * (0.7 + 0.5 * tw));
+      sp.material.opacity = tw;
     });
   }];
   group.matrixAutoUpdate = false;
@@ -780,7 +934,7 @@ export function tickWingVfx() {
     const inScene = !!root.isScene;
     if (inScene) v.seen = true;
     // 아직 장면에 붙기 전(로딩 중)에는 지우지 않고, 한 번 보인 뒤 사라졌을 때만 정리한다
-    if (!inScene && (v.seen || sec - v.born > 20)) {
+    if ((!inScene && (v.seen || sec - v.born > 20)) || (v.expire && sec > v.expire)) {
       if (v.group.parent) v.group.parent.remove(v.group);
       v.disposables.forEach((d) => d.dispose && d.dispose());
       wingVfxList.splice(i, 1);
@@ -810,7 +964,7 @@ export function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v245 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v246 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -844,7 +998,7 @@ export async function attachAvatarParts(model, gender, avatar) {
 
 export function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=245" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=246" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';

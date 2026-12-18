@@ -385,6 +385,29 @@ async function main() {
     await page.waitForFunction(() => window.__testParty === false, null, { timeout: 40000 });
     await setSkin('');
     await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '춤', null, { timeout: 20000 });
+
+    // 칭호: 이달의 칭호(금) / 이번주 칭호(파랑) 친구가 접속하면 문구와 날개가 펼쳐지고, 칭호 띠가 돈다
+    step('칭호 접속 효과 (문구·날개·칭호 띠)');
+    const classDoc = base.replace(/\/students$/, '');
+    const setHolders = (fields) => fetch(`${classDoc}?updateMask.fieldPaths=titleHolders`, { method: 'PATCH', headers: H,
+      body: JSON.stringify({ fields: { titleHolders: { mapValue: { fields } } } }) }).then((x) => { if (!x.ok) throw new Error(`칭호 저장 실패: ${x.status}`); });
+    await setHolders({ quiz: { stringValue: 'titleGold' }, kind: { stringValue: 'titleBlue' } });
+    await page.waitForTimeout(2500);
+    await friend('titleGold', '금칭호', '', -2.6, true);
+    await page.waitForFunction(() => document.getElementById('titleJoinBanner')?.classList.contains('show'), null, { timeout: 40000 });
+    log.titleBannerGold = await page.evaluate(() => document.getElementById('titleJoinBanner').textContent);
+    await page.waitForTimeout(900);
+    await shot('title-join-gold');
+    await page.waitForTimeout(5000);
+    await friend('titleBlue', '파랑칭호', '', 2.6, true);
+    await page.waitForFunction(() => /파랑칭호/.test(document.getElementById('titleJoinBanner')?.textContent || '') && document.getElementById('titleJoinBanner').classList.contains('show'), null, { timeout: 40000 });
+    log.titleBannerBlue = await page.evaluate(() => document.getElementById('titleJoinBanner').className + ' ' + document.getElementById('titleJoinBanner').textContent);
+    await page.waitForTimeout(900);
+    await shot('title-join-blue');
+    for (let i = 0; i < 3; i++) { await page.waitForTimeout(1700); await shot(`title-band-${i}`); }
+    await friend('titleGold', '금칭호', '', -2.6, false);
+    await friend('titleBlue', '파랑칭호', '', 2.6, false);
+    await setHolders({});
   }
 
   for (const [btn, name] of [['wardrobeTabBtn', '05-wardrobe'], ['shopTabBtn', '06-shop'], ['quizTabBtn', '07-quiz'], ['friendsTabBtn', '08-friends'],
