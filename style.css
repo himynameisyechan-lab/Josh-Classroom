@@ -2499,3 +2499,35 @@ body:has(#mainApp:not(.hidden)) #bgmControl { display: none; }
 .studio-preview-card, .section-card, .wardrobe-card, .shop-card, .studio-panel { background: #ffffff !important; border-color: #f1ead8 !important; }
 .shop-item-card:not(.legendary) { background: linear-gradient(180deg, #fffaf0, #fbf1da) !important; border-color: #e8d3a0 !important; }
 .shop-item-card:not(.legendary) .cloth-art-box { background: #fffdf8 !important; }
+
+/* ===== v236 글씨 색 통일: 남색·갈색이 섞이던 글씨를 모두 진한 갈색으로 (강조·가격·절 번호만 금색) ===== */
+:root { --brown: #4a2f12; --brown-soft: #8a6c45; }
+.shop-item-card:not(.legendary) .shop-item-title { color: var(--brown) !important; }
+.buy-btn.owned, .buy-btn:disabled:not(.owned), .shop-tab-btn { color: var(--brown-soft) !important; }
+.shop-tab-btn.active { color: #2b1700 !important; }
+.shop-tab-btn:hover { color: var(--brown) !important; }
+.equip-slot, .inv-item { color: var(--brown) !important; }
+.equip-slot small { color: var(--brown-soft); }
+.studio-preview-card .preview-top, #previewStudentName { color: var(--brown); }
+.studio-preview-card .equipped-summary { color: var(--brown-soft); }
+.title-card-head { color: var(--brown); }
+.title-en { color: color-mix(in srgb, var(--tc, #ffcc4d) 45%, var(--brown)); }
+.title-ko { color: var(--brown-soft); }
+.title-holder { color: var(--brown); }
+.title-select { color: var(--brown); }
+.word-stage:not(.word-full) .word-tx { color: var(--brown); }
+.word-stage:not(.word-full) .word-cnt, .word-stage:not(.word-full) .word-empty { color: var(--brown-soft); }
+.word-stage:not(.word-full) .wbtn.ghost { color: var(--brown); }
+.word-ref { color: var(--brown); }
+.word-set h3 { color: var(--brown); }
+.word-row label { color: var(--brown-soft); }
+.word-set .select-input, .word-set .text-input, .word-set option, .word-hit { color: var(--brown); }
+.word-hit b, .word-hit .hb button { color: var(--brown); }
+.word-hit mark { color: var(--brown); }
+
+/* ===== v236 초록 배지(온라인 수·오늘 받은 코인) → 금색 테두리만 (투명 바탕, 사용자가 고름) ===== */
+.count-badge { color: #ffe7a3 !important; background: rgba(20, 16, 70, .18) !important; border: 2px solid #f5c25a !important; box-shadow: none; text-shadow: 0 1px 2px rgba(40, 30, 100, .6); }
+.count-badge::before { background: #ffd36b; box-shadow: 0 0 8px #ffd36b; }
+/* 흰 카드 안의 제목·설명 글씨도 진한 갈색으로 */
+.section-card h3, .custom-block h3, .teacher-card h3, .section-title-row h3 { color: var(--brown) !important; }
+.section-card .hint-inline, .section-card .panel-desc, .teacher-card .panel-desc, .section-card p { color: var(--brown-soft); }
