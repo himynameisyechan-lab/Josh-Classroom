@@ -2200,23 +2200,23 @@ body.topbar-hidden .topbar { transform: translateY(-110%); }
 .season-head h3 .snow-ico { width: 24px; height: 24px; color: #dff0ff; }
 .season-head p { margin: 6px 0 0; font-size: 14px; color: #eef0ff; }
 .season-left { padding: 7px 16px; border-radius: 999px; border: 1.5px solid #e6c27a; background: rgba(255,255,255,.14); color: #fff3cc; font-weight: 800; font-size: 14px; white-space: nowrap; }
-.season-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 320px)); gap: 20px; }
-.season-card { position: relative; padding: 26px 16px 16px; border-radius: 24px; border: 2px solid #e6c27a; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; overflow: hidden;
+.season-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 220px)); gap: 14px; }
+.season-card { position: relative; padding: 22px 12px 12px; border-radius: 20px; border: 2px solid #e6c27a; display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer; overflow: hidden;
   background: linear-gradient(180deg, #f7f9ff, #dfe6f8); box-shadow: 0 6px 18px rgba(40,40,90,.22), inset 0 0 0 4px rgba(255,255,255,.55); transition: transform .15s ease; }
 .season-card::before { content: ''; position: absolute; left: -6%; right: -6%; top: -14px; height: 34px; background: radial-gradient(ellipse at 20% 100%, #fff 0 38%, transparent 40%), radial-gradient(ellipse at 50% 100%, #fff 0 42%, transparent 44%), radial-gradient(ellipse at 80% 100%, #fff 0 36%, transparent 38%); opacity: .9; pointer-events: none; }
 .season-card:hover { transform: translateY(-2px); }
 .season-card.previewing { border-color: #f4b73a; box-shadow: 0 0 0 3px rgba(244,183,58,.45), 0 6px 18px rgba(40,40,90,.22); }
 .season-ribbon { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 3px 18px; border-radius: 8px; font-size: 13px; font-weight: 800; color: #5a3a10; background: linear-gradient(180deg, #fff3cc, #f4d78f 52%, #dcae60); box-shadow: 0 2px 0 #b98a3e; z-index: 1; white-space: nowrap; }
 .season-art { width: 100%; border-radius: 16px; overflow: hidden; background: #edf0ff; margin-top: 6px; }
-.season-art img { display: block; width: 100%; height: 210px; object-fit: contain; }
-.season-name { font-size: 20px; font-weight: 800; color: #1d2150; }
+.season-art img { display: block; width: 100%; height: 150px; object-fit: contain; }
+.season-name { font-size: 16px; font-weight: 800; color: #1d2150; }
 .season-acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
 .season-acts span { padding: 3px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: #4a4f78; background: #fff; border: 1px solid #cfd5ee; }
 .season-price { font-size: 13.5px; font-weight: 700; color: #a8731c; text-align: center; }
-.season-card .buy-btn { height: 42px; font-size: 14px; border-radius: 14px; background: linear-gradient(180deg,#fff3cc,#f4d78f 52%,#dcae60); color: #5a3a10; box-shadow: 0 3px 0 #b98a3e; }
+.season-card .buy-btn { height: 36px; font-size: 13px; border-radius: 14px; background: linear-gradient(180deg,#fff3cc,#f4d78f 52%,#dcae60); color: #5a3a10; box-shadow: 0 3px 0 #b98a3e; }
 .season-card .buy-btn.owned { background: linear-gradient(180deg,#5b5e7c,#383b56); color: #d5d8e4; box-shadow: none; }
 .season-card .buy-btn:disabled:not(.owned) { opacity: .6; }
-@media (max-width: 640px) { .season-shop { padding: 16px 14px 20px; } .season-grid { grid-template-columns: 1fr; } .season-head h3 { font-size: 18px; } }
+@media (max-width: 640px) { .season-shop { padding: 16px 14px 20px; } .season-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .season-art img { height: 120px; } .season-acts span { padding: 2px 8px; font-size: 11px; } .season-price { font-size: 12px; } .season-card .season-set { font-size: 11px; } .season-head h3 { font-size: 18px; } }
 
 /* ===== 칭호 기록 (관리자) ===== */
 .title-history { margin-top: 22px; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -2581,3 +2581,14 @@ body:has(#mainApp:not(.hidden)) #bgmControl { display: none; }
 
 /* v241: 세트 효과 안내 (하치와·우사·모몽) */
 .season-card .season-set { margin: 2px 0 4px; font-size: 12px; font-weight: 700; color: #a06a12; text-align: center; }
+
+/* 옷장·상점 캐릭터: 끌어서 돌리기 + 되돌리기 버튼 */
+.studio-canvas { position: relative; }
+.studio-canvas canvas { touch-action: pan-y; cursor: grab; }
+.studio-canvas canvas:active { cursor: grabbing; }
+.studio-reset-btn { position: absolute; top: 10px; right: 10px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid #fff3cc; background: linear-gradient(180deg,#fff3cc,#f4d78f 52%,#dcae60); color: #5a3a10; box-shadow: 0 3px 0 #b98a3e, 0 4px 10px rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.studio-reset-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b98a3e; }
+.studio-reset-btn svg { width: 20px; height: 20px; }
+.studio-drag-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 2; padding: 4px 12px; border-radius: 999px; background: rgba(40,30,10,.55); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; animation: studioHint 4s ease forwards; }
+.studio-drag-hint.gone { display: none; }
+@keyframes studioHint { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }

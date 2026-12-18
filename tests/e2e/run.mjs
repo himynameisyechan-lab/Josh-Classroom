@@ -31,7 +31,8 @@ const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 // 테스트에서 캐릭터 동작을 원하는 순간에 멈춰 볼 수 있게 rig 를 꺼내 둔다 (실제 저장소 파일은 바꾸지 않음)
 function patchForTest(src) {
   return src.replace('    group.userData.rig = rig;\n', '    group.userData.rig = rig; (window.__testRigs ||= []).push(rig);\n')
-    .replace('if (on !== party.on) { party.on = on;', 'window.__testParty = on; if (on !== party.on) { party.on = on;');
+    .replace('if (on !== party.on) { party.on = on;', 'window.__testParty = on; if (on !== party.on) { party.on = on;')
+    .replace('studio3D.avatarGroup.rotation.y = studioDrag.yaw;', 'studio3D.avatarGroup.rotation.y = studioDrag.yaw; window.__testStudioYaw = studioDrag.yaw;');
 }
 
 // 앱 코드에 에뮬레이터 연결을 끼워 넣는다 (실제 저장소 파일은 바꾸지 않음)
@@ -392,6 +393,23 @@ async function main() {
     await page.waitForTimeout(btn === 'wardrobeTabBtn' || btn === 'shopTabBtn' ? 4000 : 1500);
     await shot(name);
     await auditText(page, name);
+    // 옷장: 캐릭터를 끌어서 돌리면 그 자리에 멈추고, 되돌리기 버튼을 누르면 정면으로 돌아와야 한다
+    if (btn === 'wardrobeTabBtn') {
+      const cv = await page.locator('#studio3dCanvasWrap canvas').boundingBox();
+      const y0 = await page.evaluate(() => window.__testStudioYaw);
+      await page.mouse.move(cv.x + cv.width / 2, cv.y + cv.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(cv.x + cv.width / 2 + 80, cv.y + cv.height / 2, { steps: 8 });
+      await page.mouse.up();
+      const y1 = await page.evaluate(() => window.__testStudioYaw);
+      await page.waitForTimeout(1500);
+      const y2 = await page.evaluate(() => window.__testStudioYaw);
+      await shot('05b-wardrobe-dragged');
+      await page.click('#studio3dCanvasWrap .studio-reset-btn');
+      await page.waitForFunction(() => window.__testStudioYaw === 0, null, { timeout: 20000 });
+      log.studioDrag = { y0, y1, y2 };
+      if (!(y0 === 0 && y1 > 0.5 && Math.abs(y2 - y1) < 1e-6)) throw new Error('옷장 돌리기 이상: ' + JSON.stringify(log.studioDrag));
+    }
     // 색 조합 비교용: PALETTE_DIR 에 있는 css 를 하나씩 입혀서 찍어 본다 (평소 테스트에는 영향 없음)
     if (process.env.PALETTE_DIR && (btn === 'wardrobeTabBtn' || btn === 'shopTabBtn')) {
       const { readdir, readFile } = await import('node:fs/promises');
