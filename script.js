@@ -1,4 +1,4 @@
-import './js/three.js?v=247'; // window.THREE 를 먼저 준비
+import './js/three.js?v=248'; // window.THREE 를 먼저 준비
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import {
@@ -46,7 +46,7 @@ import {
   studentsColRef,
   toEmail,
   toEmailV
-} from './js/firebase.js?v=247';
+} from './js/firebase.js?v=248';
 import {
   AVATAR_SLOTS,
   BASE_OWNED_IDS,
@@ -62,14 +62,14 @@ import {
   getLocalClearedAt,
   itemFitsGender,
   setLocalClearedAt
-} from './js/data.js?v=247';
+} from './js/data.js?v=248';
 import {
   getLoggedInStudent,
   getOnlineStudents,
   isStudentOnline,
   saveRoomConfig,
   state
-} from './js/state.js?v=247';
+} from './js/state.js?v=248';
 import {
   EMOTE_ICONS,
   GM_FLOAT_Y,
@@ -96,17 +96,17 @@ import {
   tickWingVfx,
   titleIdsOf,
   titlePeriodKey
-} from './js/avatar3d.js?v=247';
-import { renderWord, renderWordViewer } from './js/word.js?v=247';
+} from './js/avatar3d.js?v=248';
+import { renderWord, renderWordViewer } from './js/word.js?v=248';
 import {
   patchStudentTransform,
   saveStudentDoc,
   setStudentPresence,
   startPresenceHeartbeat,
   stopPresenceHeartbeat
-} from './js/students.js?v=247';
-import { paintBirthdayDday } from './js/extras.js?v=247';
-import './js/extras.js?v=247';
+} from './js/students.js?v=248';
+import { paintBirthdayDday } from './js/extras.js?v=248';
+import './js/extras.js?v=248';
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginScreen = document.getElementById('loginScreen');
@@ -358,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=247`;
+          im.src = `./chat-title-${tid}.webp?v=248`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -720,7 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=247`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=248`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=247`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=248`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -1509,7 +1509,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel(gk = 'gm') {
     if (bodyModels[gk] || gmLoading[gk]) return;
     gmLoading[gk] = true;
-    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=247`).then((g) => {
+    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=248`).then((g) => {
       bodyModels[gk] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1681,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=247`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=248`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1769,8 +1769,8 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const k = skinScale / 2.1;
       web = new T.Group();
-      const outer = new T.CylinderGeometry(0.05 * k, 0.05 * k, 1, 8); outer.translate(0, 0.5, 0);
-      const inner = new T.CylinderGeometry(0.022 * k, 0.022 * k, 1, 8); inner.translate(0, 0.5, 0);
+      const outer = new T.CylinderGeometry(0.025 * k, 0.025 * k, 1, 8); outer.translate(0, 0.5, 0);
+      const inner = new T.CylinderGeometry(0.011 * k, 0.011 * k, 1, 8); inner.translate(0, 0.5, 0);
       const om = new T.Mesh(outer, new T.MeshBasicMaterial({ map: fadeTex('70,84,120'), transparent: true, depthWrite: false }));
       const im = new T.Mesh(inner, new T.MeshBasicMaterial({ map: fadeTex('255,255,255'), transparent: true, depthWrite: false }));
       im.renderOrder = 1;
@@ -2087,10 +2087,9 @@ document.addEventListener('DOMContentLoaded', () => {
       else p = t < 0.3 ? 1 : 0;
       web.visible = p > 0.01;
       if (web.visible && webHands.length) {
-        // 위로 든 손(더 높은 손)에서 거미줄이 나간다
-        let best = null;
-        webHands.forEach((h) => { const v = h.getWorldPosition(new T.Vector3()); group.worldToLocal(v); if (!best || v.y > best.y) best = v; });
-        web.position.copy(best);
+        // 두 손 한가운데에서 거미줄이 나간다
+        web.position.set(0, 0, 0);
+        webHands.forEach((h) => { const v = h.getWorldPosition(new T.Vector3()); group.worldToLocal(v); web.position.addScaledVector(v, 1 / webHands.length); });
       }
       web.scale.y = Math.max(0.01, 9 * (skinScale / 2.1) * p);
     };
@@ -3266,7 +3265,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=247`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=248`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4196,7 +4195,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sk = SKIN_MODELS[item.id] || {};
             const card = document.createElement('div');
             card.className = `my-skin-card${on ? ' on' : ''}`;
-            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=247" alt="${item.name}" loading="lazy" /></div>
+            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=248" alt="${item.name}" loading="lazy" /></div>
               <div class="ms-season">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
               <div class="ms-name">${item.name}</div>
               <div class="ms-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>`;
@@ -4291,7 +4290,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
               <div class="season-ribbon">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=247" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=248" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               ${item.set ? `<div class="season-set">${item.set}: 셋이 모이면 파티!</div>` : ''}
@@ -4692,7 +4691,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=247" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=248" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5154,7 +5153,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=247" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=248" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
