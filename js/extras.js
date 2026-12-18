@@ -2,8 +2,8 @@
 import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
-import { state } from './state.js?v=246';
-import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=246';
+import { state } from './state.js?v=247';
+import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=247';
 
 /* ===== 로그인 화면: 로그인 카드 양옆에 남·여 캐릭터 (달리기) ===== */
 (function initLoginHero() {
@@ -57,7 +57,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=246';
     const loader = new GLTFLoader();
     [{ name: 'male', side: -1 }, { name: 'female', side: 1 }].forEach(async (sp) => {
       try {
-        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=246`);
+        const gltf = await loader.loadAsync(`./${sp.name}.glb?v=247`);
         const model = cloneRig(gltf.scene);
         const baseScale = model.scale.x || 1;
         const size = new T.Box3().setFromObject(model).getSize(new T.Vector3());
@@ -115,7 +115,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=246';
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* 저장 불가 */ } }
   };
   let party = null, partyOn = false; // 하치와·우사·모몽 세트 효과 노래
-  const audio = new Audio('./bgm/bgm.mp3?v=246');
+  const audio = new Audio('./bgm/bgm.mp3?v=247');
   audio.loop = true;
   audio.preload = 'none'; // 로그인 화면에서 3MB 를 미리 받지 않고, 재생할 때 조금씩 받는다
   let enabled = store.get('bgmOn') !== '0';
@@ -170,7 +170,7 @@ import { attachAvatarParts, kstNow, tickWingVfx } from './avatar3d.js?v=246';
   // 하치와·우사·모몽 세트 효과: 배경음악 대신 파티 노래 (배경음악을 꺼 두었으면 노래도 틀지 않는다)
   const playParty = () => {
     if (!enabled || document.hidden) return;
-    if (!party) { party = new Audio('./bgm/party.mp3?v=246'); party.loop = true; }
+    if (!party) { party = new Audio('./bgm/party.mp3?v=247'); party.loop = true; }
     party.volume = audio.volume;
     audio.pause();
     const p = party.play();

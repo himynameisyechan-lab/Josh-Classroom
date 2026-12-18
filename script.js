@@ -1,4 +1,4 @@
-import './js/three.js?v=246'; // window.THREE 를 먼저 준비
+import './js/three.js?v=247'; // window.THREE 를 먼저 준비
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import {
@@ -46,7 +46,7 @@ import {
   studentsColRef,
   toEmail,
   toEmailV
-} from './js/firebase.js?v=246';
+} from './js/firebase.js?v=247';
 import {
   AVATAR_SLOTS,
   BASE_OWNED_IDS,
@@ -62,14 +62,14 @@ import {
   getLocalClearedAt,
   itemFitsGender,
   setLocalClearedAt
-} from './js/data.js?v=246';
+} from './js/data.js?v=247';
 import {
   getLoggedInStudent,
   getOnlineStudents,
   isStudentOnline,
   saveRoomConfig,
   state
-} from './js/state.js?v=246';
+} from './js/state.js?v=247';
 import {
   EMOTE_ICONS,
   GM_FLOAT_Y,
@@ -96,17 +96,17 @@ import {
   tickWingVfx,
   titleIdsOf,
   titlePeriodKey
-} from './js/avatar3d.js?v=246';
-import { renderWord, renderWordViewer } from './js/word.js?v=246';
+} from './js/avatar3d.js?v=247';
+import { renderWord, renderWordViewer } from './js/word.js?v=247';
 import {
   patchStudentTransform,
   saveStudentDoc,
   setStudentPresence,
   startPresenceHeartbeat,
   stopPresenceHeartbeat
-} from './js/students.js?v=246';
-import { paintBirthdayDday } from './js/extras.js?v=246';
-import './js/extras.js?v=246';
+} from './js/students.js?v=247';
+import { paintBirthdayDday } from './js/extras.js?v=247';
+import './js/extras.js?v=247';
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginScreen = document.getElementById('loginScreen');
@@ -358,7 +358,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=246`;
+          im.src = `./chat-title-${tid}.webp?v=247`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -720,7 +720,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=246`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=247`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=246`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=247`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -1509,7 +1509,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel(gk = 'gm') {
     if (bodyModels[gk] || gmLoading[gk]) return;
     gmLoading[gk] = true;
-    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=246`).then((g) => {
+    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=247`).then((g) => {
       bodyModels[gk] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1681,7 +1681,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=246`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=247`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1756,19 +1756,29 @@ document.addEventListener('DOMContentLoaded', () => {
     // 춤 / 점프: 한 번 재생하고 끝나면 원래 자세로. 스킨은 고유 동작(여러 동작을 이어서 재생 가능)
     const sc = useSkin ? SKIN_MODELS[useSkin] : null;
     let web = null;
+    let webHands = [];
     if (sc?.web) {
-      const geo = new T.CylinderGeometry(0.011, 0.011, 1, 6);
-      geo.translate(0, 0.5, 0);
-      const cv = document.createElement('canvas'); cv.width = 4; cv.height = 128;
-      const cx = cv.getContext('2d');
-      const gr = cx.createLinearGradient(0, 128, 0, 0); // 아래(손)에서 위(천장)로 점점 옅어진다
-      gr.addColorStop(0, 'rgba(176,186,206,0.95)'); gr.addColorStop(0.45, 'rgba(176,186,206,0.7)'); gr.addColorStop(1, 'rgba(176,186,206,0)');
-      cx.fillStyle = gr; cx.fillRect(0, 0, 4, 128);
-      const wtex = new T.CanvasTexture(cv);
-      web = new T.Mesh(geo, new T.MeshBasicMaterial({ map: wtex, transparent: true, depthWrite: false }));
-      web.position.set(-0.12 * skinScale / 2.1, 2.75 * skinScale / 2.1, 0);
+      // 거미줄: 진한 남색 줄 안에 하얀 줄 (밝은 벽에서도 잘 보이게). 손에서 위로 자라며 위쪽은 점점 옅어진다
+      const fadeTex = (rgb) => {
+        const cv = document.createElement('canvas'); cv.width = 4; cv.height = 128;
+        const cx = cv.getContext('2d');
+        const gr = cx.createLinearGradient(0, 128, 0, 0);
+        gr.addColorStop(0, `rgba(${rgb},0.95)`); gr.addColorStop(0.45, `rgba(${rgb},0.7)`); gr.addColorStop(1, `rgba(${rgb},0)`);
+        cx.fillStyle = gr; cx.fillRect(0, 0, 4, 128);
+        return new T.CanvasTexture(cv);
+      };
+      const k = skinScale / 2.1;
+      web = new T.Group();
+      const outer = new T.CylinderGeometry(0.05 * k, 0.05 * k, 1, 8); outer.translate(0, 0.5, 0);
+      const inner = new T.CylinderGeometry(0.022 * k, 0.022 * k, 1, 8); inner.translate(0, 0.5, 0);
+      const om = new T.Mesh(outer, new T.MeshBasicMaterial({ map: fadeTex('70,84,120'), transparent: true, depthWrite: false }));
+      const im = new T.Mesh(inner, new T.MeshBasicMaterial({ map: fadeTex('255,255,255'), transparent: true, depthWrite: false }));
+      im.renderOrder = 1;
+      web.add(om, im);
+      web.position.set(-0.12 * k, 2.75 * k, 0);
       web.visible = false;
       group.add(web);
+      webHands = ['mixamorigLeftHand', 'mixamorigRightHand'].map((n) => body.getObjectByName(n)).filter(Boolean);
     }
     // 마법 스킨: 동작하는 동안 양손에 겹친 초록 마법진·진한 손 빛·반짝이, 발밑 큰 마법진, 오른손에서 굵은 에너지파
     let magic = null;
@@ -2076,6 +2086,12 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (rig.stage === 1) p = 1;
       else p = t < 0.3 ? 1 : 0;
       web.visible = p > 0.01;
+      if (web.visible && webHands.length) {
+        // 위로 든 손(더 높은 손)에서 거미줄이 나간다
+        let best = null;
+        webHands.forEach((h) => { const v = h.getWorldPosition(new T.Vector3()); group.worldToLocal(v); if (!best || v.y > best.y) best = v; });
+        web.position.copy(best);
+      }
       web.scale.y = Math.max(0.01, 9 * (skinScale / 2.1) * p);
     };
     mixer.addEventListener('finished', (e) => {
@@ -3250,7 +3266,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=246`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=247`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -4180,7 +4196,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sk = SKIN_MODELS[item.id] || {};
             const card = document.createElement('div');
             card.className = `my-skin-card${on ? ' on' : ''}`;
-            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=246" alt="${item.name}" loading="lazy" /></div>
+            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=247" alt="${item.name}" loading="lazy" /></div>
               <div class="ms-season">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
               <div class="ms-name">${item.name}</div>
               <div class="ms-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>`;
@@ -4275,7 +4291,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
               <div class="season-ribbon">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=246" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=247" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               ${item.set ? `<div class="season-set">${item.set}: 셋이 모이면 파티!</div>` : ''}
@@ -4676,7 +4692,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=246" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=247" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -5138,7 +5154,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=246" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=247" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
