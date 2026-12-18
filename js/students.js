@@ -1,7 +1,7 @@
 // 학생 문서 저장과 접속 상태(온라인 표시, 위치) 보내기
 import { doc, updateDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { HEARTBEAT_INTERVAL_MS, studentsColRef } from './firebase.js?v=242';
-import { state } from './state.js?v=242';
+import { HEARTBEAT_INTERVAL_MS, studentsColRef } from './firebase.js?v=243';
+import { state } from './state.js?v=243';
 
 export async function saveStudentDoc(stu) {
   if (!stu?.id) return;
