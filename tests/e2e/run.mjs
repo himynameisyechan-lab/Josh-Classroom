@@ -28,6 +28,11 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
   '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.glb': 'model/gltf-binary', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm' };
 const FB = 'https://www.gstatic.com/firebasejs/10.12.2/';
 
+// 테스트에서 캐릭터 동작을 원하는 순간에 멈춰 볼 수 있게 rig 를 꺼내 둔다 (실제 저장소 파일은 바꾸지 않음)
+function patchForTest(src) {
+  return src.replace('    group.userData.rig = rig;\n', '    group.userData.rig = rig; (window.__testRigs ||= []).push(rig);\n');
+}
+
 // 앱 코드에 에뮬레이터 연결을 끼워 넣는다 (실제 저장소 파일은 바꾸지 않음)
 function patchForEmulator(src) {
   if (!src.includes("initializeAuth(initializeApp(firebaseConfig, 'signup')")) return src;
@@ -43,7 +48,7 @@ const server = http.createServer(async (req, res) => {
   if (!file.startsWith(ROOT) || !existsSync(file)) { res.writeHead(404); return res.end(); }
   let body = await readFile(file);
   const ext = path.extname(file);
-  if (ext === '.js') body = Buffer.from(patchForEmulator(body.toString('utf8')));
+  if (ext === '.js') body = Buffer.from(patchForTest(patchForEmulator(body.toString('utf8'))));
   res.writeHead(200, { 'content-type': TYPES[ext] || 'application/octet-stream' });
   res.end(body);
 });
@@ -296,7 +301,7 @@ async function main() {
   await page.press('#chatInput', 'Enter');
   await page.waitForFunction(() => document.querySelector('#chatMessageList')?.textContent.includes('안녕하세요'), null, { timeout: 10000 });
 
-  step('시즌 스킨 닥터이블 마법 동작');
+  step('시즌 스킨 동작 효과 (닥터이블·스파이더 히어로·천둥 히어로)');
   {
     const base = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/classrooms/main/students`;
     const H = { 'content-type': 'application/json', authorization: 'Bearer owner' };
@@ -306,17 +311,41 @@ async function main() {
       method: 'PATCH', headers: H,
       body: JSON.stringify({ fields: { avatar: { mapValue: { fields: { charSkin: { stringValue: id } } } }, ownedClothes: { arrayValue: { values: id ? [{ stringValue: id }] : [] } } } })
     }).then((x) => { if (!x.ok) throw new Error(`스킨 입히기 실패: ${x.status}`); });
-    await setSkin('skin_doctorevil');
-    await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '마법 시전', null, { timeout: 20000 });
-    await page.waitForTimeout(5000); // 모델 불러오기
-    await page.click('#danceBtn');
-    await page.waitForTimeout(1500);
-    await shot('skin-magic-dance');
-    await page.waitForTimeout(2500);
-    await page.click('#jumpBtn');
-    await page.waitForTimeout(1000);
-    await shot('skin-magic-jump');
-    await page.waitForTimeout(2000);
+    // 동작을 원하는 단계·시각에 멈추고 찍는다 (느린 테스트 컴퓨터에서도 정확하게)
+    const seekShot = async (name, stage, time) => {
+      for (let guard = 0; guard < 10; guard += 1) {
+        const st = await page.evaluate(([stg, tm]) => {
+          const r = (window.__testRigs || []).filter((x) => x.emote).pop();
+          if (!r) return 'none';
+          r.emote.timeScale = 1;
+          if (r.stage < stg) { r.emote.time = r.emote.getClip().duration - 0.001; return 'next'; }
+          r.emote.time = tm; r.emote.timeScale = 0; return 'ok';
+        }, [stage, time]);
+        if (st === 'none') throw new Error(`${name}: 동작이 재생되지 않음`);
+        if (st === 'ok') break;
+        await page.waitForTimeout(800);
+      }
+      await page.waitForTimeout(3000); // 효과가 서서히 나타날 시간
+      await page.screenshot({ path: path.join(OUT, `skin-${name}.png`), clip: { x: 440, y: 110, width: 400, height: 300 } });
+    };
+    // [스킨, 춤 버튼 이름, [버튼, [단계, 시각]...]]
+    const plans = [
+      ['skin_doctorevil', '마법 시전', [['danceBtn', [0, 1.6]], ['jumpBtn', [0, 1.2]]]],
+      ['skin_spiderhero', '거미줄 타기', [['danceBtn', [0, 1.2], [1, 1.0], [2, 1.0]], ['jumpBtn', [0, 1.0], [1, 0.6]]]],
+      ['skin_thunderhero', '도끼 회전 공격', [['danceBtn', [0, 0.6], [0, 1.2]], ['jumpBtn', [0, 1.3]]]]
+    ];
+    for (const [id, label, acts] of plans) {
+      await setSkin(id);
+      await page.waitForFunction((l) => document.getElementById('danceBtn')?.title === l, label, { timeout: 20000 });
+      await page.waitForTimeout(5000); // 모델 불러오기
+      for (const [btn, ...points] of acts) {
+        await page.click(`#${btn}`);
+        await page.waitForTimeout(500);
+        for (const [stage, time] of points) await seekShot(`${id}-${btn}-${stage}-${time}`, stage, time);
+        await page.evaluate(() => { const r = (window.__testRigs || []).filter((x) => x.emote).pop(); if (r) { r.emote.timeScale = 1; r.endEmote(); } });
+        await page.waitForTimeout(1000);
+      }
+    }
     await setSkin('');
     await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '춤', null, { timeout: 20000 });
   }

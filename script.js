@@ -1,4 +1,4 @@
-import './js/three.js?v=239'; // window.THREE 를 먼저 준비
+import './js/three.js?v=240'; // window.THREE 를 먼저 준비
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import {
@@ -46,7 +46,7 @@ import {
   studentsColRef,
   toEmail,
   toEmailV
-} from './js/firebase.js?v=239';
+} from './js/firebase.js?v=240';
 import {
   AVATAR_SLOTS,
   BASE_OWNED_IDS,
@@ -62,14 +62,14 @@ import {
   getLocalClearedAt,
   itemFitsGender,
   setLocalClearedAt
-} from './js/data.js?v=239';
+} from './js/data.js?v=240';
 import {
   getLoggedInStudent,
   getOnlineStudents,
   isStudentOnline,
   saveRoomConfig,
   state
-} from './js/state.js?v=239';
+} from './js/state.js?v=240';
 import {
   EMOTE_ICONS,
   GM_FLOAT_Y,
@@ -96,17 +96,17 @@ import {
   tickWingVfx,
   titleIdsOf,
   titlePeriodKey
-} from './js/avatar3d.js?v=239';
-import { renderWord, renderWordViewer } from './js/word.js?v=239';
+} from './js/avatar3d.js?v=240';
+import { renderWord, renderWordViewer } from './js/word.js?v=240';
 import {
   patchStudentTransform,
   saveStudentDoc,
   setStudentPresence,
   startPresenceHeartbeat,
   stopPresenceHeartbeat
-} from './js/students.js?v=239';
-import { paintBirthdayDday } from './js/extras.js?v=239';
-import './js/extras.js?v=239';
+} from './js/students.js?v=240';
+import { paintBirthdayDday } from './js/extras.js?v=240';
+import './js/extras.js?v=240';
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginScreen = document.getElementById('loginScreen');
@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=239`;
+          im.src = `./chat-title-${tid}.webp?v=240`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -694,7 +694,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=239`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=240`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -1465,7 +1465,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=239`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=240`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -1483,7 +1483,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel(gk = 'gm') {
     if (bodyModels[gk] || gmLoading[gk]) return;
     gmLoading[gk] = true;
-    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=239`).then((g) => {
+    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=240`).then((g) => {
       bodyModels[gk] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1494,6 +1494,48 @@ document.addEventListener('DOMContentLoaded', () => {
   const skinLoading = {};
   // 마법 스킨 효과 그림 (한 번만 만들어 모든 캐릭터가 같이 씀)
   let magicTex = null;
+  // 히어로 스킨 효과 그림: 거미줄 무늬, 파란 번개 4가지, 파란 빛, 충격파 고리
+  let heroTex = null;
+  function heroTextures(T) {
+    if (heroTex) return heroTex;
+    const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return new T.CanvasTexture(c); };
+    // 밝은 바닥에서도 보이게: 진한 남회색 테두리 위에 흰 줄
+    const web = cv(512, 512, (x) => {
+      x.translate(256, 256);
+      const N = 12;
+      const spokes = () => { for (let i = 0; i < N; i++) { const an = i / N * Math.PI * 2; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(an) * 250, Math.sin(an) * 250); x.stroke(); } };
+      const spiral = () => {
+        for (let rr = 40; rr < 250; rr += 36) {
+          x.beginPath();
+          for (let i = 0; i <= N; i++) {
+            const an = i / N * Math.PI * 2; const px = Math.cos(an) * rr, py = Math.sin(an) * rr;
+            if (!i) x.moveTo(px, py); else { const am = (i - 0.5) / N * Math.PI * 2; x.quadraticCurveTo(Math.cos(am) * rr * 0.8, Math.sin(am) * rr * 0.8, px, py); }
+          }
+          x.stroke();
+        }
+      };
+      x.strokeStyle = 'rgba(60,72,110,.75)'; x.lineWidth = 10; spokes(); x.lineWidth = 8; spiral();
+      x.strokeStyle = '#ffffff'; x.lineWidth = 5; spokes(); x.lineWidth = 3.5; spiral();
+    });
+    const bolt = (seed) => cv(128, 512, (x, w, h) => {
+      let sd = seed; const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; };
+      const draw = (x0, y0, len, spread, lw) => {
+        const pts = [[x0, y0]]; let px = x0, py = y0;
+        for (let i = 1; i <= 12; i++) { px += (rnd() - 0.5) * spread; py += len / 12; pts.push([px, py]); }
+        for (const [c, l, b] of [['rgba(50,110,255,.75)', lw * 4, 16], ['#6fa2ff', lw * 1.8, 8], ['#ffffff', lw * 0.7, 0]]) {
+          x.strokeStyle = c; x.lineWidth = l; x.shadowColor = '#6aa8ff'; x.shadowBlur = b; x.lineJoin = 'round';
+          x.beginPath(); pts.forEach(([a, b2], i) => x[i ? 'lineTo' : 'moveTo'](a, b2)); x.stroke();
+        }
+        return pts;
+      };
+      const pts = draw(64, 0, h, 40, 5);
+      for (let k = 0; k < 2; k++) { const [bx, by] = pts[3 + Math.floor(rnd() * 6)]; draw(bx, by, h * 0.3, 30, 2.5); }
+    });
+    const glow = cv(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(90,150,255,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+    const ring = cv(256, 256, (x) => { const g = x.createRadialGradient(128, 128, 70, 128, 128, 128); g.addColorStop(0, 'rgba(120,180,255,0)'); g.addColorStop(0.7, 'rgba(140,190,255,.9)'); g.addColorStop(0.85, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(120,180,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); });
+    heroTex = { web, bolts: [3, 80, 157, 234].map(bolt), glow, ring };
+    return heroTex;
+  }
   function magicTextures(T) {
     if (magicTex) return magicTex;
     const glowCv = document.createElement('canvas'); glowCv.width = glowCv.height = 128;
@@ -1525,7 +1567,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=239`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=240`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1614,6 +1656,117 @@ document.addEventListener('DOMContentLoaded', () => {
       parts.forEach((m) => { m.glowS.visible = false; m.holder.visible = false; });
     }
     const mv1 = new T.Vector3(), mv2 = new T.Vector3(), mv3 = new T.Vector3();
+    const H = 1.18 * skinScale; // 스킨 캐릭터 키
+    const hipsBone = body.getObjectByName('mixamorigHips');
+    const hipsLocal = (v) => { hipsBone.getWorldPosition(v); return group.worldToLocal(v); };
+    const fxMat = (map, extra = {}) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: T.DoubleSide, ...extra });
+    // 스파이더: 착지할 때 바닥 거미줄, 스핀 점프 때 몸을 도는 거미줄 고리, 구를 때 남는 거미줄 자국
+    let spider = null;
+    if (sc?.webFx && hipsBone) {
+      const tx = heroTextures(T);
+      const floor = new T.Mesh(new T.PlaneGeometry(1.1 * H, 1.1 * H), fxMat(tx.web, { opacity: 0 }));
+      floor.rotation.x = -Math.PI / 2; floor.visible = false;
+      const rings = [0, 1, 2].map((i) => {
+        const m = new T.Mesh(new T.TorusGeometry(0.32 * H * (1 + i * 0.15), 0.011 * H, 6, 64, Math.PI * 1.3), new T.MeshBasicMaterial({ color: '#eef3ff', transparent: true, depthWrite: false, opacity: 0 }));
+        m.visible = false; return m;
+      });
+      const trail = [0, 1, 2, 3, 4, 5].map(() => { const sp = new T.Sprite(new T.SpriteMaterial({ map: tx.web, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; return sp; });
+      group.add(floor, ...rings, ...trail);
+      spider = { floor, rings, trail, wp: 0 };
+    }
+    const tickSpider = () => {
+      const st = rig.emote && rig.stage >= 0 ? rig.stage : -1;
+      const t = st >= 0 ? rig.emote.time : 0, d = st >= 0 ? rig.emote.getClip().duration : 1;
+      const jump = rig.kind === 'jump';
+      const now = performance.now() / 1000;
+      // 바닥 거미줄: 매달렸다 내려온 뒤 / 구르기 끝날 때
+      const wantFloor = st >= 0 && ((!jump && st === 2) || (jump && st === 1 && t > d * 0.55));
+      if (wantFloor && spider.wp < 0.05) { hipsLocal(mv1); spider.floor.position.set(mv1.x, 0.03, mv1.z); }
+      spider.wp += ((wantFloor ? 1 : 0) - spider.wp) * 0.1;
+      spider.floor.visible = spider.wp > 0.02;
+      spider.floor.material.opacity = 0.85 * spider.wp;
+      spider.floor.scale.setScalar(0.5 + 0.5 * spider.wp);
+      // 스핀 고리
+      const sp = jump && st === 0 ? Math.max(0, Math.min(1, (t - 0.2) / 0.3, (d - 0.3 - t) / 0.3)) : 0;
+      if (sp > 0.02) hipsLocal(mv1);
+      spider.rings.forEach((m, i) => {
+        m.visible = sp > 0.02; if (!m.visible) return;
+        m.position.set(mv1.x, mv1.y + (i - 1) * 0.12 * H, mv1.z);
+        m.rotation.set(Math.PI / 2 + 0.25, 0, now * (6 + i) + i * 1.7);
+        m.material.opacity = (0.9 - i * 0.22) * sp;
+      });
+      // 구르기: 몸 뒤쪽으로 거미줄 자국이 길게 남았다가 사라진다
+      const rp = jump && st === 1 ? Math.max(0, Math.min(1, t / 0.25, (d * 0.85 - t) / 0.3)) : 0;
+      if (rp > 0.02) hipsLocal(mv1);
+      spider.trail.forEach((m, i) => {
+        m.visible = rp > 0.02; if (!m.visible) return;
+        const k = 1 - i / 6;
+        m.position.set(mv1.x, 0.12 * H + i * 0.01 * H, mv1.z - (0.3 + i * 0.2) * H);
+        m.scale.setScalar(0.34 * H * (0.5 + 0.5 * k));
+        m.material.opacity = 0.9 * k * rp;
+        m.material.rotation = i * 0.9 + now;
+      });
+    };
+    // 천둥 히어로: 도끼 끝 파란 번개, 땅을 칠 때 하늘에서 번개 + 바닥 충격파
+    let thunder = null;
+    if (sc?.thunder) {
+      const tx = heroTextures(T);
+      const hand = body.getObjectByName('mixamorigRightHand');
+      const glowS = new T.Sprite(new T.SpriteMaterial({ map: tx.glow, transparent: true, depthWrite: false, opacity: 0 }));
+      const arcs = [0, 1, 2, 3, 4].map(() => { const m = new T.Sprite(new T.SpriteMaterial({ map: tx.bolts[0], transparent: true, depthWrite: false, opacity: 0 })); m.center.set(0.5, 0); return m; });
+      const bolts = [0, 1].map(() => { const m = new T.Sprite(new T.SpriteMaterial({ map: tx.bolts[0], transparent: true, depthWrite: false, opacity: 0 })); m.center.set(0.5, 0); return m; });
+      const ring = new T.Mesh(new T.PlaneGeometry(1, 1), fxMat(tx.ring, { opacity: 0 })); ring.rotation.x = -Math.PI / 2;
+      const flash = new T.Sprite(new T.SpriteMaterial({ map: tx.glow, transparent: true, depthWrite: false, opacity: 0 }));
+      [glowS, ...arcs, ...bolts, ring, flash].forEach((o) => { o.visible = false; group.add(o); });
+      thunder = { hand, glowS, arcs, bolts, ring, flash, p: 0, strike: null, flick: 0 };
+    }
+    const tickThunder = () => {
+      const th = thunder;
+      const now = performance.now() / 1000;
+      let target = 0, t = 0;
+      const act = rig.emote && rig.stage >= 0 ? rig.emote : null;
+      if (act) { t = act.time; const d = act.getClip().duration; target = Math.min(1, t / 0.3, Math.max(0, (d - t) / 0.4)); }
+      th.p += (target - th.p) * 0.25;
+      const on = th.p > 0.02 && th.hand;
+      th.glowS.visible = !!on; th.arcs.forEach((m) => { m.visible = !!on; });
+      if (on) {
+        th.hand.getWorldPosition(mv1); th.hand.parent.getWorldPosition(mv2);
+        mv3.copy(mv1).sub(mv2).normalize();
+        mv1.addScaledVector(mv3, 0.33 * H); // 도끼 머리 쪽
+        group.worldToLocal(mv1);
+        th.glowS.position.copy(mv1);
+        const fl = 0.8 + Math.random() * 0.25;
+        th.glowS.scale.set(0.32 * H * fl, 0.32 * H * fl, 1);
+        th.glowS.material.opacity = 0.85 * th.p;
+        const re = now - th.flick > 0.07; if (re) th.flick = now;
+        th.arcs.forEach((m, i) => {
+          m.position.copy(mv1);
+          if (re) { m.material.map = heroTextures(T).bolts[(Math.random() * 4) | 0]; m.material.rotation = Math.random() * Math.PI * 2; m.material.needsUpdate = true; m.scale.set(0.05 * H, (0.14 + Math.random() * 0.1) * H, 1); }
+          m.material.opacity = (0.95 - i * 0.08) * th.p;
+        });
+      }
+      // 땅을 치는 순간 (도끼 회전 1.0초 / 내려찍기 1.15초)부터 0.7초 동안. 동작 시간 기준이라 느린 기기에서도 동작과 맞는다
+      const hit = rig.kind === 'jump' ? 1.15 : 1.0;
+      const u = act ? (t - hit) / 0.7 : 1;
+      const live = u >= 0 && u < 1;
+      if (!live) th.strike = null;
+      else if (!th.strike && on) {
+        th.strike = { x: mv1.x, z: mv1.z, big: rig.kind === 'jump' };
+        th.bolts.forEach((m) => { m.material.map = heroTextures(T).bolts[(Math.random() * 4) | 0]; m.material.needsUpdate = true; });
+      }
+      const sk = th.strike;
+      th.ring.visible = !!sk; th.flash.visible = !!sk; th.bolts.forEach((m) => { m.visible = !!sk && (sk.big || m === th.bolts[0]); });
+      if (!sk) return;
+      const big = sk.big ? 1 : 0.55;
+      th.bolts.forEach((m, i) => {
+        m.position.set(sk.x + (i ? 0.12 : -0.05) * H, 0, sk.z);
+        m.scale.set(0.25 * H * big, 2.2 * H * big, 1);
+        m.material.opacity = u < 0.5 ? (0.7 + Math.random() * 0.3) : (1 - u) * 2;
+      });
+      const rs = (0.3 + u * 0.8) * 1.1 * H * big;
+      th.ring.position.set(sk.x, 0.03, sk.z); th.ring.scale.set(rs, rs, 1); th.ring.material.opacity = 0.9 * (1 - u);
+      th.flash.position.set(sk.x, 0.12 * H, sk.z); th.flash.scale.set(0.6 * H * big, 0.35 * H * big, 1); th.flash.material.opacity = 0.8 * (1 - u);
+    };
     const tickMagic = () => {
       let target = 0;
       if (rig.emote && rig.stage >= 0) {
@@ -1715,6 +1868,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (bobOnly) { const t = performance.now() / 1000; body.position.y = Math.sin(t * 1.5) * 0.07; }
       if (cake) tickCake();
       if (magic) tickMagic();
+      if (spider) tickSpider();
+      if (thunder) tickThunder();
       if (!web) return;
       if (!rig.emote || rig.stage < 0 || rig.kind === 'jump') { web.visible = false; return; }
       const t = rig.emote.time;
@@ -2897,7 +3052,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=239`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=240`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -3785,7 +3940,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sk = SKIN_MODELS[item.id] || {};
             const card = document.createElement('div');
             card.className = `my-skin-card${on ? ' on' : ''}`;
-            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=239" alt="${item.name}" loading="lazy" /></div>
+            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=240" alt="${item.name}" loading="lazy" /></div>
               <div class="ms-season">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
               <div class="ms-name">${item.name}</div>
               <div class="ms-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>`;
@@ -3880,7 +4035,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
               <div class="season-ribbon">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=239" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=240" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               <div class="season-price">${coinImg('xs')}${item.price} 코인 · 캐릭터 스킨 · ${item.gender === 'female' ? '여자' : '남자'} 전용${isPreviewing ? ' · 미리보기' : ''}</div>
@@ -4279,7 +4434,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=239" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=240" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -4741,7 +4896,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=239" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=240" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);
