@@ -1,7 +1,7 @@
 // 3D 아바타, 착용 파츠, 날개·GM·칭호 이펙트, 계절 테마
 import * as THREE_LIB from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { normName } from './firebase.js?v=238';
+import { normName } from './firebase.js?v=239';
 import {
   BASE_OWNED_IDS,
   CATEGORY_SLOT,
@@ -9,21 +9,21 @@ import {
   VALID_HAIR_IDS,
   getLocalClearedAt,
   itemFitsGender
-} from './data.js?v=238';
-import { state } from './state.js?v=238';
+} from './data.js?v=239';
+import { state } from './state.js?v=239';
 
 // ---------- 3D 아바타: 기본 몸 + 착용 파츠 (뼈를 공유하는 SkinnedMesh) ----------
 const itemGltfCache = {};
 const itemGltfLoader = new GLTFLoader();
 function loadItemGltf(id) {
   if (!itemGltfCache[id]) {
-    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=238`)
+    itemGltfCache[id] = itemGltfLoader.loadAsync(`./items/${id}.glb?v=239`)
       .catch((err) => { console.warn('아이템 로드 실패:', id, err); return null; });
   }
   return itemGltfCache[id];
 }
 let avatarMask = null;
-const avatarMaskReady = fetch('./avatar_mask.json?v=238').then((r) => r.json()).then((j) => { avatarMask = j; })
+const avatarMaskReady = fetch('./avatar_mask.json?v=239').then((r) => r.json()).then((j) => { avatarMask = j; })
   .catch((err) => console.warn('속옷 마스크 로드 실패:', err));
 ['male', 'female'].forEach((g) => loadItemGltf(`hair_default_${g}`));
 
@@ -483,7 +483,9 @@ export const EMOTE_ICONS = {
   stage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="6" r="2.2" fill="currentColor"/><path d="M11 9v5M11 11L6 14M11 11l5-5M11 14l-3 6M11 14l4 5"/><path d="M19 2v3M17.5 3.5h3" /></svg>',
   bow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="7" r="2.2" fill="currentColor"/><path d="M13 10l-4 4M13 10l3 4M9 14l-1 7M9 14l5 6M13 10l-5-2"/></svg>',
   web: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v8"/><circle cx="12" cy="14" r="2.2" fill="currentColor"/><path d="M12 16v3M12 17l-4 3M12 17l4 3M12 15l-4-1M12 15l4-1"/></svg>',
-  kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.2" fill="currentColor"/><path d="M8 8v6M8 10l-4 3M8 10l4-2M8 14l-3 6M8 14l11-3"/><path d="M20 8l-2 2M21 12h-2" /></svg>'
+  kick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="5" r="2.2" fill="currentColor"/><path d="M8 8v6M8 10l-4 3M8 10l4-2M8 14l-3 6M8 14l11-3"/><path d="M20 8l-2 2M21 12h-2" /></svg>',
+  magic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3l4.5 13.5h-9z" stroke-width="1.5"/></svg>',
+  beam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="3" fill="currentColor"/><path d="M10 12h11M10 9l9-3M10 15l9 3"/></svg>'
 };
 // 시즌 한정 스킨 판매 종료 시각 (예: '2027-02-28T23:59:59+09:00'). 비워 두면 기간 표시 없이 계속 판매
 export const SEASON_LIMITED_END = '2027-01-31T23:59:59+09:00';
@@ -491,7 +493,7 @@ export const SNOWFLAKE_SVG = '<svg class="snow-ico" viewBox="0 0 24 24" fill="no
 // ===== 계절 테마 (겨울 에디션 / 기본) =====
 export let currentTheme = 'winter';
 try { const t = localStorage.getItem('dtTheme'); if (t === 'spring' || t === 'winter') currentTheme = t; } catch (e) { /* ignore */ }
-export function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=238`; }
+export function themedImg(name) { return `./${currentTheme === 'winter' ? 'winter-' : ''}${name}.webp?v=239`; }
 export function applyTheme(t) {
   if (t !== 'winter' && t !== 'spring') return;
   currentTheme = t;
@@ -805,7 +807,7 @@ export function tickWingVfx() {
     shown += v.group.userData.lit || 0;
   }
   const tag = document.getElementById('buildTag');
-  if (tag) tag.textContent = `v238 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
+  if (tag) tag.textContent = `v239 fx:${wingVfxList.length} in:${attached} star:${shown}${wingVfxErr ? ' err' : ''}`;
 }
 
 // 몸(model)에 머리/옷/신발/날개를 입힌다. 파일을 받는 동안 몸이 먼저 보이고, 도착하면 입혀진다.
@@ -839,7 +841,7 @@ export async function attachAvatarParts(model, gender, avatar) {
 
 export function renderShopItemSVG(item) {
   if (item.category && CATEGORY_SLOT[item.category]) {
-    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=238" alt="${item.name}" loading="lazy" />`;
+    return `<img class="item-thumb" src="./thumbs/${item.id}.jpg?v=239" alt="${item.name}" loading="lazy" />`;
   }
   const c = item.color || '#60A5FA';
   const stroke = '#0F172A';

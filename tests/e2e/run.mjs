@@ -296,6 +296,31 @@ async function main() {
   await page.press('#chatInput', 'Enter');
   await page.waitForFunction(() => document.querySelector('#chatMessageList')?.textContent.includes('안녕하세요'), null, { timeout: 10000 });
 
+  step('시즌 스킨 닥터이블 마법 동작');
+  {
+    const base = `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/classrooms/main/students`;
+    const H = { 'content-type': 'application/json', authorization: 'Bearer owner' };
+    const list = await (await fetch(base, { headers: H })).json();
+    const me = list.documents.find((d) => d.fields?.name?.stringValue === STUDENT.name);
+    const setSkin = (id) => fetch(`${me.name.replace(/^projects\/.*?documents\//, `http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/`)}?updateMask.fieldPaths=avatar.charSkin&updateMask.fieldPaths=ownedClothes`, {
+      method: 'PATCH', headers: H,
+      body: JSON.stringify({ fields: { avatar: { mapValue: { fields: { charSkin: { stringValue: id } } } }, ownedClothes: { arrayValue: { values: id ? [{ stringValue: id }] : [] } } } })
+    }).then((x) => { if (!x.ok) throw new Error(`스킨 입히기 실패: ${x.status}`); });
+    await setSkin('skin_doctorevil');
+    await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '마법 시전', null, { timeout: 20000 });
+    await page.waitForTimeout(5000); // 모델 불러오기
+    await page.click('#danceBtn');
+    await page.waitForTimeout(1500);
+    await shot('skin-magic-dance');
+    await page.waitForTimeout(2500);
+    await page.click('#jumpBtn');
+    await page.waitForTimeout(1000);
+    await shot('skin-magic-jump');
+    await page.waitForTimeout(2000);
+    await setSkin('');
+    await page.waitForFunction(() => document.getElementById('danceBtn')?.title === '춤', null, { timeout: 20000 });
+  }
+
   for (const [btn, name] of [['wardrobeTabBtn', '05-wardrobe'], ['shopTabBtn', '06-shop'], ['quizTabBtn', '07-quiz'], ['friendsTabBtn', '08-friends'],
     ['hallTabBtn', '09-hall'], ['titleTabBtn', '10-titles'], ['wordTabBtn', '11-word']]) {
     step(`탭 ${btn}`);

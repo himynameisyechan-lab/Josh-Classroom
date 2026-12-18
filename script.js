@@ -1,4 +1,4 @@
-import './js/three.js?v=238'; // window.THREE 를 먼저 준비
+import './js/three.js?v=239'; // window.THREE 를 먼저 준비
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import {
@@ -46,7 +46,7 @@ import {
   studentsColRef,
   toEmail,
   toEmailV
-} from './js/firebase.js?v=238';
+} from './js/firebase.js?v=239';
 import {
   AVATAR_SLOTS,
   BASE_OWNED_IDS,
@@ -62,14 +62,14 @@ import {
   getLocalClearedAt,
   itemFitsGender,
   setLocalClearedAt
-} from './js/data.js?v=238';
+} from './js/data.js?v=239';
 import {
   getLoggedInStudent,
   getOnlineStudents,
   isStudentOnline,
   saveRoomConfig,
   state
-} from './js/state.js?v=238';
+} from './js/state.js?v=239';
 import {
   EMOTE_ICONS,
   GM_FLOAT_Y,
@@ -96,17 +96,17 @@ import {
   tickWingVfx,
   titleIdsOf,
   titlePeriodKey
-} from './js/avatar3d.js?v=238';
-import { renderWord, renderWordViewer } from './js/word.js?v=238';
+} from './js/avatar3d.js?v=239';
+import { renderWord, renderWordViewer } from './js/word.js?v=239';
 import {
   patchStudentTransform,
   saveStudentDoc,
   setStudentPresence,
   startPresenceHeartbeat,
   stopPresenceHeartbeat
-} from './js/students.js?v=238';
-import { paintBirthdayDday } from './js/extras.js?v=238';
-import './js/extras.js?v=238';
+} from './js/students.js?v=239';
+import { paintBirthdayDday } from './js/extras.js?v=239';
+import './js/extras.js?v=239';
 
 document.addEventListener('DOMContentLoaded', () => {
   const loginScreen = document.getElementById('loginScreen');
@@ -332,7 +332,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (!def) return;
           const im = document.createElement('img');
           im.className = 'chat-title-badge';
-          im.src = `./chat-title-${tid}.webp?v=238`;
+          im.src = `./chat-title-${tid}.webp?v=239`;
           im.alt = def.ko; im.title = def.ko; im.draggable = false;
           badges.appendChild(im);
         });
@@ -694,7 +694,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const nameMedalCache = {};
   function getNameMedal(tid, onLoad) {
     let im = nameMedalCache[tid];
-    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=238`; nameMedalCache[tid] = im; }
+    if (!im) { im = new Image(); im.src = `./chat-title-${tid}.webp?v=239`; nameMedalCache[tid] = im; }
     if (!im.complete) im.addEventListener('load', onLoad, { once: true });
     return im;
   }
@@ -1465,7 +1465,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   ['male', 'female'].forEach(async (name) => {
     try {
-      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=238`);
+      const gltf = await new GLTFLoader().loadAsync(`./${name}.glb?v=239`);
       bodyModels[name] = gltf;
       console.log(`${name} 3D 모델 로드 완료`);
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
@@ -1483,7 +1483,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function ensureGmModel(gk = 'gm') {
     if (bodyModels[gk] || gmLoading[gk]) return;
     gmLoading[gk] = true;
-    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=238`).then((g) => {
+    new GLTFLoader().loadAsync(`${GM_MODEL_FILES[gk] || GM_MODEL_FILES.gm}?v=239`).then((g) => {
       bodyModels[gk] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1492,10 +1492,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 캐릭터 스킨(케이팝스타 등)은 쓰는 사람이 화면에 있을 때 한 번만 불러온다
   const skinLoading = {};
+  // 마법 스킨 효과 그림 (한 번만 만들어 모든 캐릭터가 같이 씀)
+  let magicTex = null;
+  function magicTextures(T) {
+    if (magicTex) return magicTex;
+    const glowCv = document.createElement('canvas'); glowCv.width = glowCv.height = 128;
+    const gx = glowCv.getContext('2d');
+    const gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gg.addColorStop(0, 'rgba(220,255,200,1)'); gg.addColorStop(0.25, 'rgba(90,255,120,.8)'); gg.addColorStop(1, 'rgba(20,200,60,0)');
+    gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+    const circ = document.createElement('canvas'); circ.width = circ.height = 512;
+    const x = circ.getContext('2d');
+    x.translate(256, 256); x.strokeStyle = '#2fd45a'; x.shadowColor = '#7dff95'; x.shadowBlur = 14; x.lineWidth = 6;
+    [240, 200, 120].forEach((r) => { x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.stroke(); });
+    x.lineWidth = 4;
+    for (let k = 0; k < 2; k++) {
+      x.beginPath();
+      for (let i = 0; i <= 3; i++) { const an = i / 3 * Math.PI * 2 + k * Math.PI / 3 - Math.PI / 2; x[i ? 'lineTo' : 'moveTo'](Math.cos(an) * 200, Math.sin(an) * 200); }
+      x.stroke();
+    }
+    x.font = 'bold 26px serif'; x.fillStyle = '#22b84a';
+    const runes = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ';
+    for (let i = 0; i < 16; i++) { x.save(); x.rotate(i / 16 * Math.PI * 2); x.fillText(runes[i], -8, -212); x.restore(); }
+    const bc = document.createElement('canvas'); bc.width = 4; bc.height = 128;
+    const bx = bc.getContext('2d');
+    const bgr = bx.createLinearGradient(0, 0, 0, 128);
+    bgr.addColorStop(0, 'rgba(80,230,120,.7)'); bgr.addColorStop(1, 'rgba(40,220,80,0)');
+    bx.fillStyle = bgr; bx.fillRect(0, 0, 4, 128);
+    magicTex = { glow: new T.CanvasTexture(glowCv), circle: new T.CanvasTexture(circ), beam: new T.CanvasTexture(bc) };
+    return magicTex;
+  }
   function ensureSkinModel(id) {
     if (bodyModels[id] || skinLoading[id] || !SKIN_MODELS[id]) return;
     skinLoading[id] = true;
-    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=238`).then((g) => {
+    new GLTFLoader().loadAsync(`./${SKIN_MODELS[id].file}?v=239`).then((g) => {
       bodyModels[id] = g;
       room3D.studentEntries?.forEach((entry) => { entry.signature = ''; });
       if (state.currentSession) refreshActiveView();
@@ -1556,6 +1586,64 @@ document.addEventListener('DOMContentLoaded', () => {
       web.visible = false;
       group.add(web);
     }
+    // 마법 스킨: 동작하는 동안 양손에 초록 마법진·손 빛, 오른손에서 은은한 에너지파
+    let magic = null;
+    if (sc?.magic) {
+      const tx = magicTextures(T);
+      const H = 1.18 * skinScale; // 캐릭터 키 (효과 크기 기준)
+      const mat = (map, opacity, extra = {}) => new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity, side: T.DoubleSide, ...extra });
+      const hands = ['mixamorigLeftHand', 'mixamorigRightHand'].map((n) => body.getObjectByName(n)).filter(Boolean);
+      const parts = hands.map((hand, i) => {
+        const glowS = new T.Sprite(new T.SpriteMaterial({ map: tx.glow, transparent: true, depthWrite: false }));
+        glowS.scale.set(0.13 * H, 0.13 * H, 1);
+        const holder = new T.Group();
+        const ring = new T.Mesh(new T.PlaneGeometry(0.21 * H, 0.21 * H), mat(tx.circle, 0.9));
+        holder.add(ring);
+        let beam = null;
+        if (i === hands.length - 1) {
+          const len = 0.57 * H;
+          const bg = new T.CylinderGeometry(0.02 * H, 0.0065 * H, len, 16, 1, true);
+          bg.rotateX(Math.PI / 2); bg.translate(0, 0, len / 2);
+          beam = new T.Mesh(bg, mat(tx.beam, 0.6));
+          holder.add(beam);
+        }
+        group.add(glowS, holder);
+        return { hand, glowS, holder, ring, beam };
+      });
+      magic = { parts, p: 0 };
+      parts.forEach((m) => { m.glowS.visible = false; m.holder.visible = false; });
+    }
+    const mv1 = new T.Vector3(), mv2 = new T.Vector3(), mv3 = new T.Vector3();
+    const tickMagic = () => {
+      let target = 0;
+      if (rig.emote && rig.stage >= 0) {
+        const t = rig.emote.time, d = rig.emote.getClip().duration;
+        target = Math.min(1, t / 0.35, Math.max(0, (d - t) / 0.4));
+      }
+      magic.p += (target - magic.p) * 0.25;
+      const p = magic.p;
+      const on = p > 0.02;
+      const now = performance.now() / 1000;
+      magic.parts.forEach((m, i) => {
+        m.glowS.visible = on; m.holder.visible = on;
+        if (!on) return;
+        m.hand.getWorldPosition(mv1);
+        m.hand.parent.getWorldPosition(mv2);
+        mv3.copy(mv1).sub(mv2).normalize(); // 팔뚝 → 손 방향
+        const pulse = 0.85 + Math.sin(now * 6 + i) * 0.15;
+        group.worldToLocal(m.glowS.position.copy(mv1));
+        m.glowS.material.opacity = 0.9 * p * pulse;
+        const s = 0.13 * 1.18 * skinScale * (0.8 + 0.2 * pulse);
+        m.glowS.scale.set(s, s, 1);
+        mv1.addScaledVector(mv3, 0.07 * 1.18 * skinScale);
+        group.worldToLocal(m.holder.position.copy(mv1));
+        m.holder.lookAt(mv1.add(mv3));
+        m.holder.scale.setScalar(0.4 + 0.6 * p);
+        m.ring.rotation.z = now * (i ? 1.4 : -1.4);
+        m.ring.material.opacity = 0.9 * p;
+        if (m.beam) { m.beam.material.opacity = 0.6 * p * pulse; m.beam.scale.set(1, 1, Math.max(0.01, p)); }
+      });
+    };
     // 생일 케이크: 머리 위에 떠서 천천히 돌고, 촛불이 깜빡인다
     let cake = null, flame = null, glow = null;
     if (a?._titles?.includes('birthday')) {
@@ -1626,6 +1714,7 @@ document.addEventListener('DOMContentLoaded', () => {
     rig.tick = () => {
       if (bobOnly) { const t = performance.now() / 1000; body.position.y = Math.sin(t * 1.5) * 0.07; }
       if (cake) tickCake();
+      if (magic) tickMagic();
       if (!web) return;
       if (!rig.emote || rig.stage < 0 || rig.kind === 'jump') { web.visible = false; return; }
       const t = rig.emote.time;
@@ -2808,7 +2897,7 @@ document.addEventListener('DOMContentLoaded', () => {
       };
       const loadProp = async (name, build, fallback) => {
         try {
-          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=238`);
+          const { scene: model } = await new GLTFLoader().loadAsync(`./${name}.glb?v=239`);
           if (['door', 'pillar', 'cross', 'vase', 'banner', 'pony', 'wall', 'win2', 'lamp', 'table', 'bible', 'door2'].includes(name)) {
             model.traverse((o) => { if (o.isMesh && o.material) { o.material.metalness = 0.04; o.material.metalnessMap = null; o.material.roughness = 0.85; o.material.roughnessMap = null; o.material.needsUpdate = true; } });
           }
@@ -3696,7 +3785,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const sk = SKIN_MODELS[item.id] || {};
             const card = document.createElement('div');
             card.className = `my-skin-card${on ? ' on' : ''}`;
-            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=238" alt="${item.name}" loading="lazy" /></div>
+            card.innerHTML = `<div class="ms-art"><img src="./thumbs/${item.id}.jpg?v=239" alt="${item.name}" loading="lazy" /></div>
               <div class="ms-season">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
               <div class="ms-name">${item.name}</div>
               <div class="ms-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>`;
@@ -3791,7 +3880,7 @@ document.addEventListener('DOMContentLoaded', () => {
             card.className = `season-card ${isPreviewing ? 'previewing' : ''}`;
             card.innerHTML = `
               <div class="season-ribbon">${item.season ? `${item.season} 한정판` : '시즌 한정'}</div>
-              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=238" alt="${item.name}" loading="lazy" /></div>
+              <div class="season-art"><img src="./thumbs/${item.id}.jpg?v=239" alt="${item.name}" loading="lazy" /></div>
               <div class="season-name">${item.name}</div>
               <div class="season-acts"><span>${sk.danceLabel || ''}</span><span>${sk.jumpLabel || ''}</span></div>
               <div class="season-price">${coinImg('xs')}${item.price} 코인 · 캐릭터 스킨 · ${item.gender === 'female' ? '여자' : '남자'} 전용${isPreviewing ? ' · 미리보기' : ''}</div>
@@ -4190,7 +4279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     .map((st) => ({ id: st.id, name: st.name, score: Number(st.quizScores?.[key] || 0) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name), 'ko'));
-  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=238" alt="${n}등" draggable="false" />`);
+  const MEDALS = [1, 2, 3].map((n) => `<img class="medal" src="./medal-${n}.webp?v=239" alt="${n}등" draggable="false" />`);
 
   function renderQuizBoard() {
     const box = document.getElementById('quizBoard');
@@ -4652,7 +4741,7 @@ document.addEventListener('DOMContentLoaded', () => {
           .sort((a, b) => b.v - a.v || String(a.name).localeCompare(String(b.name), 'ko'));
         const top = rows[0];
         const tied = top ? rows.filter((r) => r.v === top.v).map((r) => escHtml(r.name)).join(', ') : '';
-        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=238" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
+        return `<div class="hall-cell"><span class="hall-icon"><img src="./${ct.icon}.webp?v=239" alt="" draggable="false" /></span><span class="hall-title">${ct.title}</span>${top ? `<strong class="hall-name">${tied}</strong><span class="hall-score">${top.v}${ct.unit}</span>` : '<span class="hall-empty">아직 없어요</span>'}</div>`;
       }).join('');
       sec.innerHTML = `<h3>${monthLabel(mk)}${mk === now ? ' <em>진행 중</em>' : ''}</h3><div class="hall-row">${cols}</div>`;
       body.appendChild(sec);

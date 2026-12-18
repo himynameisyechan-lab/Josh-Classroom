@@ -111,6 +111,13 @@ test('GM 은 뮤트 기록에 선생님인 척(by: teacher) 할 수 없다', asy
 test('상점 구매는 그대로 된다', async () => {
   await assertSucceeds(updateDoc(doc(as('A'), `${S}/A`), { coins: 300, ownedClothes: ['outfit_hoodie'], avatar: { ...avatar, outfit: 'outfit_hoodie' } }));
 });
+test('시즌 스킨 닥터이블은 1000코인에 사서 입을 수 있다', async () => {
+  await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), `${S}/A`), { coins: 1200 }));
+  await assertSucceeds(updateDoc(doc(as('A'), `${S}/A`), { coins: 200, ownedClothes: ['skin_doctorevil'], avatar: { ...avatar, charSkin: 'skin_doctorevil' } }));
+});
+test('닥터이블을 싸게(코인을 덜 내고) 사는 것은 막힌다', async () => {
+  await assertFails(updateDoc(doc(as('A'), `${S}/A`), { coins: 400, ownedClothes: ['skin_doctorevil'] }));
+});
 test('말씀 보상은 그대로 된다', async () => {
   await assertSucceeds(updateDoc(doc(as('A'), `${S}/A`), { coins: 550, wordDay: kstDay() }));
 });

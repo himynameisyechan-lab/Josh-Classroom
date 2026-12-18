@@ -72,7 +72,7 @@ export const HAIR_OPTIONS = [
 
 export const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=238';
+const COIN_IMG = './coin.webp?v=239';
 export const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -82,7 +82,9 @@ export const CATEGORY_SLOT = { outfit: 'outfit', hair: 'hairStyle', shoes: 'shoe
 // dance / jump 버튼에 연결되는 고유 동작. 배열이면 순서대로 이어서 재생 (web: 거미줄 표시)
 export const SKIN_MODELS = {
   skin_kpopstar: { file: 'items/skin_kpopstar.glb', gender: 'female', dance: 'All_Night_Dance', jump: 'Gentlemans_Bow', scale: 2.9, icons: ['stage', 'bow'], danceLabel: '댄스', jumpLabel: '무대인사' },
-  skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, scale: 2.9, icons: ['web', 'kick'], danceLabel: '거미줄 타기', jumpLabel: '발차기' }
+  skin_spiderhero: { file: 'items/skin_spiderhero.glb', gender: 'male', dance: ['Spider_Shoot', 'Spider_Hang', 'Spider_Drop'], jump: 'Step_Step_Turn_Kick', web: true, scale: 2.9, icons: ['web', 'kick'], danceLabel: '거미줄 타기', jumpLabel: '발차기' },
+  // magic: 동작할 때 양손에 초록 마법진·손 빛, 오른손에서 은은한 에너지파
+  skin_doctorevil: { file: 'items/skin_doctorevil.glb', gender: 'male', dance: 'mage_soell_cast_3', jump: 'mage_soell_cast_6', magic: true, scale: 2.9, icons: ['magic', 'beam'], danceLabel: '마법 시전', jumpLabel: '에너지파' }
 };
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
@@ -101,7 +103,8 @@ export const CLOTHES_CATALOG = [
   { id: 'wings_small', category: 'wings', name: '가브리엘의 날개', gender: 'all' },
   { id: 'wings_archangel', category: 'wings', name: '미가엘의 날개', gender: 'all' },
   { id: 'skin_kpopstar', category: 'skin', name: '케이팝스타', gender: 'female', limited: true, season: '2026년 12월' },
-  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true, season: '2026년 12월' }
+  { id: 'skin_spiderhero', category: 'skin', name: '스파이더 히어로', gender: 'male', limited: true, season: '2026년 12월' },
+  { id: 'skin_doctorevil', category: 'skin', name: '닥터이블', gender: 'male', limited: true, season: '2026년 12월' }
 ].map((it) => ({ ...it, slot: CATEGORY_SLOT[it.category], price: ITEM_PRICE_OVERRIDE[it.id] ?? ITEM_PRICING[it.category] }));
 
 export const SLOT_LABELS = {
