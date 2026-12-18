@@ -72,7 +72,7 @@ export const HAIR_OPTIONS = [
 
 export const VALID_HAIR_IDS = new Set(['short-male', 'mid-male', 'long-female', 'short-female']);
 
-const COIN_IMG = './coin.webp?v=241';
+const COIN_IMG = './coin.webp?v=242';
 export const coinImg = (size = '') => `<img class="coin-ico ${size}" src="${COIN_IMG}" alt="" draggable="false" />`;
 // 종류별 일괄 가격 (코인). hat / mount 는 아이템이 생길 때까지 칸만 예약.
 const ITEM_PRICE_OVERRIDE = { wings_small: 1500, outfit_default_male: 0, outfit_default_female: 0 };
@@ -88,9 +88,9 @@ export const SKIN_MODELS = {
   skin_doctorevil: { file: 'items/skin_doctorevil.glb', gender: 'male', dance: 'mage_soell_cast_3', jump: 'mage_soell_cast_6', magic: true, scale: 2.9, icons: ['magic', 'beam'], danceLabel: '마법 시전', jumpLabel: '에너지파' },
   skin_thunderhero: { file: 'items/skin_thunderhero.glb', gender: 'male', dance: 'Axe_Spin_Attack', jump: 'Thunder_Smash', thunder: true, scale: 2.9, icons: ['axe', 'bolt'], danceLabel: '도끼 회전 공격', jumpLabel: '천둥 내려찍기' },
   // float: 뼈대 없는 스킨 — 둥둥 떠다니고, 버튼 동작은 코드로 (빙글빙글 / 통통 점프). glasses: 세트 효과 선글라스 위치(눈 높이 비율, 폭 나눔값, 앞쪽 비율)
-  skin_hachiwa: { file: 'items/skin_hachiwa.glb', gender: 'female', float: true, height: 2.7, scale: 2.3, glasses: { y: 0.58, w: 2.1, z: 1.08 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' },
-  skin_usa: { file: 'items/skin_usa.glb', gender: 'female', float: true, height: 2.7, scale: 2.3, glasses: { y: 0.62, w: 1.6, z: 0.95 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' },
-  skin_momong: { file: 'items/skin_momong.glb', gender: 'female', float: true, height: 2.5, scale: 2.2, glasses: { y: 0.58, w: 1.6, z: 0.95 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' }
+  skin_hachiwa: { file: 'items/skin_hachiwa.glb', gender: 'female', float: true, height: 2.5, scale: 2.15, glasses: { y: 0.58, w: 2.1, z: 1.08 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' },
+  skin_usa: { file: 'items/skin_usa.glb', gender: 'female', float: true, height: 3.2, scale: 2.7, glasses: { y: 0.56, w: 1.6, z: 0.95 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' },
+  skin_momong: { file: 'items/skin_momong.glb', gender: 'female', float: true, height: 2.8, scale: 2.4, glasses: { y: 0.58, w: 1.6, z: 0.95 }, icons: ['spin', 'jump'], danceLabel: '빙글빙글', jumpLabel: '통통 점프' }
 };
 
 // mask: [minY, maxY] — 이 높이 안에 있는 '속옷 부분'만 숨김 (팔·다리·손은 항상 보임)
