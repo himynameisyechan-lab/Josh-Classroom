@@ -242,16 +242,22 @@ async function main() {
     await page.keyboard.up(key);
   }
   await page.keyboard.down('ArrowDown');
-  await page.waitForSelector('.island-fade', { state: 'attached', timeout: 30000 }).catch(() => {});
+  await page.waitForSelector('#doorGoBtn:not(.hidden)', { timeout: 30000 }).catch(() => {});
   await page.keyboard.up('ArrowDown');
-  if (!(await page.$('.island-fade'))) throw new Error('예배당 문으로 나가지 못함');
+  if (await page.$('.island-fade')) throw new Error('버튼을 누르기 전에 이동함');
+  if (!(await page.$('#doorGoBtn:not(.hidden)'))) throw new Error('예배당 문 앞에서 이동 버튼이 안 나옴');
+  await shot('04a-door-button');
+  await page.click('#doorGoBtn');
   await page.waitForFunction(() => !document.querySelector('.island-fade.show'), null, { timeout: 60000 });
   await page.waitForTimeout(2500);
   await shot('04b-island');
   if (!((await page.evaluate(() => window.__e2eState.getLoggedInStudent()?.x ?? 0)) > 150)) throw new Error('하늘 섬으로 옮겨지지 않음');
   await page.keyboard.down('ArrowUp');
-  await page.waitForSelector('.island-fade.show', { timeout: 20000 }).catch(() => {});
+  await page.waitForSelector('#doorGoBtn:not(.hidden)', { timeout: 20000 }).catch(() => {});
   await page.keyboard.up('ArrowUp');
+  if (!(await page.$('#doorGoBtn:not(.hidden)'))) throw new Error('섬 교회 문 앞에서 이동 버튼이 안 나옴');
+  await page.click('#doorGoBtn');
+  await page.waitForSelector('.island-fade.show', { timeout: 5000 }).catch(() => {});
   await page.waitForFunction(() => !document.querySelector('.island-fade.show'), null, { timeout: 20000 });
   await page.waitForTimeout(1000);
   await shot('04c-back-in-chapel');

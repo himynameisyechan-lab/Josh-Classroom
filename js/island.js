@@ -299,7 +299,7 @@ function walk(x, z, px, pz) {
   return [x, z];
 }
 const doorZ = churchBox.max.z;
-const atDoor = (x, z) => Math.abs(x) < 3.2 && z < doorZ + 1.4;
+const atDoor = (x, z) => Math.abs(x) < 3.2 && z > doorZ - 1 && z < doorZ + 1.8; // 교회 앞 문 바로 앞만 (교회 뒤쪽은 아님)
 sc.position.x = ISLAND_OX;
 const tmpV = new T.Vector3();
 function tick(sec, dt, camera) {
